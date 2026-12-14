@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateIpRequest(
@@ -31,18 +33,16 @@ object CreateIpRequestEnums:
     case `unknown_iptype`
     case `routed_ipv4`
     case `routed_ipv6`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_iptype" => "unknown_iptype"
-            case "routed_ipv4" => "routed_ipv4"
-            case "routed_ipv6" => "routed_ipv6"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
+      Type.values,
+      Type.`unknown_default_open_api`,
+      "unknown_iptype",
+      "routed_ipv4",
+      "routed_ipv6",
+      "unknown_default_open_api",
+    )
 end CreateIpRequestEnums

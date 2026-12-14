@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CoreV1Taint(
@@ -27,18 +29,16 @@ object CoreV1TaintEnums:
     case `NoSchedule`
     case `PreferNoSchedule`
     case `NoExecute`
+    case `unknown_default_open_api`
 
   object Effect:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given effectCodec: JsonValueCodec[Effect] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "NoSchedule" => "NoSchedule"
-            case "PreferNoSchedule" => "PreferNoSchedule"
-            case "NoExecute" => "NoExecute"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given effectCodec: JsonValueCodec[Effect] = EnumCodec.withUnknownCase(
+      Effect.values,
+      Effect.`unknown_default_open_api`,
+      "NoSchedule",
+      "PreferNoSchedule",
+      "NoExecute",
+      "unknown_default_open_api",
+    )
 end CoreV1TaintEnums

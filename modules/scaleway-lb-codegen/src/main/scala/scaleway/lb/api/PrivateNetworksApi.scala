@@ -16,14 +16,14 @@ import scaleway.lb.models.DetachPrivateNetworkRequest
 import scaleway.lb.models.ListLbPrivateNetworksResponse
 import scaleway.lb.models.PrivateNetwork
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
+import scaleway.lb.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,11 +65,11 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param lbId Load Balancer ID.
    * @param attachPrivateNetworkRequest 
    */
-  def attachPrivateNetwork(zone: String, lbId: String, attachPrivateNetworkRequest: AttachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def attachPrivateNetwork(zone: AttachPrivateNetworkEnums.Zone, lbId: String, attachPrivateNetworkRequest: AttachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/attach-private-network"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "attach-private-network")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -91,11 +91,11 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param lbId Load balancer ID.
    * @param detachPrivateNetworkRequest 
    */
-  def detachPrivateNetwork(zone: String, lbId: String, detachPrivateNetworkRequest: DetachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def detachPrivateNetwork(zone: DetachPrivateNetworkEnums.Zone, lbId: String, detachPrivateNetworkRequest: DetachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/detach-private-network"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "detach-private-network")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -119,19 +119,107 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param pageSize Number of objects to return.
    * @param page The page number to return, from the paginated results.
    */
-  def listLbPrivateNetworks(zone: String, lbId: String, orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbPrivateNetworksResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def listLbPrivateNetworks(zone: ListLbPrivateNetworksEnums.Zone, lbId: String, orderBy: Option[ListLbPrivateNetworksEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbPrivateNetworksResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/private-networks"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "private-networks")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListLbPrivateNetworksResponse])
 
 end PrivateNetworksApi
+
+/** Inline enum parameters of attachPrivateNetwork. */
+object AttachPrivateNetworkEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of detachPrivateNetwork. */
+object DetachPrivateNetworkEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of listLbPrivateNetworks. */
+object ListLbPrivateNetworksEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+    )

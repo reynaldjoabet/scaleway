@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.Arch.*
-import scaleway.instance.models.State.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Image(

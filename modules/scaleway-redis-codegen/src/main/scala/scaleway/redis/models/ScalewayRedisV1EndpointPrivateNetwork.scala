@@ -11,6 +11,8 @@
  */
 package scaleway.redis.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.redis.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -31,17 +33,15 @@ object ScalewayRedisV1EndpointPrivateNetworkEnums:
   enum ProvisioningMode:
     case `static`
     case `ipam`
+    case `unknown_default_open_api`
 
   object ProvisioningMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "static" => "static"
-            case "ipam" => "ipam"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = EnumCodec.withUnknownCase(
+      ProvisioningMode.values,
+      ProvisioningMode.`unknown_default_open_api`,
+      "static",
+      "ipam",
+      "unknown_default_open_api",
+    )
 end ScalewayRedisV1EndpointPrivateNetworkEnums

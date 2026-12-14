@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetVolumeRequest(
@@ -46,23 +48,21 @@ object SetVolumeRequestEnums:
     case `scratch`
     case `sbs_volume`
     case `sbs_snapshot`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "unified" => "unified"
-            case "scratch" => "scratch"
-            case "sbs_volume" => "sbs_volume"
-            case "sbs_snapshot" => "sbs_snapshot"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given volumeTypeCodec: JsonValueCodec[VolumeType] = EnumCodec.withUnknownCase(
+      VolumeType.values,
+      VolumeType.`unknown_default_open_api`,
+      "l_ssd",
+      "b_ssd",
+      "unified",
+      "scratch",
+      "sbs_volume",
+      "sbs_snapshot",
+      "unknown_default_open_api",
+    )
   enum State:
     case `available`
     case `snapshotting`
@@ -72,23 +72,21 @@ object SetVolumeRequestEnums:
     case `resizing`
     case `hotsyncing`
     case `error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "snapshotting" => "snapshotting"
-            case "fetching" => "fetching"
-            case "saving" => "saving"
-            case "attaching" => "attaching"
-            case "resizing" => "resizing"
-            case "hotsyncing" => "hotsyncing"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
+      State.values,
+      State.`unknown_default_open_api`,
+      "available",
+      "snapshotting",
+      "fetching",
+      "saving",
+      "attaching",
+      "resizing",
+      "hotsyncing",
+      "error",
+      "unknown_default_open_api",
+    )
 end SetVolumeRequestEnums

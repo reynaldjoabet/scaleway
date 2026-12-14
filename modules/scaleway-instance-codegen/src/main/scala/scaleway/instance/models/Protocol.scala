@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum Protocol:
@@ -20,21 +21,19 @@ enum Protocol:
   case `UDP`
   case `ICMP`
   case `ANY`
+  case `unknown_default_open_api`
 
 object Protocol:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_protocol" => "unknown_protocol"
-          case "TCP" => "TCP"
-          case "UDP" => "UDP"
-          case "ICMP" => "ICMP"
-          case "ANY" => "ANY"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
+    Protocol.values,
+    Protocol.`unknown_default_open_api`,
+    "unknown_protocol",
+    "TCP",
+    "UDP",
+    "ICMP",
+    "ANY",
+    "unknown_default_open_api",
+  )
 end Protocol
 

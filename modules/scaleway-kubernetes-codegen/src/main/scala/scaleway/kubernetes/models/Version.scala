@@ -12,8 +12,6 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
-import scaleway.kubernetes.models.CNI.*
-import scaleway.kubernetes.models.Runtime.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Version(

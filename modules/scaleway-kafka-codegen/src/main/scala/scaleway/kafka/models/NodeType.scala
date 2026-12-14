@@ -11,6 +11,8 @@
  */
 package scaleway.kafka.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kafka.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class NodeType(
@@ -40,19 +42,17 @@ object NodeTypeEnums:
     case `low_stock`
     case `out_of_stock`
     case `available`
+    case `unknown_default_open_api`
 
   object StockStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stockStatusCodec: JsonValueCodec[StockStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_stock" => "unknown_stock"
-            case "low_stock" => "low_stock"
-            case "out_of_stock" => "out_of_stock"
-            case "available" => "available"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stockStatusCodec: JsonValueCodec[StockStatus] = EnumCodec.withUnknownCase(
+      StockStatus.values,
+      StockStatus.`unknown_default_open_api`,
+      "unknown_stock",
+      "low_stock",
+      "out_of_stock",
+      "available",
+      "unknown_default_open_api",
+    )
 end NodeTypeEnums

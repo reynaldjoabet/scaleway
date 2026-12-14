@@ -11,7 +11,6 @@
  */
 package scaleway.iam.models
 
-import scaleway.iam.models.Decision.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Response(

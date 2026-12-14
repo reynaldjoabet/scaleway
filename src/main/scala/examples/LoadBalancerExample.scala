@@ -9,7 +9,14 @@ import cats.syntax.all.*
 
 import io.circe.Json
 import scaleway.lb.api.BackendsApi
+import scaleway.lb.api.CreateBackendEnums
+import scaleway.lb.api.CreateFrontendEnums
+import scaleway.lb.api.CreateLbEnums
+import scaleway.lb.api.DeleteLbEnums
 import scaleway.lb.api.FrontendsApi
+import scaleway.lb.api.GetLbEnums
+import scaleway.lb.api.ListBackendsEnums
+import scaleway.lb.api.ListLbsEnums
 import scaleway.lb.api.LoadBalancerApi
 import scaleway.lb.models.CreateBackendRequest
 import scaleway.lb.models.CreateBackendRequestEnums
@@ -48,7 +55,7 @@ object LoadBalancerExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     loadBalancer.listLbs(
-                      zone,
+                      ListLbsEnums.Zone.valueOf(zone),
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50),
                       tags = Seq.empty,
@@ -73,7 +80,7 @@ object LoadBalancerExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             loadBalancer.createLb(
-              zone,
+              CreateLbEnums.Zone.valueOf(zone),
               CreateLbRequest(
                 name = name,
                 projectId = Some(credentials.projectId),
@@ -89,12 +96,14 @@ object LoadBalancerExample extends IOApp.Simple {
           created.id
             .orFail("lb.id")
             // `releaseIp = false` would keep the flexible IP reserved (and billed) after the LB is gone.
-            .flatMap(id => scw.run(loadBalancer.deleteLb(zone, id, releaseIp = true)))
+            .flatMap(id =>
+              scw.run(loadBalancer.deleteLb(DeleteLbEnums.Zone.valueOf(zone), id, releaseIp = true))
+            )
         )
 
       def awaitReady(lbId: String, attemptsLeft: Int): IO[Lb] =
         scw
-          .run(loadBalancer.getLb(zone, lbId))
+          .run(loadBalancer.getLb(GetLbEnums.Zone.valueOf(zone), lbId))
           .flatMap { current =>
             current.status match {
               case Some(LbEnums.Status.`ready`) => IO.pure(current)
@@ -121,7 +130,7 @@ object LoadBalancerExample extends IOApp.Simple {
 
             backend <- scw.run(
                          backends.createBackend(
-                           zone,
+                           CreateBackendEnums.Zone.valueOf(zone),
                            lbId,
                            CreateBackendRequest(
                              name = "web",
@@ -151,7 +160,7 @@ object LoadBalancerExample extends IOApp.Simple {
 
             frontend <- scw.run(
                           frontends.createFrontend(
-                            zone,
+                            CreateFrontendEnums.Zone.valueOf(zone),
                             lbId,
                             CreateFrontendRequest(
                               name = "http",
@@ -163,7 +172,7 @@ object LoadBalancerExample extends IOApp.Simple {
                         )
             _ <- IO.println(s"listening on port ${frontend.inboundPort.getOrElse(0)}")
 
-            summary <- scw.run(backends.listBackends(zone, lbId))
+            summary <- scw.run(backends.listBackends(ListBackendsEnums.Zone.valueOf(zone), lbId))
             _       <- IO.println(s"${summary.totalCount.getOrElse(0)} backend(s) attached")
             _       <- IO.println("deleting the Load Balancer and releasing its IP...")
           } yield ()

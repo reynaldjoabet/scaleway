@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum Arch:
@@ -19,20 +20,18 @@ enum Arch:
   case `x86_64`
   case `arm`
   case `arm64`
+  case `unknown_default_open_api`
 
 object Arch:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_arch" => "unknown_arch"
-          case "x86_64" => "x86_64"
-          case "arm" => "arm"
-          case "arm64" => "arm64"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given archCodec: JsonValueCodec[Arch] = EnumCodec.withUnknownCase(
+    Arch.values,
+    Arch.`unknown_default_open_api`,
+    "unknown_arch",
+    "x86_64",
+    "arm",
+    "arm64",
+    "unknown_default_open_api",
+  )
 end Arch
 

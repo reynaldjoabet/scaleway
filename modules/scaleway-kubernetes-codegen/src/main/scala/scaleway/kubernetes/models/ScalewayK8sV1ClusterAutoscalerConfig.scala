@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -47,19 +49,17 @@ object ScalewayK8sV1ClusterAutoscalerConfigEnums:
   enum Estimator:
     case `unknown_estimator`
     case `binpacking`
+    case `unknown_default_open_api`
 
   object Estimator:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given estimatorCodec: JsonValueCodec[Estimator] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_estimator" => "unknown_estimator"
-            case "binpacking" => "binpacking"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given estimatorCodec: JsonValueCodec[Estimator] = EnumCodec.withUnknownCase(
+      Estimator.values,
+      Estimator.`unknown_default_open_api`,
+      "unknown_estimator",
+      "binpacking",
+      "unknown_default_open_api",
+    )
   enum Expander:
     case `unknown_expander`
     case `random`
@@ -67,21 +67,19 @@ object ScalewayK8sV1ClusterAutoscalerConfigEnums:
     case `least_waste`
     case `priority`
     case `price`
+    case `unknown_default_open_api`
 
   object Expander:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given expanderCodec: JsonValueCodec[Expander] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_expander" => "unknown_expander"
-            case "random" => "random"
-            case "most_pods" => "most_pods"
-            case "least_waste" => "least_waste"
-            case "priority" => "priority"
-            case "price" => "price"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given expanderCodec: JsonValueCodec[Expander] = EnumCodec.withUnknownCase(
+      Expander.values,
+      Expander.`unknown_default_open_api`,
+      "unknown_expander",
+      "random",
+      "most_pods",
+      "least_waste",
+      "priority",
+      "price",
+      "unknown_default_open_api",
+    )
 end ScalewayK8sV1ClusterAutoscalerConfigEnums

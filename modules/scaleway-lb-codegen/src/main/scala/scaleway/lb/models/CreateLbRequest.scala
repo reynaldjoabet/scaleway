@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.lb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateLbRequest(
@@ -44,19 +46,17 @@ object CreateLbRequestEnums:
     case `ssl_compatibility_level_intermediate`
     case `ssl_compatibility_level_modern`
     case `ssl_compatibility_level_old`
+    case `unknown_default_open_api`
 
   object SslCompatibilityLevel:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "ssl_compatibility_level_unknown" => "ssl_compatibility_level_unknown"
-            case "ssl_compatibility_level_intermediate" => "ssl_compatibility_level_intermediate"
-            case "ssl_compatibility_level_modern" => "ssl_compatibility_level_modern"
-            case "ssl_compatibility_level_old" => "ssl_compatibility_level_old"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = EnumCodec.withUnknownCase(
+      SslCompatibilityLevel.values,
+      SslCompatibilityLevel.`unknown_default_open_api`,
+      "ssl_compatibility_level_unknown",
+      "ssl_compatibility_level_intermediate",
+      "ssl_compatibility_level_modern",
+      "ssl_compatibility_level_old",
+      "unknown_default_open_api",
+    )
 end CreateLbRequestEnums

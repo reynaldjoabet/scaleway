@@ -19,14 +19,14 @@ import scaleway.redis.models.SetEndpointsRequest
 import scaleway.redis.models.SetEndpointsResponse
 import scaleway.redis.models.UpdateEndpointRequest
 import scaleway.redis.JsonSupport.{*, given}
-import scaleway.redis.FormSerializable
 import scaleway.redis.FormStyleFormat
-import scaleway.redis.HeaderSerializable
+import scaleway.redis.ParamEncoding
+import scaleway.redis.ParamSerializer
 import scaleway.redis.ApiKeyLocation
 import scaleway.redis.PathStyleFormat
-import scaleway.redis.PathSerializable
-import scaleway.redis.CookieSerializable
 import scaleway.redis.Helpers.*
+import scaleway.redis.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -68,11 +68,11 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param clusterId UUID of the Database Instance you want to add endpoints to. (UUID format)
    * @param addEndpointsRequest 
    */
-  def addEndpoints(zone: String, clusterId: String, addEndpointsRequest: AddEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddEndpointsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def addEndpoints(zone: AddEndpointsEnums.Zone, clusterId: String, addEndpointsRequest: AddEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddEndpointsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/endpoints"
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "endpoints")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -93,15 +93,14 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param endpointId UUID of the endpoint you want to delete. (UUID format)
    */
-  def deleteEndpoint(zone: String, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def deleteEndpoint(zone: DeleteEndpointEnums.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Cluster])
 
@@ -117,15 +116,14 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param endpointId UUID of the endpoint you want to get. (UUID format)
    */
-  def getEndpoint(zone: String, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def getEndpoint(zone: GetEndpointEnums.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Endpoint])
 
@@ -142,11 +140,11 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param clusterId UUID of the Database Instance where the endpoints have to be set. (UUID format)
    * @param setEndpointsRequest 
    */
-  def setEndpoints(zone: String, clusterId: String, setEndpointsRequest: SetEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetEndpointsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def setEndpoints(zone: SetEndpointsEnums.Zone, clusterId: String, setEndpointsRequest: SetEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetEndpointsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/endpoints"
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "endpoints")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -168,11 +166,11 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param endpointId UUID of the endpoint you want to get. (UUID format)
    * @param updateEndpointRequest 
    */
-  def updateEndpoint(zone: String, endpointId: String, updateEndpointRequest: UpdateEndpointRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def updateEndpoint(zone: UpdateEndpointEnums.Zone, endpointId: String, updateEndpointRequest: UpdateEndpointRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -182,3 +180,113 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
       .response(asJson[Endpoint])
 
 end EndpointsApi
+
+/** Inline enum parameters of addEndpoints. */
+object AddEndpointsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )
+
+/** Inline enum parameters of deleteEndpoint. */
+object DeleteEndpointEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )
+
+/** Inline enum parameters of getEndpoint. */
+object GetEndpointEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )
+
+/** Inline enum parameters of setEndpoints. */
+object SetEndpointsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )
+
+/** Inline enum parameters of updateEndpoint. */
+object UpdateEndpointEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )

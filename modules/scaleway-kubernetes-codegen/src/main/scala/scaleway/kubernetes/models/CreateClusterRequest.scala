@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateClusterRequest(
@@ -61,23 +63,21 @@ object CreateClusterRequestEnums:
     case `kilo`
     case `none`
     case `cilium_native`
+    case `unknown_default_open_api`
 
   object Cni:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given cniCodec: JsonValueCodec[Cni] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_cni" => "unknown_cni"
-            case "cilium" => "cilium"
-            case "calico" => "calico"
-            case "weave" => "weave"
-            case "flannel" => "flannel"
-            case "kilo" => "kilo"
-            case "none" => "none"
-            case "cilium_native" => "cilium_native"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given cniCodec: JsonValueCodec[Cni] = EnumCodec.withUnknownCase(
+      Cni.values,
+      Cni.`unknown_default_open_api`,
+      "unknown_cni",
+      "cilium",
+      "calico",
+      "weave",
+      "flannel",
+      "kilo",
+      "none",
+      "cilium_native",
+      "unknown_default_open_api",
+    )
 end CreateClusterRequestEnums

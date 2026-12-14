@@ -13,14 +13,14 @@ package scaleway.ipam.api
 
 import scaleway.ipam.models.ReleaseIPSetRequest
 import scaleway.ipam.JsonSupport.{*, given}
-import scaleway.ipam.FormSerializable
 import scaleway.ipam.FormStyleFormat
-import scaleway.ipam.HeaderSerializable
+import scaleway.ipam.ParamEncoding
+import scaleway.ipam.ParamSerializer
 import scaleway.ipam.ApiKeyLocation
 import scaleway.ipam.PathStyleFormat
-import scaleway.ipam.PathSerializable
-import scaleway.ipam.CookieSerializable
 import scaleway.ipam.Helpers.*
+import scaleway.ipam.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -59,10 +59,10 @@ case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String
    * @param region The region you want to target
    * @param releaseIPSetRequest 
    */
-  def releaseIPSet(region: String, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def releaseIPSet(region: ReleaseIPSetEnums.Region, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/ipam/v1/regions/${regionPathParam}/ip-sets/release"
+      ParamEncoding.url(baseUrl, "ipam", "v1", "regions", regionPathParam, "ip-sets", "release")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -72,3 +72,21 @@ case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end Default
+
+/** Inline enum parameters of releaseIPSet. */
+object ReleaseIPSetEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )

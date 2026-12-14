@@ -6,8 +6,13 @@ import cats.effect.IO
 import cats.effect.IOApp
 import cats.syntax.all.*
 
+import scaleway.instance.api.CreateServerEnums
+import scaleway.instance.api.GetServerEnums
 import scaleway.instance.api.ImagesApi
 import scaleway.instance.api.InstancesApi
+import scaleway.instance.api.ListImagesEnums
+import scaleway.instance.api.ListServersEnums
+import scaleway.instance.api.ServerActionEnums
 import scaleway.instance.models.CreateServerRequest
 import scaleway.instance.models.Server
 import scaleway.instance.models.ServerActionRequest
@@ -39,7 +44,11 @@ object InstanceExample extends IOApp.Simple {
         for {
           page <-
             scw.run(
-              instances.listServers(zone, project = Some(credentials.projectId), perPage = Some(50))
+              instances.listServers(
+                ListServersEnums.Zone.valueOf(zone),
+                project = Some(credentials.projectId),
+                perPage = Some(50)
+              )
             )
           servers = page.servers.getOrElse(Seq.empty)
           _      <- IO.println(s"${servers.size} Instance(s) in $zone:")
@@ -60,7 +69,7 @@ object InstanceExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     images.listImages(
-                      zone,
+                      ListImagesEnums.Zone.valueOf(zone),
                       public = Some(true),
                       arch = Some("x86_64"),
                       perPage = Some(100)
@@ -81,7 +90,7 @@ object InstanceExample extends IOApp.Simple {
         */
       def awaitRunning(serverId: String, attemptsLeft: Int): IO[Server] =
         scw
-          .run(instances.getServer(zone, serverId))
+          .run(instances.getServer(GetServerEnums.Zone.valueOf(zone), serverId))
           .flatMap { response =>
             val server = response.server
             server.flatMap(_.state) match {
@@ -99,7 +108,13 @@ object InstanceExample extends IOApp.Simple {
 
       def action(serverId: String, what: ServerActionRequestEnums.Action): IO[Unit] =
         scw
-          .run(instances.serverAction(zone, serverId, ServerActionRequest(action = Some(what))))
+          .run(
+            instances.serverAction(
+              ServerActionEnums.Zone.valueOf(zone),
+              serverId,
+              ServerActionRequest(action = Some(what))
+            )
+          )
           .void
 
       val provision =
@@ -107,7 +122,7 @@ object InstanceExample extends IOApp.Simple {
           imageId <- ubuntuImage
           created <- scw.run(
                        instances.createServer(
-                         zone,
+                         CreateServerEnums.Zone.valueOf(zone),
                          CreateServerRequest(
                            name = "example-instance",
                            commercialType = "DEV1-S",

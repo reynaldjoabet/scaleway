@@ -11,7 +11,6 @@
  */
 package scaleway.iam.models
 
-import scaleway.iam.models.ModelType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**

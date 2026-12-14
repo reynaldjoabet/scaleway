@@ -11,6 +11,8 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Saml(
@@ -32,20 +34,18 @@ object SamlEnums:
     case `missing_certificate`
     case `missing_entity_id`
     case `missing_single_sign_on_url`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_saml_status" => "unknown_saml_status"
-            case "valid" => "valid"
-            case "missing_certificate" => "missing_certificate"
-            case "missing_entity_id" => "missing_entity_id"
-            case "missing_single_sign_on_url" => "missing_single_sign_on_url"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown_saml_status",
+      "valid",
+      "missing_certificate",
+      "missing_entity_id",
+      "missing_single_sign_on_url",
+      "unknown_default_open_api",
+    )
 end SamlEnums

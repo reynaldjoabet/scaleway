@@ -18,14 +18,14 @@ import scaleway.lb.models.SetAclsRequest
 import scaleway.lb.models.SetAclsResponse
 import scaleway.lb.models.UpdateAclRequest
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
+import scaleway.lb.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -67,11 +67,11 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param frontendId Frontend ID to attach the ACL to.
    * @param createAclRequest 
    */
-  def createAcl(zone: String, frontendId: String, createAclRequest: CreateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val frontendIdPathParam = PathSerializable.serialize("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
+  def createAcl(zone: CreateAclEnums.Zone, frontendId: String, createAclRequest: CreateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/frontends/${frontendIdPathParam}/acls"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "frontends", frontendIdPathParam, "acls")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -92,15 +92,14 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param zone The zone you want to target
    * @param aclId ACL ID.
    */
-  def deleteAcl(zone: String, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val aclIdPathParam = PathSerializable.serialize("acl_id", aclId, PathStyleFormat.SIMPLE, false)
+  def deleteAcl(zone: DeleteAclEnums.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val aclIdPathParam = ParamEncoding.path("acl_id", aclId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/acls/${aclIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "acls", aclIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -116,15 +115,14 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param zone The zone you want to target
    * @param aclId ACL ID.
    */
-  def getAcl(zone: String, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val aclIdPathParam = PathSerializable.serialize("acl_id", aclId, PathStyleFormat.SIMPLE, false)
+  def getAcl(zone: GetAclEnums.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val aclIdPathParam = ParamEncoding.path("acl_id", aclId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/acls/${aclIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "acls", aclIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Acl])
 
@@ -144,19 +142,18 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param pageSize The number of ACLs to return.
    * @param name ACL name to filter for.
    */
-  def listAcls(zone: String, frontendId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAclResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val frontendIdPathParam = PathSerializable.serialize("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
+  def listAcls(zone: ListAclsEnums.Zone, frontendId: String, orderBy: Option[ListAclsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAclResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/frontends/${frontendIdPathParam}/acls"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "frontends", frontendIdPathParam, "acls")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListAclResponse])
 
@@ -173,11 +170,11 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param frontendId Frontend ID.
    * @param setAclsRequest 
    */
-  def setAcls(zone: String, frontendId: String, setAclsRequest: SetAclsRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val frontendIdPathParam = PathSerializable.serialize("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
+  def setAcls(zone: SetAclsEnums.Zone, frontendId: String, setAclsRequest: SetAclsRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/frontends/${frontendIdPathParam}/acls"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "frontends", frontendIdPathParam, "acls")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -199,11 +196,11 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param aclId ACL ID.
    * @param updateAclRequest 
    */
-  def updateAcl(zone: String, aclId: String, updateAclRequest: UpdateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val aclIdPathParam = PathSerializable.serialize("acl_id", aclId, PathStyleFormat.SIMPLE, false)
+  def updateAcl(zone: UpdateAclEnums.Zone, aclId: String, updateAclRequest: UpdateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val aclIdPathParam = ParamEncoding.path("acl_id", aclId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/acls/${aclIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "acls", aclIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -213,3 +210,174 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
       .response(asJson[Acl])
 
 end ACLsApi
+
+/** Inline enum parameters of createAcl. */
+object CreateAclEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of deleteAcl. */
+object DeleteAclEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of getAcl. */
+object GetAclEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of listAcls. */
+object ListAclsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "name_asc",
+      "name_desc",
+    )
+
+/** Inline enum parameters of setAcls. */
+object SetAclsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of updateAcl. */
+object UpdateAclEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )

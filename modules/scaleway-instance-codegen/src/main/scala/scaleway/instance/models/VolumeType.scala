@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum VolumeType:
@@ -19,20 +20,18 @@ enum VolumeType:
   case `b_ssd`
   case `sbs_volume`
   case `scratch`
+  case `unknown_default_open_api`
 
 object VolumeType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "l_ssd" => "l_ssd"
-          case "b_ssd" => "b_ssd"
-          case "sbs_volume" => "sbs_volume"
-          case "scratch" => "scratch"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given volumeTypeCodec: JsonValueCodec[VolumeType] = EnumCodec.withUnknownCase(
+    VolumeType.values,
+    VolumeType.`unknown_default_open_api`,
+    "l_ssd",
+    "b_ssd",
+    "sbs_volume",
+    "scratch",
+    "unknown_default_open_api",
+  )
 end VolumeType
 

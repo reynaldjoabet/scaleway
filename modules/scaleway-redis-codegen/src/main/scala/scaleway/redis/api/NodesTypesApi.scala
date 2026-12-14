@@ -13,14 +13,14 @@ package scaleway.redis.api
 
 import scaleway.redis.models.ListNodeTypesResponse
 import scaleway.redis.JsonSupport.{*, given}
-import scaleway.redis.FormSerializable
 import scaleway.redis.FormStyleFormat
-import scaleway.redis.HeaderSerializable
+import scaleway.redis.ParamEncoding
+import scaleway.redis.ParamSerializer
 import scaleway.redis.ApiKeyLocation
 import scaleway.redis.PathStyleFormat
-import scaleway.redis.PathSerializable
-import scaleway.redis.CookieSerializable
 import scaleway.redis.Helpers.*
+import scaleway.redis.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -63,18 +63,39 @@ case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl:
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(zone: String, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listNodeTypes(zone: ListNodeTypesEnums.Zone, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/node-types"
-        .addParams(FormSerializable.serialize("include_disabled_types", includeDisabledTypes, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "node-types")
+        .addQuerySegments(ParamEncoding.query("include_disabled_types", includeDisabledTypes, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListNodeTypesResponse])
 
 end NodesTypesApi
+
+/** Inline enum parameters of listNodeTypes. */
+object ListNodeTypesEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "pl-waw-1",
+      "pl-waw-2",
+    )

@@ -14,13 +14,11 @@ package scaleway.iam.api
 import scaleway.iam.models.OrganizationSecuritySettings
 import scaleway.iam.models.UpdateOrganizationSecuritySettingsRequest
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -62,13 +60,12 @@ case class SecuritySettingsApi[Auth <: scaleway.iam.Authorization] private (base
    * @param organizationId ID of the Organization.
    */
   def getOrganizationSecuritySettings(organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], OrganizationSecuritySettings]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/security-settings"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "security-settings")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[OrganizationSecuritySettings])
 
@@ -83,9 +80,9 @@ case class SecuritySettingsApi[Auth <: scaleway.iam.Authorization] private (base
    * @param updateOrganizationSecuritySettingsRequest 
    */
   def updateOrganizationSecuritySettings(organizationId: String, updateOrganizationSecuritySettingsRequest: UpdateOrganizationSecuritySettingsRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], OrganizationSecuritySettings]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/security-settings"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "security-settings")
 
     basicRequest
       .method(Method.PATCH, requestURL)

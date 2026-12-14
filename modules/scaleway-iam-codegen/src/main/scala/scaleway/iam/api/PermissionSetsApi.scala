@@ -13,14 +13,14 @@ package scaleway.iam.api
 
 import scaleway.iam.models.ListPermissionSetsResponse
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
+import scaleway.iam.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -63,18 +63,35 @@ case class PermissionSetsApi[Auth <: scaleway.iam.Authorization] private (baseUr
    * @param pageSize Number of results per page. Value must be between 1 and 100.
    * @param page Page number. Value must be greater than 1.
    */
-  def listPermissionSets(organizationId: String, orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPermissionSetsResponse]] =
+  def listPermissionSets(organizationId: String, orderBy: Option[ListPermissionSetsEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPermissionSetsResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/permission-sets"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "permission-sets")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListPermissionSetsResponse])
 
 end PermissionSetsApi
+
+/** Inline enum parameters of listPermissionSets. */
+object ListPermissionSetsEnums:
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "name_asc",
+      "name_desc",
+      "created_at_asc",
+      "created_at_desc",
+    )

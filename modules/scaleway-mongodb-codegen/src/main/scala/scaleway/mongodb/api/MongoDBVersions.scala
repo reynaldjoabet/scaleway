@@ -13,14 +13,14 @@ package scaleway.mongodb.api
 
 import scaleway.mongodb.models.ListVersionsResponse
 import scaleway.mongodb.JsonSupport.{*, given}
-import scaleway.mongodb.FormSerializable
 import scaleway.mongodb.FormStyleFormat
-import scaleway.mongodb.HeaderSerializable
+import scaleway.mongodb.ParamEncoding
+import scaleway.mongodb.ParamSerializer
 import scaleway.mongodb.ApiKeyLocation
 import scaleway.mongodb.PathStyleFormat
-import scaleway.mongodb.PathSerializable
-import scaleway.mongodb.CookieSerializable
 import scaleway.mongodb.Helpers.*
+import scaleway.mongodb.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -61,18 +61,29 @@ case class MongoDBVersions[Auth <: scaleway.mongodb.Authorization] private (base
    * @param page 
    * @param pageSize 
    */
-  def listVersions(region: String, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listVersions(region: ListVersionsEnums.Region, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/versions"
-        .addParams(FormSerializable.serialize("version", version, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "mongodb", "v1", "regions", regionPathParam, "versions")
+        .addQuerySegments(ParamEncoding.query("version", version, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListVersionsResponse])
 
 end MongoDBVersions
+
+/** Inline enum parameters of listVersions. */
+object ListVersionsEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )

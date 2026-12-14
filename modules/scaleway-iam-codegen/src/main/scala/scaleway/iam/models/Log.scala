@@ -12,6 +12,8 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Log(
@@ -41,21 +43,19 @@ object LogEnums:
     case `created`
     case `updated`
     case `deleted`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "created" => "created"
-            case "updated" => "updated"
-            case "deleted" => "deleted"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
+      Action.values,
+      Action.`unknown_default_open_api`,
+      "unknown_action",
+      "created",
+      "updated",
+      "deleted",
+      "unknown_default_open_api",
+    )
   enum ResourceType:
     case `unknown_resource_type`
     case `api_key`
@@ -63,21 +63,19 @@ object LogEnums:
     case `application`
     case `group`
     case `policy`
+    case `unknown_default_open_api`
 
   object ResourceType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given resourceTypeCodec: JsonValueCodec[ResourceType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_resource_type" => "unknown_resource_type"
-            case "api_key" => "api_key"
-            case "user" => "user"
-            case "application" => "application"
-            case "group" => "group"
-            case "policy" => "policy"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given resourceTypeCodec: JsonValueCodec[ResourceType] = EnumCodec.withUnknownCase(
+      ResourceType.values,
+      ResourceType.`unknown_default_open_api`,
+      "unknown_resource_type",
+      "api_key",
+      "user",
+      "application",
+      "group",
+      "policy",
+      "unknown_default_open_api",
+    )
 end LogEnums

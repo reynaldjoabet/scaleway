@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateServerRequest(
@@ -54,18 +56,16 @@ object CreateServerRequestEnums:
     case `local`
     case `bootscript`
     case `rescue`
+    case `unknown_default_open_api`
 
   object BootType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bootTypeCodec: JsonValueCodec[BootType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "local" => "local"
-            case "bootscript" => "bootscript"
-            case "rescue" => "rescue"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given bootTypeCodec: JsonValueCodec[BootType] = EnumCodec.withUnknownCase(
+      BootType.values,
+      BootType.`unknown_default_open_api`,
+      "local",
+      "bootscript",
+      "rescue",
+      "unknown_default_open_api",
+    )
 end CreateServerRequestEnums

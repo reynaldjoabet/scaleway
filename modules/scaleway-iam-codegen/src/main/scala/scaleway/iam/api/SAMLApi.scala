@@ -18,13 +18,11 @@ import scaleway.iam.models.SamlCertificate
 import scaleway.iam.models.UpdateSamlRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -65,9 +63,9 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param addSamlCertificateRequest 
    */
   def addSamlCertificate(samlId: String, addSamlCertificateRequest: AddSamlCertificateRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SamlCertificate]] =
-    val samlIdPathParam = PathSerializable.serialize("saml_id", samlId, PathStyleFormat.SIMPLE, false)
+    val samlIdPathParam = ParamEncoding.path("saml_id", samlId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml/${samlIdPathParam}/certificates"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml", samlIdPathParam, "certificates")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -86,13 +84,12 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param samlId ID of the SAML configuration.
    */
   def deleteSaml(samlId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val samlIdPathParam = PathSerializable.serialize("saml_id", samlId, PathStyleFormat.SIMPLE, false)
+    val samlIdPathParam = ParamEncoding.path("saml_id", samlId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml/${samlIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml", samlIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -106,13 +103,12 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param certificateId ID of the certificate to delete.
    */
   def deleteSamlCertificate(certificateId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val certificateIdPathParam = PathSerializable.serialize("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
+    val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml-certificates/${certificateIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml-certificates", certificateIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -127,9 +123,9 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param body 
    */
   def enableOrganizationSaml(organizationId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Saml]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/saml"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "saml")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -148,13 +144,12 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param organizationId ID of the Organization.
    */
   def getOrganizationSaml(organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Saml]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/saml"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "saml")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Saml])
 
@@ -168,13 +163,12 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param certificateId ID of the certificate to get.
    */
   def getSamlCertificate(certificateId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SamlCertificate]] =
-    val certificateIdPathParam = PathSerializable.serialize("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
+    val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml-certificates/${certificateIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml-certificates", certificateIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[SamlCertificate])
 
@@ -188,13 +182,12 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param samlId ID of the SAML configuration.
    */
   def listSamlCertificates(samlId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSamlCertificatesResponse]] =
-    val samlIdPathParam = PathSerializable.serialize("saml_id", samlId, PathStyleFormat.SIMPLE, false)
+    val samlIdPathParam = ParamEncoding.path("saml_id", samlId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml/${samlIdPathParam}/certificates"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml", samlIdPathParam, "certificates")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSamlCertificatesResponse])
 
@@ -209,9 +202,9 @@ case class SAMLApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param updateSamlRequest 
    */
   def updateSaml(samlId: String, updateSamlRequest: UpdateSamlRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Saml]] =
-    val samlIdPathParam = PathSerializable.serialize("saml_id", samlId, PathStyleFormat.SIMPLE, false)
+    val samlIdPathParam = ParamEncoding.path("saml_id", samlId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/saml/${samlIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "saml", samlIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)

@@ -13,14 +13,14 @@ package scaleway.kafka.api
 
 import scaleway.kafka.models.ListVersionsResponse
 import scaleway.kafka.JsonSupport.{*, given}
-import scaleway.kafka.FormSerializable
 import scaleway.kafka.FormStyleFormat
-import scaleway.kafka.HeaderSerializable
+import scaleway.kafka.ParamEncoding
+import scaleway.kafka.ParamSerializer
 import scaleway.kafka.ApiKeyLocation
 import scaleway.kafka.PathStyleFormat
-import scaleway.kafka.PathSerializable
-import scaleway.kafka.CookieSerializable
 import scaleway.kafka.Helpers.*
+import scaleway.kafka.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -63,18 +63,29 @@ case class KafkaVersionsApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param page The page number to return, from the paginated results.
    * @param pageSize The number of items to return.
    */
-  def listVersions(region: String, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listVersions(region: ListVersionsEnums.Region, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/versions"
-        .addParams(FormSerializable.serialize("version", version, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "versions")
+        .addQuerySegments(ParamEncoding.query("version", version, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListVersionsResponse])
 
 end KafkaVersionsApi
+
+/** Inline enum parameters of listVersions. */
+object ListVersionsEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )

@@ -11,7 +11,8 @@
  */
 package scaleway.secretmanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.secretmanager.EnumCodec
 
 
 enum OrderBy:
@@ -21,22 +22,20 @@ enum OrderBy:
   case `created_at_desc`
   case `updated_at_asc`
   case `updated_at_desc`
+  case `unknown_default_open_api`
 
 object OrderBy:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given orderByCodec: JsonValueCodec[OrderBy] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "name_asc" => "name_asc"
-          case "name_desc" => "name_desc"
-          case "created_at_asc" => "created_at_asc"
-          case "created_at_desc" => "created_at_desc"
-          case "updated_at_asc" => "updated_at_asc"
-          case "updated_at_desc" => "updated_at_desc"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec.withUnknownCase(
+    OrderBy.values,
+    OrderBy.`unknown_default_open_api`,
+    "name_asc",
+    "name_desc",
+    "created_at_asc",
+    "created_at_desc",
+    "updated_at_asc",
+    "updated_at_desc",
+    "unknown_default_open_api",
+  )
 end OrderBy
 

@@ -12,6 +12,8 @@
 package scaleway.vpc.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.vpc.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Route(
@@ -51,21 +53,19 @@ object RouteEnums:
     case `custom`
     case `interlink`
     case `s2s_vpn`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_route_type" => "unknown_route_type"
-            case "subnet" => "subnet"
-            case "default" => "default"
-            case "custom" => "custom"
-            case "interlink" => "interlink"
-            case "s2s_vpn" => "s2s_vpn"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
+      Type.values,
+      Type.`unknown_default_open_api`,
+      "unknown_route_type",
+      "subnet",
+      "default",
+      "custom",
+      "interlink",
+      "s2s_vpn",
+      "unknown_default_open_api",
+    )
 end RouteEnums

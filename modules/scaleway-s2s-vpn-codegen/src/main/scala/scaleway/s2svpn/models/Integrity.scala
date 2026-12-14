@@ -11,7 +11,8 @@
  */
 package scaleway.s2svpn.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.s2svpn.EnumCodec
 
 
 enum Integrity:
@@ -19,20 +20,18 @@ enum Integrity:
   case `sha256`
   case `sha384`
   case `sha512`
+  case `unknown_default_open_api`
 
 object Integrity:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given integrityCodec: JsonValueCodec[Integrity] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_integrity" => "unknown_integrity"
-          case "sha256" => "sha256"
-          case "sha384" => "sha384"
-          case "sha512" => "sha512"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given integrityCodec: JsonValueCodec[Integrity] = EnumCodec.withUnknownCase(
+    Integrity.values,
+    Integrity.`unknown_default_open_api`,
+    "unknown_integrity",
+    "sha256",
+    "sha384",
+    "sha512",
+    "unknown_default_open_api",
+  )
 end Integrity
 

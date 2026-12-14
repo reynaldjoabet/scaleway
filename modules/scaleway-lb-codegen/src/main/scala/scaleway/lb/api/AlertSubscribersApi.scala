@@ -18,14 +18,14 @@ import scaleway.lb.models.SubscribeToLbRequest
 import scaleway.lb.models.Subscriber
 import scaleway.lb.models.UpdateSubscriberRequest
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
+import scaleway.lb.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -66,10 +66,10 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param zone The zone you want to target
    * @param createSubscriberRequest 
    */
-  def createSubscriber(zone: String, createSubscriberRequest: CreateSubscriberRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createSubscriber(zone: CreateSubscriberEnums.Zone, createSubscriberRequest: CreateSubscriberRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/subscribers"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "subscribers")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -90,15 +90,14 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param zone The zone you want to target
    * @param subscriberId Subscriber ID.
    */
-  def deleteSubscriber(zone: String, subscriberId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val subscriberIdPathParam = PathSerializable.serialize("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
+  def deleteSubscriber(zone: DeleteSubscriberEnums.Zone, subscriberId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val subscriberIdPathParam = ParamEncoding.path("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lb/subscription/${subscriberIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lb", "subscription", subscriberIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -114,15 +113,14 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param zone The zone you want to target
    * @param subscriberId Subscriber ID.
    */
-  def getSubscriber(zone: String, subscriberId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val subscriberIdPathParam = PathSerializable.serialize("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
+  def getSubscriber(zone: GetSubscriberEnums.Zone, subscriberId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val subscriberIdPathParam = ParamEncoding.path("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/subscribers/${subscriberIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "subscribers", subscriberIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Subscriber])
 
@@ -143,20 +141,19 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param organizationId Filter subscribers by Organization ID.
    * @param projectId Filter subscribers by Project ID.
    */
-  def listSubscriber(zone: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubscriberResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listSubscriber(zone: ListSubscriberEnums.Zone, orderBy: Option[ListSubscriberEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubscriberResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/subscribers"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "subscribers")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSubscriberResponse])
 
@@ -173,11 +170,11 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param lbId Load Balancer ID.
    * @param subscribeToLbRequest 
    */
-  def subscribeToLb(zone: String, lbId: String, subscribeToLbRequest: SubscribeToLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def subscribeToLb(zone: SubscribeToLbEnums.Zone, lbId: String, subscribeToLbRequest: SubscribeToLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lb/${lbIdPathParam}/subscribe"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lb", lbIdPathParam, "subscribe")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -198,15 +195,14 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param zone The zone you want to target
    * @param lbId Load Balancer ID.
    */
-  def unsubscribeFromLb(zone: String, lbId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def unsubscribeFromLb(zone: UnsubscribeFromLbEnums.Zone, lbId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lb/${lbIdPathParam}/unsubscribe"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lb", lbIdPathParam, "unsubscribe")
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Lb])
 
@@ -223,11 +219,11 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
    * @param subscriberId Subscriber ID.
    * @param updateSubscriberRequest 
    */
-  def updateSubscriber(zone: String, subscriberId: String, updateSubscriberRequest: UpdateSubscriberRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val subscriberIdPathParam = PathSerializable.serialize("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
+  def updateSubscriber(zone: UpdateSubscriberEnums.Zone, subscriberId: String, updateSubscriberRequest: UpdateSubscriberRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Subscriber]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val subscriberIdPathParam = ParamEncoding.path("subscriber_id", subscriberId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/subscribers/${subscriberIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "subscribers", subscriberIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -237,3 +233,200 @@ case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseU
       .response(asJson[Subscriber])
 
 end AlertSubscribersApi
+
+/** Inline enum parameters of createSubscriber. */
+object CreateSubscriberEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of deleteSubscriber. */
+object DeleteSubscriberEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of getSubscriber. */
+object GetSubscriberEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of listSubscriber. */
+object ListSubscriberEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "name_asc",
+      "name_desc",
+    )
+
+/** Inline enum parameters of subscribeToLb. */
+object SubscribeToLbEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of unsubscribeFromLb. */
+object UnsubscribeFromLbEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of updateSubscriber. */
+object UpdateSubscriberEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )

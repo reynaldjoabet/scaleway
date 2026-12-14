@@ -12,6 +12,8 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cluster(
@@ -82,25 +84,23 @@ object ClusterEnums:
     case `updating`
     case `locked`
     case `pool_required`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "deleted" => "deleted"
-            case "updating" => "updating"
-            case "locked" => "locked"
-            case "pool_required" => "pool_required"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown",
+      "creating",
+      "ready",
+      "deleting",
+      "deleted",
+      "updating",
+      "locked",
+      "pool_required",
+      "unknown_default_open_api",
+    )
   enum Cni:
     case `unknown_cni`
     case `cilium`
@@ -110,23 +110,21 @@ object ClusterEnums:
     case `kilo`
     case `none`
     case `cilium_native`
+    case `unknown_default_open_api`
 
   object Cni:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given cniCodec: JsonValueCodec[Cni] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_cni" => "unknown_cni"
-            case "cilium" => "cilium"
-            case "calico" => "calico"
-            case "weave" => "weave"
-            case "flannel" => "flannel"
-            case "kilo" => "kilo"
-            case "none" => "none"
-            case "cilium_native" => "cilium_native"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given cniCodec: JsonValueCodec[Cni] = EnumCodec.withUnknownCase(
+      Cni.values,
+      Cni.`unknown_default_open_api`,
+      "unknown_cni",
+      "cilium",
+      "calico",
+      "weave",
+      "flannel",
+      "kilo",
+      "none",
+      "cilium_native",
+      "unknown_default_open_api",
+    )
 end ClusterEnums

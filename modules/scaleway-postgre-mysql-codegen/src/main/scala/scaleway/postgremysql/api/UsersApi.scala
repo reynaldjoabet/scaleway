@@ -16,14 +16,14 @@ import scaleway.postgremysql.models.ListUsersResponse
 import scaleway.postgremysql.models.UpdateUserRequest
 import scaleway.postgremysql.models.User
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
 import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
 import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,11 +65,11 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param instanceId UUID of the Database Instance in which you want to create a user.
    * @param createUserRequest 
    */
-  def createUser(region: String, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def createUser(region: CreateUserEnums.Region, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/users"
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "users")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -91,16 +91,15 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param instanceId UUID of the Database Instance to delete the user from.
    * @param name Name of the user.
    */
-  def deleteUser(region: String, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
-    val namePathParam = PathSerializable.serialize("name", name, PathStyleFormat.SIMPLE, false)
+  def deleteUser(region: DeleteUserEnums.Region, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+    val namePathParam = ParamEncoding.path("name", name, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/users/${namePathParam}"
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "users", namePathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -120,19 +119,18 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param page 
    * @param pageSize 
    */
-  def listUsers(region: String, instanceId: String, name: Option[String] = scala.None, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listUsers(region: ListUsersEnums.Region, instanceId: String, name: Option[String] = scala.None, orderBy: Option[ListUsersEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/users"
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "users")
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListUsersResponse])
 
@@ -150,12 +148,12 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param name Name of the database user.
    * @param updateUserRequest 
    */
-  def updateUser(region: String, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
-    val namePathParam = PathSerializable.serialize("name", name, PathStyleFormat.SIMPLE, false)
+  def updateUser(region: UpdateUserEnums.Region, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+    val namePathParam = ParamEncoding.path("name", name, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/users/${namePathParam}"
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "users", namePathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -165,3 +163,82 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
       .response(asJson[User])
 
 end UsersApi
+
+/** Inline enum parameters of createUser. */
+object CreateUserEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )
+
+/** Inline enum parameters of deleteUser. */
+object DeleteUserEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )
+
+/** Inline enum parameters of listUsers. */
+object ListUsersEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+    case `is_admin_asc`
+    case `is_admin_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "name_asc",
+      "name_desc",
+      "is_admin_asc",
+      "is_admin_desc",
+    )
+
+/** Inline enum parameters of updateUser. */
+object UpdateUserEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )

@@ -9,6 +9,15 @@ import cats.syntax.all.*
 
 import io.circe.Json
 import scaleway.containers.api.ContainersApi
+import scaleway.containers.api.CreateContainerEnums
+import scaleway.containers.api.CreateNamespaceEnums
+import scaleway.containers.api.DeleteContainerEnums
+import scaleway.containers.api.DeleteNamespaceEnums
+import scaleway.containers.api.DeployContainerEnums
+import scaleway.containers.api.GetContainerEnums
+import scaleway.containers.api.GetNamespaceEnums
+import scaleway.containers.api.ListContainersEnums
+import scaleway.containers.api.ListNamespacesEnums
 import scaleway.containers.api.NamespacesApi
 import scaleway.containers.models.Container
 import scaleway.containers.models.ContainerEnums
@@ -46,7 +55,7 @@ object ContainersExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     namespaces.listNamespaces(
-                      region,
+                      ListNamespacesEnums.Region.valueOf(region),
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50)
                     )
@@ -67,7 +76,7 @@ object ContainersExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             namespaces.createNamespace(
-              region,
+              CreateNamespaceEnums.Region.valueOf(region),
               CreateNamespaceRequest(
                 name = Some(name),
                 projectId = Some(credentials.projectId),
@@ -79,12 +88,16 @@ object ContainersExample extends IOApp.Simple {
         )(created =>
           created.id
             .orFail("namespace.id")
-            .flatMap(id => scw.run(namespaces.deleteNamespace(region, id)).void)
+            .flatMap(id =>
+              scw
+                .run(namespaces.deleteNamespace(DeleteNamespaceEnums.Region.valueOf(region), id))
+                .void
+            )
         )
 
       def awaitNamespace(namespaceId: String, attemptsLeft: Int): IO[Namespace] =
         scw
-          .run(namespaces.getNamespace(region, namespaceId))
+          .run(namespaces.getNamespace(GetNamespaceEnums.Region.valueOf(region), namespaceId))
           .flatMap { current =>
             current.status match {
               case Some(NamespaceEnums.Status.`ready`) => IO.pure(current)
@@ -101,7 +114,7 @@ object ContainersExample extends IOApp.Simple {
 
       def awaitContainer(containerId: String, attemptsLeft: Int): IO[Container] =
         scw
-          .run(containers.getContainer(region, containerId))
+          .run(containers.getContainer(GetContainerEnums.Region.valueOf(region), containerId))
           .flatMap { current =>
             current.status match {
               case Some(ContainerEnums.Status.`ready`) => IO.pure(current)
@@ -133,7 +146,7 @@ object ContainersExample extends IOApp.Simple {
 
             container <- scw.run(
                            containers.createContainer(
-                             region,
+                             CreateContainerEnums.Region.valueOf(region),
                              CreateContainerRequest(
                                namespaceId = Some(namespaceId),
                                name = Some("example-container"),
@@ -157,14 +170,30 @@ object ContainersExample extends IOApp.Simple {
                  )
 
             // Nothing has been pulled yet -- this is the call that actually rolls the image out.
-            _        <- scw.run(containers.deployContainer(region, containerId, Json.obj())).void
+            _ <- scw
+                   .run(
+                     containers.deployContainer(
+                       DeployContainerEnums.Region.valueOf(region),
+                       containerId,
+                       Json.obj()
+                     )
+                   )
+                   .void
             deployed <- awaitContainer(containerId, attemptsLeft = 60)
             _        <- IO.println(s"serving at https://${deployed.domainName.getOrElse("?")}")
 
-            page <- scw.run(containers.listContainers(region, namespaceId))
-            _    <- IO.println(s"${page.totalCount.getOrElse(0)} container(s) in the namespace")
+            page <-
+              scw.run(
+                containers.listContainers(ListContainersEnums.Region.valueOf(region), namespaceId)
+              )
+            _ <- IO.println(s"${page.totalCount.getOrElse(0)} container(s) in the namespace")
             // Deleting the namespace would take the containers with it; doing it explicitly keeps the teardown ordered.
-            _ <- scw.run(containers.deleteContainer(region, containerId)).void
+            _ <- scw
+                   .run(
+                     containers
+                       .deleteContainer(DeleteContainerEnums.Region.valueOf(region), containerId)
+                   )
+                   .void
             _ <- IO.println("deleted the container, dropping the namespace...")
           } yield ()
         }

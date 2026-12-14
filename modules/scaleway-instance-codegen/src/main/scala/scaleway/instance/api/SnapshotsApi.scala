@@ -22,14 +22,14 @@ import scaleway.instance.models.SetSnapshotResponse
 import scaleway.instance.models.UpdateSnapshotRequest
 import scaleway.instance.models.UpdateSnapshotResponse
 import scaleway.instance.JsonSupport.{*, given}
-import scaleway.instance.FormSerializable
 import scaleway.instance.FormStyleFormat
-import scaleway.instance.HeaderSerializable
+import scaleway.instance.ParamEncoding
+import scaleway.instance.ParamSerializer
 import scaleway.instance.ApiKeyLocation
 import scaleway.instance.PathStyleFormat
-import scaleway.instance.PathSerializable
-import scaleway.instance.CookieSerializable
 import scaleway.instance.Helpers.*
+import scaleway.instance.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -70,10 +70,10 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param createSnapshotRequest 
    */
-  def createSnapshot(zone: String, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSnapshotResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createSnapshot(zone: CreateSnapshotEnums.Zone, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSnapshotResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -94,15 +94,14 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param snapshotId UUID of the snapshot you want to delete.
    */
-  def deleteSnapshot(zone: String, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val snapshotIdPathParam = PathSerializable.serialize("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
+  def deleteSnapshot(zone: DeleteSnapshotEnums.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots/${snapshotIdPathParam}"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots", snapshotIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -119,11 +118,11 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId Snapshot ID.
    * @param exportSnapshotRequest 
    */
-  def exportSnapshot(zone: String, snapshotId: String, exportSnapshotRequest: ExportSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ExportSnapshotResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val snapshotIdPathParam = PathSerializable.serialize("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
+  def exportSnapshot(zone: ExportSnapshotEnums.Zone, snapshotId: String, exportSnapshotRequest: ExportSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ExportSnapshotResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots/${snapshotIdPathParam}/export"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots", snapshotIdPathParam, "export")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -144,15 +143,14 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param snapshotId UUID of the snapshot you want to get.
    */
-  def getSnapshot(zone: String, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSnapshotResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val snapshotIdPathParam = PathSerializable.serialize("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
+  def getSnapshot(zone: GetSnapshotEnums.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSnapshotResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots/${snapshotIdPathParam}"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots", snapshotIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[GetSnapshotResponse])
 
@@ -174,21 +172,20 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param tags List snapshots that have the requested tag.
    * @param baseVolumeId List snapshots originating only from this volume.
    */
-  def listSnapshots(zone: String, organization: Option[String] = scala.None, project: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Option[String] = scala.None, baseVolumeId: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listSnapshots(zone: ListSnapshotsEnums.Zone, organization: Option[String] = scala.None, project: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Option[String] = scala.None, baseVolumeId: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots"
-        .addParams(FormSerializable.serialize("organization", organization, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project", project, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("base_volume_id", baseVolumeId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots")
+        .addQuerySegments(ParamEncoding.query("organization", organization, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project", project, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("per_page", perPage, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("base_volume_id", baseVolumeId, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSnapshotsResponse])
 
@@ -205,11 +202,11 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId 
    * @param setSnapshotRequest 
    */
-  def setSnapshot(zone: String, snapshotId: String, setSnapshotRequest: SetSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSnapshotResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val snapshotIdPathParam = PathSerializable.serialize("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
+  def setSnapshot(zone: SetSnapshotEnums.Zone, snapshotId: String, setSnapshotRequest: SetSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSnapshotResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots/${snapshotIdPathParam}"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots", snapshotIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -231,11 +228,11 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId UUID of the snapshot. (UUID format)
    * @param updateSnapshotRequest 
    */
-  def updateSnapshot(zone: String, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSnapshotResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val snapshotIdPathParam = PathSerializable.serialize("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
+  def updateSnapshot(zone: UpdateSnapshotEnums.Zone, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSnapshotResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/snapshots/${snapshotIdPathParam}"
+      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "snapshots", snapshotIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -245,3 +242,213 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
       .response(asJson[UpdateSnapshotResponse])
 
 end SnapshotsApi
+
+/** Inline enum parameters of createSnapshot. */
+object CreateSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of deleteSnapshot. */
+object DeleteSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of exportSnapshot. */
+object ExportSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of getSnapshot. */
+object GetSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of listSnapshots. */
+object ListSnapshotsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of setSnapshot. */
+object SetSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )
+
+/** Inline enum parameters of updateSnapshot. */
+object UpdateSnapshotEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "fr-par-3",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+      "it-mil-1",
+    )

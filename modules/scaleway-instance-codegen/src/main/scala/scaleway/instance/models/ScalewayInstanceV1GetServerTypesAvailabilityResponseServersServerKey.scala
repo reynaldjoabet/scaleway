@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.ServerTypesAvailability.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**

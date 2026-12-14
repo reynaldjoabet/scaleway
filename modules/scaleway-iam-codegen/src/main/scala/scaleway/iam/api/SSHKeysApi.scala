@@ -16,14 +16,14 @@ import scaleway.iam.models.ListSSHKeysResponse
 import scaleway.iam.models.SSHKey
 import scaleway.iam.models.UpdateSSHKeyRequest
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
+import scaleway.iam.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,7 +65,7 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    */
   def createSSHKey(createSSHKeyRequest: CreateSSHKeyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SSHKey]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/ssh-keys"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "ssh-keys")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -86,13 +86,12 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param sshKeyId 
    */
   def deleteSSHKey(sshKeyId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val sshKeyIdPathParam = PathSerializable.serialize("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
+    val sshKeyIdPathParam = ParamEncoding.path("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/ssh-keys/${sshKeyIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "ssh-keys", sshKeyIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -108,13 +107,12 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param sshKeyId ID of the SSH key.
    */
   def getSSHKey(sshKeyId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SSHKey]] =
-    val sshKeyIdPathParam = PathSerializable.serialize("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
+    val sshKeyIdPathParam = ParamEncoding.path("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/ssh-keys/${sshKeyIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "ssh-keys", sshKeyIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[SSHKey])
 
@@ -135,20 +133,19 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param projectId Filter by Project ID.
    * @param disabled Defines whether to include disabled SSH keys or not.
    */
-  def listSSHKeys(orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, projectId: Option[String] = scala.None, disabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSSHKeysResponse]] =
+  def listSSHKeys(orderBy: Option[ListSSHKeysEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, projectId: Option[String] = scala.None, disabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSSHKeysResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/ssh-keys"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("disabled", disabled, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "ssh-keys")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("disabled", disabled, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSSHKeysResponse])
 
@@ -165,9 +162,9 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param updateSSHKeyRequest 
    */
   def updateSSHKey(sshKeyId: String, updateSSHKeyRequest: UpdateSSHKeyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SSHKey]] =
-    val sshKeyIdPathParam = PathSerializable.serialize("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
+    val sshKeyIdPathParam = ParamEncoding.path("ssh_key_id", sshKeyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/ssh-keys/${sshKeyIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "ssh-keys", sshKeyIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -177,3 +174,25 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
       .response(asJson[SSHKey])
 
 end SSHKeysApi
+
+/** Inline enum parameters of listSSHKeys. */
+object ListSSHKeysEnums:
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "updated_at_asc",
+      "updated_at_desc",
+      "name_asc",
+      "name_desc",
+    )

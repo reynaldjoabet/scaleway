@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Instance(
@@ -73,28 +75,26 @@ object InstanceEnums:
     case `backuping`
     case `snapshotting`
     case `restarting`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "provisioning" => "provisioning"
-            case "configuring" => "configuring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "autohealing" => "autohealing"
-            case "locked" => "locked"
-            case "initializing" => "initializing"
-            case "disk_full" => "disk_full"
-            case "backuping" => "backuping"
-            case "snapshotting" => "snapshotting"
-            case "restarting" => "restarting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown",
+      "ready",
+      "provisioning",
+      "configuring",
+      "deleting",
+      "error",
+      "autohealing",
+      "locked",
+      "initializing",
+      "disk_full",
+      "backuping",
+      "snapshotting",
+      "restarting",
+      "unknown_default_open_api",
+    )
 end InstanceEnums

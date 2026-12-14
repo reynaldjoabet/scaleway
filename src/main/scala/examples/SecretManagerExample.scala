@@ -8,6 +8,12 @@ import cats.effect.IOApp
 import cats.effect.Resource
 import cats.syntax.all.*
 
+import scaleway.secretmanager.api.AccessSecretVersionEnums
+import scaleway.secretmanager.api.CreateSecretEnums
+import scaleway.secretmanager.api.CreateSecretVersionEnums
+import scaleway.secretmanager.api.DeleteSecretEnums
+import scaleway.secretmanager.api.ListSecretVersionsEnums
+import scaleway.secretmanager.api.ListSecretsEnums
 import scaleway.secretmanager.api.SecretVersionsApi
 import scaleway.secretmanager.api.SecretsApi
 import scaleway.secretmanager.models.CreateSecretRequest
@@ -45,7 +51,7 @@ object SecretManagerExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     secrets.listSecrets(
-                      region,
+                      ListSecretsEnums.Region.valueOf(region),
                       scheduledForDeletion = false,
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50),
@@ -68,7 +74,7 @@ object SecretManagerExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             secrets.createSecret(
-              region,
+              CreateSecretEnums.Region.valueOf(region),
               CreateSecretRequest(
                 name = Some(name),
                 projectId = Some(credentials.projectId),
@@ -85,7 +91,9 @@ object SecretManagerExample extends IOApp.Simple {
         )(created =>
           created.id
             .orFail("secret.id")
-            .flatMap(id => scw.run(secrets.deleteSecret(region, id)).void)
+            .flatMap(id =>
+              scw.run(secrets.deleteSecret(DeleteSecretEnums.Region.valueOf(region), id)).void
+            )
         )
 
       val provision =
@@ -95,7 +103,7 @@ object SecretManagerExample extends IOApp.Simple {
             _        <- IO.println(s"created secret $secretId")
             first    <- scw.run(
                        versions.createSecretVersion(
-                         region,
+                         CreateSecretVersionEnums.Region.valueOf(region),
                          secretId,
                          CreateSecretVersionRequest(
                            data = Some(encode("correct-horse-battery-staple")),
@@ -107,7 +115,7 @@ object SecretManagerExample extends IOApp.Simple {
             // Rotation: a new revision, with the previous one disabled in the same call.
             rotated <- scw.run(
                          versions.createSecretVersion(
-                           region,
+                           CreateSecretVersionEnums.Region.valueOf(region),
                            secretId,
                            CreateSecretVersionRequest(
                              data = Some(encode("hunter2-but-longer")),
@@ -120,13 +128,25 @@ object SecretManagerExample extends IOApp.Simple {
                    s"rotated to revision ${rotated.revision.getOrElse(0)}, previous one disabled"
                  )
             // `latest` is a magic revision selector; a plain number reads that exact revision instead.
-            accessed <- scw.run(versions.accessSecretVersion(region, secretId, "latest"))
-            payload  <- accessed.data.orFail("version.data")
-            _        <- IO.println(
+            accessed <- scw.run(
+                          versions.accessSecretVersion(
+                            AccessSecretVersionEnums.Region.valueOf(region),
+                            secretId,
+                            "latest"
+                          )
+                        )
+            payload <- accessed.data.orFail("version.data")
+            _       <- IO.println(
                    s"read back revision ${accessed.revision.getOrElse(0)}: ${decode(payload)}"
                  )
-            history <- scw.run(versions.listSecretVersions(region, secretId, status = Seq.empty))
-            _       <- history.versions
+            history <- scw.run(
+                         versions.listSecretVersions(
+                           ListSecretVersionsEnums.Region.valueOf(region),
+                           secretId,
+                           status = Seq.empty
+                         )
+                       )
+            _ <- history.versions
                    .getOrElse(Seq.empty)
                    .traverse_ { version =>
                      IO.println(s"  revision ${version.revision.getOrElse(0)}: ${version.status

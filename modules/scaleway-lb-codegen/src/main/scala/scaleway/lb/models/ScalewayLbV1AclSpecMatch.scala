@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.lb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -38,20 +40,18 @@ object ScalewayLbV1AclSpecMatchEnums:
     case `path_end`
     case `regex`
     case `http_header_match`
+    case `unknown_default_open_api`
 
   object HttpFilter:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given httpFilterCodec: JsonValueCodec[HttpFilter] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "acl_http_filter_none" => "acl_http_filter_none"
-            case "path_begin" => "path_begin"
-            case "path_end" => "path_end"
-            case "regex" => "regex"
-            case "http_header_match" => "http_header_match"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given httpFilterCodec: JsonValueCodec[HttpFilter] = EnumCodec.withUnknownCase(
+      HttpFilter.values,
+      HttpFilter.`unknown_default_open_api`,
+      "acl_http_filter_none",
+      "path_begin",
+      "path_end",
+      "regex",
+      "http_header_match",
+      "unknown_default_open_api",
+    )
 end ScalewayLbV1AclSpecMatchEnums

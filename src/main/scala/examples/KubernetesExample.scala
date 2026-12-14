@@ -8,6 +8,14 @@ import cats.effect.Resource
 import cats.syntax.all.*
 
 import scaleway.kubernetes.api.ClustersApi
+import scaleway.kubernetes.api.CreateClusterEnums
+import scaleway.kubernetes.api.CreatePoolEnums
+import scaleway.kubernetes.api.DeleteClusterEnums
+import scaleway.kubernetes.api.GetClusterEnums
+import scaleway.kubernetes.api.ListClustersEnums
+import scaleway.kubernetes.api.ListNodesEnums
+import scaleway.kubernetes.api.ListPoolsEnums
+import scaleway.kubernetes.api.ListVersionsEnums
 import scaleway.kubernetes.api.NodesApi
 import scaleway.kubernetes.api.PoolsApi
 import scaleway.kubernetes.api.VersionsApi
@@ -50,7 +58,7 @@ object KubernetesExample extends IOApp.Simple {
         */
       val latestVersion =
         for {
-          response <- scw.run(versions.listVersions(region))
+          response <- scw.run(versions.listVersions(ListVersionsEnums.Region.valueOf(region)))
           available = response.versions.getOrElse(Seq.empty).flatMap(_.name)
           _        <- IO.println(s"Kubernetes versions offered in $region: ${available.mkString(", ")}")
           version  <- available.lastOption.orFail("at least one available Kubernetes version")
@@ -60,7 +68,7 @@ object KubernetesExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     clusters.listClusters(
-                      region,
+                      ListClustersEnums.Region.valueOf(region),
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50)
                     )
@@ -81,7 +89,7 @@ object KubernetesExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             clusters.createCluster(
-              region,
+              CreateClusterEnums.Region.valueOf(region),
               CreateClusterRequest(
                 name = "example-cluster",
                 version = version,
@@ -111,13 +119,21 @@ object KubernetesExample extends IOApp.Simple {
             // `withAdditionalResources` also deletes the volumes and Load Balancers the cluster created for itself;
             // leaving it false is the usual way to end up paying for orphaned LBs.
             .flatMap(id =>
-              scw.run(clusters.deleteCluster(region, id, withAdditionalResources = true)).void
+              scw
+                .run(
+                  clusters.deleteCluster(
+                    DeleteClusterEnums.Region.valueOf(region),
+                    id,
+                    withAdditionalResources = true
+                  )
+                )
+                .void
             )
         )
 
       def awaitReady(clusterId: String, attemptsLeft: Int): IO[Cluster] =
         scw
-          .run(clusters.getCluster(region, clusterId))
+          .run(clusters.getCluster(GetClusterEnums.Region.valueOf(region), clusterId))
           .flatMap { current =>
             current.status match {
               case Some(ClusterEnums.Status.`ready`) => IO.pure(current)
@@ -136,7 +152,7 @@ object KubernetesExample extends IOApp.Simple {
         scw
           .run(
             pools.createPool(
-              region,
+              CreatePoolEnums.Region.valueOf(region),
               clusterId,
               CreatePoolRequest(
                 name = "burst",
@@ -168,9 +184,9 @@ object KubernetesExample extends IOApp.Simple {
               ready     <- awaitReady(clusterId, attemptsLeft = 40)
               _         <- IO.println(s"cluster ready at ${ready.clusterUrl.getOrElse("?")}")
               _         <- addAutoscalingPool(clusterId)
-              poolPage  <- scw.run(pools.listPools(region, clusterId))
+              poolPage  <- scw.run(pools.listPools(ListPoolsEnums.Region.valueOf(region), clusterId))
               _         <- IO.println(s"${poolPage.totalCount.getOrElse(0)} pool(s) on the cluster")
-              nodePage  <- scw.run(nodes.listNodes(region, clusterId))
+              nodePage  <- scw.run(nodes.listNodes(ListNodesEnums.Region.valueOf(region), clusterId))
               _         <- nodePage.nodes
                      .getOrElse(Seq.empty)
                      .traverse_ { node =>

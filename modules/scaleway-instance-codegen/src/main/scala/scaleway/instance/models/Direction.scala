@@ -11,26 +11,25 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum Direction:
   case `unknown_direction`
   case `inbound`
   case `outbound`
+  case `unknown_default_open_api`
 
 object Direction:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given directionCodec: JsonValueCodec[Direction] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_direction" => "unknown_direction"
-          case "inbound" => "inbound"
-          case "outbound" => "outbound"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given directionCodec: JsonValueCodec[Direction] = EnumCodec.withUnknownCase(
+    Direction.values,
+    Direction.`unknown_default_open_api`,
+    "unknown_direction",
+    "inbound",
+    "outbound",
+    "unknown_default_open_api",
+  )
 end Direction
 

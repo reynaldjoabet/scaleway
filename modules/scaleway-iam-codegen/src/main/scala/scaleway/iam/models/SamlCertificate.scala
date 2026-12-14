@@ -12,6 +12,8 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SamlCertificate(
@@ -32,36 +34,32 @@ object SamlCertificateEnums:
     case `unknown_certificate_type`
     case `signing`
     case `encryption`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_certificate_type" => "unknown_certificate_type"
-            case "signing" => "signing"
-            case "encryption" => "encryption"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
+      Type.values,
+      Type.`unknown_default_open_api`,
+      "unknown_certificate_type",
+      "signing",
+      "encryption",
+      "unknown_default_open_api",
+    )
   enum Origin:
     case `unknown_certificate_origin`
     case `scaleway`
     case `identity_provider`
+    case `unknown_default_open_api`
 
   object Origin:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_certificate_origin" => "unknown_certificate_origin"
-            case "scaleway" => "scaleway"
-            case "identity_provider" => "identity_provider"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given originCodec: JsonValueCodec[Origin] = EnumCodec.withUnknownCase(
+      Origin.values,
+      Origin.`unknown_default_open_api`,
+      "unknown_certificate_origin",
+      "scaleway",
+      "identity_provider",
+      "unknown_default_open_api",
+    )
 end SamlCertificateEnums

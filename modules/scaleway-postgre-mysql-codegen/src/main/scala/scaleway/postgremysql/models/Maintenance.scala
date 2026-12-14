@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Maintenance(
@@ -38,20 +40,18 @@ object MaintenanceEnums:
     case `done`
     case `canceled`
     case `ongoing`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "pending" => "pending"
-            case "done" => "done"
-            case "canceled" => "canceled"
-            case "ongoing" => "ongoing"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown",
+      "pending",
+      "done",
+      "canceled",
+      "ongoing",
+      "unknown_default_open_api",
+    )
 end MaintenanceEnums

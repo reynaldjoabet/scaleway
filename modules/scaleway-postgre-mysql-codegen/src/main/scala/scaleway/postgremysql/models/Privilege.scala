@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Privilege(
@@ -29,20 +31,18 @@ object PrivilegeEnums:
     case `all`
     case `custom`
     case `none`
+    case `unknown_default_open_api`
 
   object Permission:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given permissionCodec: JsonValueCodec[Permission] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "readonly" => "readonly"
-            case "readwrite" => "readwrite"
-            case "all" => "all"
-            case "custom" => "custom"
-            case "none" => "none"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given permissionCodec: JsonValueCodec[Permission] = EnumCodec.withUnknownCase(
+      Permission.values,
+      Permission.`unknown_default_open_api`,
+      "readonly",
+      "readwrite",
+      "all",
+      "custom",
+      "none",
+      "unknown_default_open_api",
+    )
 end PrivilegeEnums

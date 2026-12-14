@@ -12,6 +12,8 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.mongodb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Maintenance(
@@ -45,38 +47,34 @@ object MaintenanceEnums:
     case `done`
     case `cancelled`
     case `ongoing`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "planned" => "planned"
-            case "done" => "done"
-            case "cancelled" => "cancelled"
-            case "ongoing" => "ongoing"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown_status",
+      "planned",
+      "done",
+      "cancelled",
+      "ongoing",
+      "unknown_default_open_api",
+    )
   enum AppliedBy:
     case `unknown_applied_by`
     case `user`
     case `admin`
+    case `unknown_default_open_api`
 
   object AppliedBy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given appliedByCodec: JsonValueCodec[AppliedBy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_applied_by" => "unknown_applied_by"
-            case "user" => "user"
-            case "admin" => "admin"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given appliedByCodec: JsonValueCodec[AppliedBy] = EnumCodec.withUnknownCase(
+      AppliedBy.values,
+      AppliedBy.`unknown_default_open_api`,
+      "unknown_applied_by",
+      "user",
+      "admin",
+      "unknown_default_open_api",
+    )
 end MaintenanceEnums

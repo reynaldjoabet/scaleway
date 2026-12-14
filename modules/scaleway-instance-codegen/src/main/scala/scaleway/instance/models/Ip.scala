@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Ip(
@@ -40,57 +42,51 @@ object IpEnums:
   enum Family:
     case `inet`
     case `inet6`
+    case `unknown_default_open_api`
 
   object Family:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given familyCodec: JsonValueCodec[Family] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "inet" => "inet"
-            case "inet6" => "inet6"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given familyCodec: JsonValueCodec[Family] = EnumCodec.withUnknownCase(
+      Family.values,
+      Family.`unknown_default_open_api`,
+      "inet",
+      "inet6",
+      "unknown_default_open_api",
+    )
   enum ProvisioningMode:
     case `manual`
     case `dhcp`
     case `slaac`
+    case `unknown_default_open_api`
 
   object ProvisioningMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "manual" => "manual"
-            case "dhcp" => "dhcp"
-            case "slaac" => "slaac"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = EnumCodec.withUnknownCase(
+      ProvisioningMode.values,
+      ProvisioningMode.`unknown_default_open_api`,
+      "manual",
+      "dhcp",
+      "slaac",
+      "unknown_default_open_api",
+    )
   enum State:
     case `unknown_state`
     case `detached`
     case `attached`
     case `pending`
     case `error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_state" => "unknown_state"
-            case "detached" => "detached"
-            case "attached" => "attached"
-            case "pending" => "pending"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
+      State.values,
+      State.`unknown_default_open_api`,
+      "unknown_state",
+      "detached",
+      "attached",
+      "pending",
+      "error",
+      "unknown_default_open_api",
+    )
 end IpEnums

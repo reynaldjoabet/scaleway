@@ -14,14 +14,14 @@ package scaleway.iam.api
 import scaleway.iam.models.JWT
 import scaleway.iam.models.ListJWTsResponse
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
+import scaleway.iam.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -60,13 +60,12 @@ case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param jti JWT ID of the JWT to delete.
    */
   def deleteJWT(jti: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val jtiPathParam = PathSerializable.serialize("jti", jti, PathStyleFormat.SIMPLE, false)
+    val jtiPathParam = ParamEncoding.path("jti", jti, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/jwts/${jtiPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "jwts", jtiPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -80,13 +79,12 @@ case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param jti JWT ID of the JWT to get.
    */
   def getJWT(jti: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], JWT]] =
-    val jtiPathParam = PathSerializable.serialize("jti", jti, PathStyleFormat.SIMPLE, false)
+    val jtiPathParam = ParamEncoding.path("jti", jti, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/jwts/${jtiPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "jwts", jtiPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[JWT])
 
@@ -103,19 +101,36 @@ case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param page Page number. Value must be greater to 1.
    * @param expired Filter out expired JWTs or not.
    */
-  def listJWTs(orderBy: Option[String] = scala.None, audienceId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, expired: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListJWTsResponse]] =
+  def listJWTs(orderBy: Option[ListJWTsEnums.OrderBy] = scala.None, audienceId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, expired: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListJWTsResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/jwts"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("audience_id", audienceId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("expired", expired, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "jwts")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("audience_id", audienceId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("expired", expired, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListJWTsResponse])
 
 end JWTsApi
+
+/** Inline enum parameters of listJWTs. */
+object ListJWTsEnums:
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "updated_at_asc",
+      "updated_at_desc",
+    )

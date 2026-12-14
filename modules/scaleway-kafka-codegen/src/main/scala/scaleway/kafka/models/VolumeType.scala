@@ -11,6 +11,8 @@
  */
 package scaleway.kafka.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kafka.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VolumeType(
@@ -31,18 +33,16 @@ object VolumeTypeEnums:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
+      Type.values,
+      Type.`unknown_default_open_api`,
+      "unknown_type",
+      "sbs_5k",
+      "sbs_15k",
+      "unknown_default_open_api",
+    )
 end VolumeTypeEnums

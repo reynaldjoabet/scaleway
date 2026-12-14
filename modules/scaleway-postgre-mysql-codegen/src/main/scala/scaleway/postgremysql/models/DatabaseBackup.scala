@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DatabaseBackup(
@@ -55,23 +57,21 @@ object DatabaseBackupEnums:
     case `error`
     case `exporting`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "restoring" => "restoring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "exporting" => "exporting"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown",
+      "creating",
+      "ready",
+      "restoring",
+      "deleting",
+      "error",
+      "exporting",
+      "locked",
+      "unknown_default_open_api",
+    )
 end DatabaseBackupEnums

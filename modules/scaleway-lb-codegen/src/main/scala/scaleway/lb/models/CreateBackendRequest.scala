@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.lb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateBackendRequest(
@@ -61,71 +63,63 @@ object CreateBackendRequestEnums:
   enum ForwardProtocol:
     case `tcp`
     case `http`
+    case `unknown_default_open_api`
 
   object ForwardProtocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given forwardProtocolCodec: JsonValueCodec[ForwardProtocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "tcp" => "tcp"
-            case "http" => "http"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given forwardProtocolCodec: JsonValueCodec[ForwardProtocol] = EnumCodec.withUnknownCase(
+      ForwardProtocol.values,
+      ForwardProtocol.`unknown_default_open_api`,
+      "tcp",
+      "http",
+      "unknown_default_open_api",
+    )
   enum ForwardPortAlgorithm:
     case `roundrobin`
     case `leastconn`
     case `first`
+    case `unknown_default_open_api`
 
   object ForwardPortAlgorithm:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given forwardPortAlgorithmCodec: JsonValueCodec[ForwardPortAlgorithm] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "roundrobin" => "roundrobin"
-            case "leastconn" => "leastconn"
-            case "first" => "first"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given forwardPortAlgorithmCodec: JsonValueCodec[ForwardPortAlgorithm] = EnumCodec.withUnknownCase(
+      ForwardPortAlgorithm.values,
+      ForwardPortAlgorithm.`unknown_default_open_api`,
+      "roundrobin",
+      "leastconn",
+      "first",
+      "unknown_default_open_api",
+    )
   enum StickySessions:
     case `none`
     case `cookie`
     case `table`
+    case `unknown_default_open_api`
 
   object StickySessions:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stickySessionsCodec: JsonValueCodec[StickySessions] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "none" => "none"
-            case "cookie" => "cookie"
-            case "table" => "table"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stickySessionsCodec: JsonValueCodec[StickySessions] = EnumCodec.withUnknownCase(
+      StickySessions.values,
+      StickySessions.`unknown_default_open_api`,
+      "none",
+      "cookie",
+      "table",
+      "unknown_default_open_api",
+    )
   enum OnMarkedDownAction:
     case `on_marked_down_action_none`
     case `shutdown_sessions`
+    case `unknown_default_open_api`
 
   object OnMarkedDownAction:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given onMarkedDownActionCodec: JsonValueCodec[OnMarkedDownAction] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "on_marked_down_action_none" => "on_marked_down_action_none"
-            case "shutdown_sessions" => "shutdown_sessions"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given onMarkedDownActionCodec: JsonValueCodec[OnMarkedDownAction] = EnumCodec.withUnknownCase(
+      OnMarkedDownAction.values,
+      OnMarkedDownAction.`unknown_default_open_api`,
+      "on_marked_down_action_none",
+      "shutdown_sessions",
+      "unknown_default_open_api",
+    )
   enum ProxyProtocol:
     case `proxy_protocol_unknown`
     case `proxy_protocol_none`
@@ -133,21 +127,19 @@ object CreateBackendRequestEnums:
     case `proxy_protocol_v2`
     case `proxy_protocol_v2_ssl`
     case `proxy_protocol_v2_ssl_cn`
+    case `unknown_default_open_api`
 
   object ProxyProtocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given proxyProtocolCodec: JsonValueCodec[ProxyProtocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "proxy_protocol_unknown" => "proxy_protocol_unknown"
-            case "proxy_protocol_none" => "proxy_protocol_none"
-            case "proxy_protocol_v1" => "proxy_protocol_v1"
-            case "proxy_protocol_v2" => "proxy_protocol_v2"
-            case "proxy_protocol_v2_ssl" => "proxy_protocol_v2_ssl"
-            case "proxy_protocol_v2_ssl_cn" => "proxy_protocol_v2_ssl_cn"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given proxyProtocolCodec: JsonValueCodec[ProxyProtocol] = EnumCodec.withUnknownCase(
+      ProxyProtocol.values,
+      ProxyProtocol.`unknown_default_open_api`,
+      "proxy_protocol_unknown",
+      "proxy_protocol_none",
+      "proxy_protocol_v1",
+      "proxy_protocol_v2",
+      "proxy_protocol_v2_ssl",
+      "proxy_protocol_v2_ssl_cn",
+      "unknown_default_open_api",
+    )
 end CreateBackendRequestEnums

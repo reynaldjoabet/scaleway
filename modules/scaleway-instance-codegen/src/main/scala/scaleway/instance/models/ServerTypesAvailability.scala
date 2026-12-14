@@ -11,26 +11,25 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum ServerTypesAvailability:
   case `available`
   case `scarce`
   case `shortage`
+  case `unknown_default_open_api`
 
 object ServerTypesAvailability:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given serverTypesAvailabilityCodec: JsonValueCodec[ServerTypesAvailability] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "available" => "available"
-          case "scarce" => "scarce"
-          case "shortage" => "shortage"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given serverTypesAvailabilityCodec: JsonValueCodec[ServerTypesAvailability] = EnumCodec.withUnknownCase(
+    ServerTypesAvailability.values,
+    ServerTypesAvailability.`unknown_default_open_api`,
+    "available",
+    "scarce",
+    "shortage",
+    "unknown_default_open_api",
+  )
 end ServerTypesAvailability
 

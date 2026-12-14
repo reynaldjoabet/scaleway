@@ -12,6 +12,8 @@
 package scaleway.keymanager.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.keymanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Key(
@@ -56,38 +58,34 @@ object KeyEnums:
     case `disabled`
     case `pending_key_material`
     case `scheduled_for_deletion`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_state" => "unknown_state"
-            case "enabled" => "enabled"
-            case "disabled" => "disabled"
-            case "pending_key_material" => "pending_key_material"
-            case "scheduled_for_deletion" => "scheduled_for_deletion"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
+      State.values,
+      State.`unknown_default_open_api`,
+      "unknown_state",
+      "enabled",
+      "disabled",
+      "pending_key_material",
+      "scheduled_for_deletion",
+      "unknown_default_open_api",
+    )
   enum Origin:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
+    case `unknown_default_open_api`
 
   object Origin:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_origin" => "unknown_origin"
-            case "scaleway_kms" => "scaleway_kms"
-            case "external" => "external"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given originCodec: JsonValueCodec[Origin] = EnumCodec.withUnknownCase(
+      Origin.values,
+      Origin.`unknown_default_open_api`,
+      "unknown_origin",
+      "scaleway_kms",
+      "external",
+      "unknown_default_open_api",
+    )
 end KeyEnums

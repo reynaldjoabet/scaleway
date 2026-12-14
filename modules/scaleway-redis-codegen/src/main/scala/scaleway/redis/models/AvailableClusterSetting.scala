@@ -11,6 +11,8 @@
  */
 package scaleway.redis.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.redis.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AvailableClusterSetting(
@@ -38,19 +40,17 @@ object AvailableClusterSettingEnums:
     case `BOOLEAN`
     case `INT`
     case `STRING`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "UNKNOWN" => "UNKNOWN"
-            case "BOOLEAN" => "BOOLEAN"
-            case "INT" => "INT"
-            case "STRING" => "STRING"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
+      Type.values,
+      Type.`unknown_default_open_api`,
+      "UNKNOWN",
+      "BOOLEAN",
+      "INT",
+      "STRING",
+      "unknown_default_open_api",
+    )
 end AvailableClusterSettingEnums

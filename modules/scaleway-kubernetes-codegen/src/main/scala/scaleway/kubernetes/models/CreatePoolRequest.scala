@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreatePoolRequest(
@@ -59,41 +61,37 @@ object CreatePoolRequestEnums:
     case `docker`
     case `containerd`
     case `crio`
+    case `unknown_default_open_api`
 
   object ContainerRuntime:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_runtime" => "unknown_runtime"
-            case "docker" => "docker"
-            case "containerd" => "containerd"
-            case "crio" => "crio"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] = EnumCodec.withUnknownCase(
+      ContainerRuntime.values,
+      ContainerRuntime.`unknown_default_open_api`,
+      "unknown_runtime",
+      "docker",
+      "containerd",
+      "crio",
+      "unknown_default_open_api",
+    )
   enum RootVolumeType:
     case `default_volume_type`
     case `l_ssd`
     case `b_ssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object RootVolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "default_volume_type" => "default_volume_type"
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] = EnumCodec.withUnknownCase(
+      RootVolumeType.values,
+      RootVolumeType.`unknown_default_open_api`,
+      "default_volume_type",
+      "l_ssd",
+      "b_ssd",
+      "sbs_5k",
+      "sbs_15k",
+      "unknown_default_open_api",
+    )
 end CreatePoolRequestEnums

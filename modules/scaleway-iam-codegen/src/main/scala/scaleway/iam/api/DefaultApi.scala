@@ -22,13 +22,11 @@ import scaleway.iam.models.SetOrganizationAliasRequest
 import scaleway.iam.models.UpdateOrganizationLoginMethodsRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -69,7 +67,7 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    */
   def checkPermissions(checkPermissionsRequest: CheckPermissionsRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CheckPermissionsResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/check-permissions"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "check-permissions")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -88,13 +86,12 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param organizationId ID of the Organization.
    */
   def getOrganization(organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Organization]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Organization])
 
@@ -108,13 +105,12 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param userId ID of the user to list connections for.
    */
   def getUserConnections(userId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetUserConnectionsResponse]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/connections"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "users", userIdPathParam, "connections")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[GetUserConnectionsResponse])
 
@@ -129,9 +125,9 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param body 
    */
   def initiateUserConnection(userId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InitiateUserConnectionResponse]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/initiate-connection"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "users", userIdPathParam, "initiate-connection")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -151,9 +147,9 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param joinUserConnectionRequest 
    */
   def joinUserConnection(userId: String, joinUserConnectionRequest: JoinUserConnectionRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/join-connection"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "users", userIdPathParam, "join-connection")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -173,9 +169,9 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param removeUserConnectionRequest 
    */
   def removeUserConnection(userId: String, removeUserConnectionRequest: RemoveUserConnectionRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/remove-connection"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "users", userIdPathParam, "remove-connection")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -197,9 +193,9 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param setOrganizationAliasRequest 
    */
   def setOrganizationAlias(organizationId: String, setOrganizationAliasRequest: SetOrganizationAliasRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Organization]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/alias"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "alias")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -219,9 +215,9 @@ case class DefaultApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param updateOrganizationLoginMethodsRequest 
    */
   def updateOrganizationLoginMethods(organizationId: String, updateOrganizationLoginMethodsRequest: UpdateOrganizationLoginMethodsRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Organization]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/login-methods"
+      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "organizations", organizationIdPathParam, "login-methods")
 
     basicRequest
       .method(Method.PATCH, requestURL)

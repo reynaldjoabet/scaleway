@@ -15,14 +15,14 @@ import scaleway.kubernetes.models.ListNodesResponse
 import scaleway.kubernetes.models.Node
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.kubernetes.JsonSupport.{*, given}
-import scaleway.kubernetes.FormSerializable
 import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.HeaderSerializable
+import scaleway.kubernetes.ParamEncoding
+import scaleway.kubernetes.ParamSerializer
 import scaleway.kubernetes.ApiKeyLocation
 import scaleway.kubernetes.PathStyleFormat
-import scaleway.kubernetes.PathSerializable
-import scaleway.kubernetes.CookieSerializable
 import scaleway.kubernetes.Helpers.*
+import scaleway.kubernetes.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -64,16 +64,15 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param nodeId ID of the node to replace.
    * @param skipDrain Skip draining node from its workload (Note: this parameter is currently inactive).
    */
-  def deleteNode(region: String, nodeId: String, skipDrain: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val nodeIdPathParam = PathSerializable.serialize("node_id", nodeId, PathStyleFormat.SIMPLE, false)
+  def deleteNode(region: DeleteNodeEnums.Region, nodeId: String, skipDrain: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/nodes/${nodeIdPathParam}"
-        .addParams(FormSerializable.serialize("skip_drain", skipDrain, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "nodes", nodeIdPathParam)
+        .addQuerySegments(ParamEncoding.query("skip_drain", skipDrain, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Node])
 
@@ -89,15 +88,14 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param nodeId ID of the requested node.
    */
-  def getNode(region: String, nodeId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val nodeIdPathParam = PathSerializable.serialize("node_id", nodeId, PathStyleFormat.SIMPLE, false)
+  def getNode(region: GetNodeEnums.Region, nodeId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/nodes/${nodeIdPathParam}"
+      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "nodes", nodeIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Node])
 
@@ -119,21 +117,20 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param name Name to filter on, only nodes containing this substring in their name will be returned.
    * @param status Status to filter on, only nodes with this status will be returned.
    */
-  def listNodes(region: String, clusterId: String, poolId: Option[String] = scala.None, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[String] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def listNodes(region: ListNodesEnums.Region, clusterId: String, poolId: Option[String] = scala.None, orderBy: Option[ListNodesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[ListNodesEnums.Status] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/nodes"
-        .addParams(FormSerializable.serialize("pool_id", poolId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "nodes")
+        .addQuerySegments(ParamEncoding.query("pool_id", poolId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListNodesResponse])
 
@@ -150,11 +147,11 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param nodeId ID of the node to reboot.
    * @param body 
    */
-  def rebootNode(region: String, nodeId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val nodeIdPathParam = PathSerializable.serialize("node_id", nodeId, PathStyleFormat.SIMPLE, false)
+  def rebootNode(region: RebootNodeEnums.Region, nodeId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/nodes/${nodeIdPathParam}/reboot"
+      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "nodes", nodeIdPathParam, "reboot")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -164,3 +161,133 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
       .response(asJson[Node])
 
 end NodesApi
+
+/** Inline enum parameters of deleteNode. */
+object DeleteNodeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+      "it-mil",
+    )
+
+/** Inline enum parameters of getNode. */
+object GetNodeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+      "it-mil",
+    )
+
+/** Inline enum parameters of listNodes. */
+object ListNodesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+      "it-mil",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+    case `version_asc`
+    case `version_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "updated_at_asc",
+      "updated_at_desc",
+      "name_asc",
+      "name_desc",
+      "status_asc",
+      "status_desc",
+      "version_asc",
+      "version_desc",
+    )
+  enum Status:
+    case `unknown`
+    case `creating`
+    case `not_ready`
+    case `ready`
+    case `deleting`
+    case `deleted`
+    case `locked`
+    case `rebooting`
+    case `creation_error`
+    case `upgrading`
+    case `starting`
+    case `registering`
+
+  object Status:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec(
+      Status.values,
+      "unknown",
+      "creating",
+      "not_ready",
+      "ready",
+      "deleting",
+      "deleted",
+      "locked",
+      "rebooting",
+      "creation_error",
+      "upgrading",
+      "starting",
+      "registering",
+    )
+
+/** Inline enum parameters of rebootNode. */
+object RebootNodeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+      "it-mil",
+    )

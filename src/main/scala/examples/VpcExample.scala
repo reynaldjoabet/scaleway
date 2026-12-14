@@ -5,6 +5,12 @@ import cats.effect.IOApp
 import cats.effect.Resource
 import cats.syntax.all.*
 
+import scaleway.vpc.api.CreatePrivateNetworkEnums
+import scaleway.vpc.api.CreateVPCEnums
+import scaleway.vpc.api.DeletePrivateNetworkEnums
+import scaleway.vpc.api.DeleteVPCEnums
+import scaleway.vpc.api.ListSubnetsEnums
+import scaleway.vpc.api.ListVPCsEnums
 import scaleway.vpc.api.PrivateNetworksApi
 import scaleway.vpc.api.SubnetsApi
 import scaleway.vpc.api.VPCsApi
@@ -37,7 +43,7 @@ object VpcExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             vpcs.createVPC(
-              region,
+              CreateVPCEnums.Region.valueOf(region),
               CreateVPCRequest(
                 name = name,
                 projectId = credentials.projectId,
@@ -47,13 +53,17 @@ object VpcExample extends IOApp.Simple {
               )
             )
           )
-        )(created => created.id.orFail("vpc.id").flatMap(id => scw.run(vpcs.deleteVPC(region, id))))
+        )(created =>
+          created.id
+            .orFail("vpc.id")
+            .flatMap(id => scw.run(vpcs.deleteVPC(DeleteVPCEnums.Region.valueOf(region), id)))
+        )
 
       def privateNetwork(vpcId: String, name: String, cidr: String): Resource[IO, PrivateNetwork] =
         Resource.make(
           scw.run(
             privateNetworks.createPrivateNetwork(
-              region,
+              CreatePrivateNetworkEnums.Region.valueOf(region),
               CreatePrivateNetworkRequest(
                 name = name,
                 projectId = credentials.projectId,
@@ -66,14 +76,19 @@ object VpcExample extends IOApp.Simple {
         )(created =>
           created.id
             .orFail("privateNetwork.id")
-            .flatMap(id => scw.run(privateNetworks.deletePrivateNetwork(region, id)))
+            .flatMap(id =>
+              scw.run(
+                privateNetworks
+                  .deletePrivateNetwork(DeletePrivateNetworkEnums.Region.valueOf(region), id)
+              )
+            )
         )
 
       val listExisting =
         for {
           page <- scw.run(
                     vpcs.listVPCs(
-                      region,
+                      ListVPCsEnums.Region.valueOf(region),
                       organizationId = Some(credentials.organizationId),
                       pageSize = Some(50),
                       tags = Seq.empty
@@ -121,7 +136,11 @@ object VpcExample extends IOApp.Simple {
                        // Subnets are listed VPC-wide, which is the quickest way to see the whole address plan.
                        page <-
                          scw.run(
-                           subnets.listSubnets(region, vpcId = Some(vpcId), subnetIds = Seq.empty)
+                           subnets.listSubnets(
+                             ListSubnetsEnums.Region.valueOf(region),
+                             vpcId = Some(vpcId),
+                             subnetIds = Seq.empty
+                           )
                          )
                        _ <- IO.println(
                               s"${page.totalCount.getOrElse(0)} subnet(s) allocated in the VPC"

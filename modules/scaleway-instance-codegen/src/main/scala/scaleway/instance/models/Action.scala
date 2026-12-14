@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum Action:
@@ -22,23 +23,21 @@ enum Action:
   case `terminate`
   case `reboot`
   case `enable_routed_ip`
+  case `unknown_default_open_api`
 
 object Action:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "poweron" => "poweron"
-          case "backup" => "backup"
-          case "stop_in_place" => "stop_in_place"
-          case "poweroff" => "poweroff"
-          case "terminate" => "terminate"
-          case "reboot" => "reboot"
-          case "enable_routed_ip" => "enable_routed_ip"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
+    Action.values,
+    Action.`unknown_default_open_api`,
+    "poweron",
+    "backup",
+    "stop_in_place",
+    "poweroff",
+    "terminate",
+    "reboot",
+    "enable_routed_ip",
+    "unknown_default_open_api",
+  )
 end Action
 

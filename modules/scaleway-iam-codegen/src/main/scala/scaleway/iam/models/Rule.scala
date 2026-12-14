@@ -11,6 +11,8 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Rule(
@@ -36,19 +38,17 @@ object RuleEnums:
     case `projects`
     case `organization`
     case `account_root_user`
+    case `unknown_default_open_api`
 
   object PermissionSetsScopeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given permissionSetsScopeTypeCodec: JsonValueCodec[PermissionSetsScopeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_scope_type" => "unknown_scope_type"
-            case "projects" => "projects"
-            case "organization" => "organization"
-            case "account_root_user" => "account_root_user"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given permissionSetsScopeTypeCodec: JsonValueCodec[PermissionSetsScopeType] = EnumCodec.withUnknownCase(
+      PermissionSetsScopeType.values,
+      PermissionSetsScopeType.`unknown_default_open_api`,
+      "unknown_scope_type",
+      "projects",
+      "organization",
+      "account_root_user",
+      "unknown_default_open_api",
+    )
 end RuleEnums

@@ -1,0 +1,534 @@
+/**
+ * Public Gateways API
+ * Scaleway Public Gateways are building blocks for your infrastructure on Scaleway's public cloud. They sit at the border of Private Networks and provide access to/from other networks or the Internet. As well as this, Public Gateways offer a host of managed features and services to facilitate the management of resources in your Private Network, including NAT to map private IP addresses in the Private Network to the public IP address of the Public Gateway.   <Message type=\"tip\"> To create and manage your Private Networks, check out the [VPC API](https://www.scaleway.com/en/developers/api/vpc). </Message>   ## Concepts  Refer to our [dedicated concepts page](https://www.scaleway.com/en/docs/public-gateways/concepts/) to find definitions of all terminology related to Public Gateways, including NAT, SSH bastion and more.     ## Quickstart  1. Configure your environment variables.      <Message type=\"note\">     This is an optional step that seeks to simplify your usage of the Public Gateways API.     </Message>       ```bash     export SCW_SECRET_KEY=\"<API secret key>\"     export SCW_DEFAULT_ZONE=\"<Scaleway default Availability Zone>\"     export SCW_PROJECT_ID=\"<Scaleway Project ID>\"     ```  2. **Choose a Public Gateway type**: Public Gateways come in different shapes and sizes, with different network capabilities and pricing. When you create your Public Gateway, you need to include the required Public Gateway type in the request. Use the following call to get a list of available Public Gateway offer types and their details:      ```bash     curl -X GET \\         -H \"X-Auth-Token: $SCW_SECRET_KEY\" \\         -H \"Content-Type: application/json\" \\         \"https://api.scaleway.com/vpc-gw/v2/zones/$SCW_DEFAULT_ZONE/gateway-types\"        ```  3. **Create a Public Gateway**: run the following command to create a Public Gateway. You can customize the details in the payload (name, description, tags, etc) to your needs: use the information below to adjust the payload as necessary.      ```bash     curl -X POST \\         -H \"X-Auth-Token: $SCW_SECRET_KEY\" \\         -H \"Content-Type: application/json\" \\         \"https://api.scaleway.com/vpc-gw/v2/zones/$SCW_DEFAULT_ZONE/gateways\" \\         -d '{             \"type\": \"VPC-GW-S\",              \"name\": \"my-new-gateway\",             \"tags\": [\"my-first-tag\", \"my-second-tag\"],              \"project_id\": \"'\"$SCW_PROJECT_ID\"'\"             }'     ```      | Parameter       | Description                                         | Valid values                  |      |-----------------|-----------------------------------------------------|-------------------------------|     | type            | The type of Public Gateway (commercial offer type) to create. Use the Gateway Types endpoint to get a list of offer types. | Any valid offer type string, e.g. `VPC-GW-S` |     | name            | A name of your choice for the Public Gateway        | Any string containing only alphanumeric characters and dashes, e.g. `my-new-gateway`. |     | tags            | A list of tags to describe your Public Gateway. These can help you manage and filter your gateways. | A list of alphanumeric strings, e.g. `[\"my-first-tag`, `my-second-tag` |     | project_id      | The Scaleway Project ID to create the Public Gateway in. | A valid Scaleway Project ID, e.g. `f5fe13a0-b9c7-11ed-afa1-0242ac120002` |      **Note**: Further parameters are available, but for the purposes of this quickstart we have included only the essentials. See the `Create a Public Gateway` endpoint documentation below for full details of all possible parameters.  4. **Get a list of your Public Gateways**: run the following command to get a list of all your Public Gateways.      ```bash     curl -X GET \\         -H \"X-Auth-Token: $SCW_SECRET_KEY\" \\         -H \"Content-Type: application/json\" \\         \"https://api.scaleway.com/vpc-gw/v2/zones/$SCW_DEFAULT_ZONE/gateways\"     ```  5. **Attach a Private Network to a Public Gateway**: run the following command to attach a Private Network to your Public Gateway, and make all the Gateway's services such as NAT available to the Private Network. You can customize the details in the payload to your needs: use the information below to adjust the payload as necessary.     <Message type=\"tip\">    If you haven't created a Private Network yet, see the [Private Networks](https://www/scaleway.com/en/developers/api/vpc/) documentation to learn how to do so. Ensure you retain the ID of the Private Network.    </Message>      ```bash     curl -X POST \\         -H \"X-Auth-Token: $SCW_SECRET_KEY\" \\         -H \"Content-Type: application/json\" \\         \"https://api.scaleway.com/vpc-gw/v2/zones/$SCW_DEFAULT_ZONE/gateway-networks\" \\         -d '{             \"gateway_id\": \"b1b2edda-9364-422d-93f2-ad04e6a054dc\",              \"private_network_id\": \"548dbcc3-8b78-486f-a79a-c3f5a17642f9\",             \"enable_masquerade\": true         }'     ```      This configuration will set up the Public Gateway as a NAT gateway, masquerading traffic sent to it to the     outer internet to provide internet access to resources in the Private Network.      | Parameter       | Description                                         | Valid values                  |      |-----------------|-----------------------------------------------------|-------------------------------|     | gateway_id      | The Public Gateway ID of an existing Public Gateway | Any valid Public Gateway ID, e.g. `b1b2edda-9364-422d-93f2-ad04e6a054dc` |     | private_network_id    | The Private Network ID of an existing Private Network  | Any valid Private Network ID in the same Availability Zone as the Public Gateway, e.g. `548dbcc3-8b78-486f-a79a-c3f5a17642f9` |     | enable_masquerade     | Defines whether the gateway should masquerade traffic for the attached Private Network (i.e. whether to enable dynamic NAT) | A boolean value, e.g. `true` |      <Message type=\"note\">     Further parameters are available, but for the purposes of this quickstart we have included only the essentials. See the [Attach a gateway to a Private Network](#path-gateway-networks-attach-a-public-gateway-to-a-private-network) documentation below for full details of all possible parameters.     </Message>  6. **Delete a Public Gateway**: run the following call to delete your Public Gateway. Ensure that you replace `<PUBLIC-GATEWAY-ID>` in the URL with the ID of the Public Gateway you want to delete.      ```bash     curl -X DELETE \\         -H \"X-Auth-Token: $SCW_SECRET_KEY\" \\         -H \"Content-Type: application/json\" \\         \"https://api.scaleway.com/vpc-gw/v2/zones/$SCW_DEFAULT_ZONE/gateways/<PUBLIC-GATEWAY-ID>\"     ```      The expected successful response is empty.           <Message type=\"requirement\">     - You have a [Scaleway account](https://console.scaleway.com/)     - You have [created an API key](https://www.scaleway.com/en/docs/iam/how-to/create-api-keys/) and that the API key has sufficient [IAM permissions](https://www.scaleway.com/en/docs/iam/reference-content/permission-sets/) to perform the actions described on this page     - You have [installed `curl`](https://curl.se/download.html)     </Message>       ## Technical limitations  The following limitations apply to Public Gateways:  - A maximum of eight (8) Private Networks can be plugged into a single Public Gateway - Note that the Public Gateway takes some time to start up, and actions on it are impossible unless it is in the `running` state. To check the current state of a Public Gateway, use the [Get a Public Gateway](#path-gateways-get-a-public-gateway) endpoint to get information for your gateway: the `status` field of the response will tell you if it is running or in another state. - For further information about Public Gateway limitations see our [dedicated documentation](https://www.scaleway.com/en/docs/public-gateways/troubleshooting/gw-limitations/).   ## Technical information  ### Availability Zones  Public Gateways can be deployed in the following Availability Zones:  | Name      | API ID                | |-----------|-----------------------| | Paris     | `fr-par-1` `fr-par-2` | | Milan     | `it-mil-1` | | Amsterdam | `nl-ams-1` `nl-ams-2` `nl-ams-3` | | Warsaw    | `pl-waw-1` `pl-waw-2` `pl-waw-3` |  The Scaleway Public Gateways API is a **zoned** API, meaning that each call must specify in its path parameters the Availability Zone for the resources concerned by the call.   ## Going further  For more help using Scaleway Public Gateways, check out the following resources: - Our [main documentation](https://www.scaleway.com/en/docs/public-gateways/) - The #public-gateway channel on our [Slack Community](https://www.scaleway.com/en/docs/tutorials/scaleway-slack-community/) - Our [support ticketing system](https://www.scaleway.com/en/docs/account/how-to/open-a-support-ticket/).
+ *
+ * The version of the OpenAPI document: v2
+ * 
+ *
+ * NOTE: This class is auto generated by OpenAPI Generator (https://openapi-generator.tech).
+ * https://openapi-generator.tech
+ * Do not edit the class manually.
+ */
+package scaleway.vpcgw
+
+import scala.quoted.*
+import sttp.model.Uri.QuerySegment
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+
+/** Serializes operation parameters. The encoding is derived at compile time from the
+  * parameter's type and checked against its location and style; every problem is
+  * reported at once, with the path to the field that has it. Styles and `explode`
+  * must be literals, as the generated code passes them.
+  */
+object ParamEncoding:
+  inline def query[T](
+      inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean,
+      inline allowReserved: Boolean = false): Seq[QuerySegment] =
+    ${ ParamDerivation.queryImpl[T]('name, 'value, 'format, 'explode, 'allowReserved) }
+
+  /** Parameters with `content: application/json`: the value as JSON, in any location; an
+    * optional one left at `None` is not sent. With `stringNumbers` its numbers are JSON strings
+    * (`type: string, format: decimal`), which their Scala type does not say.
+    */
+  inline def queryJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Seq[QuerySegment] =
+    ${ ParamDerivation.queryJsonImpl[T]('name, 'value, 'stringNumbers) }
+
+  inline def headerJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Map[String, String] =
+    ${ ParamDerivation.headerJsonImpl[T]('name, 'value, 'stringNumbers) }
+
+  inline def pathJson[T](value: T, inline stringNumbers: Boolean = false): String =
+    ${ ParamDerivation.pathJsonImpl[T]('value, 'stringNumbers) }
+
+  inline def cookieJson[T](inline name: String, value: T, inline stringNumbers: Boolean = false): Seq[(String, String)] =
+    ${ ParamDerivation.cookieJsonImpl[T]('name, 'value, 'stringNumbers) }
+
+  /** A field of an application/x-www-form-urlencoded body, percent-encoded as in a query: a
+    * delimiter between items is not, so it differs from one in an item.
+    */
+  inline def urlencoded[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[QuerySegment] =
+    ${ ParamDerivation.urlencodedImpl[T]('name, 'value, 'format, 'explode) }
+
+  /** A field of a multipart body: the name and text of each part. */
+  inline def multipart[T](inline name: String, value: T, inline format: FormStyleFormat, inline explode: Boolean): Seq[(String, String)] =
+    ${ ParamDerivation.multipartImpl[T]('name, 'value, 'format, 'explode) }
+
+  /** A value as JSON, e.g. an object part of a multipart body; `None` is `null`. */
+  inline def json[T](value: T, inline stringNumbers: Boolean = false): String =
+    ${ ParamDerivation.jsonImpl[T]('value, 'stringNumbers) }
+
+  inline def header[T](inline name: String, value: T, inline explode: Boolean): Map[String, String] =
+    ${ ParamDerivation.headerImpl[T]('name, 'value, 'explode) }
+
+  inline def path[T](inline name: String, value: T, inline style: PathStyleFormat, inline explode: Boolean): String =
+    ${ ParamDerivation.pathImpl[T]('name, 'value, 'style, 'explode) }
+
+  /** The request URL: the base URL, then path segments that are already percent-encoded (the
+    * generator encodes the spec's literal text, `path` the parameter values).
+    */
+  def url(baseUrl: String, segments: String*): sttp.model.Uri =
+    sttp.model.Uri.unsafeParse(baseUrl).addPathSegments(segments.map(sttp.model.Uri.Segment(_, identity)))
+
+  inline def cookie[T](inline name: String, value: T, inline explode: Boolean): Seq[(String, String)] =
+    ${ ParamDerivation.cookieImpl[T]('name, 'value, 'explode) }
+
+object ParamDerivation:
+
+  /** One problem, with the path to the field that has it. Collected, reported once. */
+  final case class DerivationError(path: List[String], tpe: String, message: String, hint: Option[String])
+
+  /** What derivation found, statically. `Custom` is a type sent by the user's ParamEncoder,
+    * whose output is only known at run time. `Invalid` stands in for a part that failed, so
+    * the style check can still run over the rest and report everything in one go.
+    */
+  enum Shape(name: TypeName):
+    case Scalar(t: TypeName)                                extends Shape(t)
+    case Items(t: TypeName)                                 extends Shape(t)
+    case ObjectItems(t: TypeName, item: Shape)              extends Shape(t)
+    case Custom(t: TypeName)                                extends Shape(t)
+    case MapOf(t: TypeName, value: Shape)                   extends Shape(t)
+    case Fields(t: TypeName, fields: List[(String, Shape)]) extends Shape(t)
+    case OneOf(t: TypeName, members: List[Shape])          extends Shape(t)
+    case Invalid                                            extends Shape(TypeName("?"))
+    def tpe: String = name.value
+
+  /** A type's printed name, only needed for an error message: printed on first use. */
+  final class TypeName(show: => String):
+    lazy val value: String = show
+
+  /** Builds the code that encodes a value. It is called inside the splice that has the value,
+    * e.g. the `v` of a generated `case Some(v)`, and must build its quotes with that splice's
+    * `Quotes`, not with the one the encoder was derived under: an expression may only be used
+    * within the scope it was created in (`-Xcheck-macros` reports a ScopeException otherwise).
+    */
+  type Encode[R] = Quotes ?=> Expr[Any] => Expr[R]
+
+  final class DerivedEncoder(
+      val shape: Shape,
+      val encode: Encode[ParamValue],
+      val encodeSingle: Option[Encode[String]]
+  )
+
+  /** `obj.field` for a case class field, built with the `Quotes` of the splice that `obj`
+    * belongs to. The field is looked up among the case fields, as Select.unique fails on a name
+    * that is overloaded too (a field called `equals`).
+    */
+  private def selectField(obj: Expr[Any], field: String)(using scope: Quotes): Expr[Any] =
+    import scope.reflect.*
+    val term = obj.asTerm
+    Select(term, term.tpe.widen.dealias.typeSymbol.caseFields.find(_.name == field).get).asExpr
+
+  /** Shared by every location: derive, check, report, then hand the value to `serialize`. */
+  private def deriveAndSerialize[T: Type, R: Type](name: Expr[String], value: Expr[T], location: String, detail: String,
+      check: (Shape, List[String]) => List[DerivationError])(serialize: Expr[ParamValue] => Expr[R])(using Quotes): Expr[R] =
+    import quotes.reflect.*
+    val paramName = name.value.getOrElse("<parameter>")
+    val derivation = EncoderDerivation()
+    val encoder    = derivation.deriveEncoder[T](paramName)
+    val errs       = derivation.errors ++ check(encoder.shape, List(paramName))
+    if errs.nonEmpty then report.errorAndAbort(describe(s"$location `$paramName` ($detail)", derivation.showType[T], errs))
+    serialize(encoder.encode(value))
+
+  def queryImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean],
+      allowReserved: Expr[Boolean])(using Quotes): Expr[Seq[QuerySegment]] =
+    val style    = format.valueOrAbort
+    val exploded = explode.valueOrAbort
+    deriveAndSerialize[T, Seq[QuerySegment]](name, value, "query parameter", s"style=${style.specName}, explode=$exploded",
+      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.query($name, $v, $format, $explode, $allowReserved) })
+
+  def urlencodedImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean])(
+      using Quotes): Expr[Seq[QuerySegment]] =
+    val style    = format.valueOrAbort
+    val exploded = explode.valueOrAbort
+    deriveAndSerialize[T, Seq[QuerySegment]](name, value, "form field", s"style=${style.specName}, explode=$exploded",
+      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.query($name, $v, $format, $explode) })
+
+  def multipartImpl[T: Type](name: Expr[String], value: Expr[T], format: Expr[FormStyleFormat], explode: Expr[Boolean])(
+      using Quotes): Expr[Seq[(String, String)]] =
+    val style    = format.valueOrAbort
+    val exploded = explode.valueOrAbort
+    deriveAndSerialize[T, Seq[(String, String)]](name, value, "form field", s"style=${style.specName}, explode=$exploded",
+      checkFormStyle(_, style, exploded, _))(v => '{ ParamSerializer.multipart($name, $v, $format, $explode) })
+
+  /** The codec for `T`: one in scope (a model's companion, JsonSupport) or else derived here. */
+  private def codecFor[T: Type](stringNumbers: Boolean)(using Quotes): Expr[JsonValueCodec[T]] =
+    if stringNumbers then '{ JsonSupport.deriveStringNumbersCodec[T] }
+    else Expr.summon[JsonValueCodec[T]].getOrElse('{ import JsonSupport.given; JsonSupport.deriveJsonCodec[T] })
+
+  def jsonImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[String] =
+    Type.of[T] match
+      // jsoniter writes nothing at all for a None that is not in a field or an array
+      case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.fold("null")(v => ${ jsonImpl[e]('v, stringNumbers) }) }
+      case _            => '{ ParamSerializer.json($value)(using ${ codecFor[T](stringNumbers.valueOrAbort) }) }
+
+  /** The value of a `content: application/json` parameter as JSON, `None` for an unset option. */
+  private def jsonContent[T: Type](value: Expr[T], stringNumbers: Boolean, asciiOnly: Boolean)(using Quotes): Expr[Option[String]] =
+    def write[A: Type](v: Expr[A])(using Quotes): Expr[String] =
+      if asciiOnly then '{ ParamSerializer.asciiJson($v)(using ${ codecFor[A](stringNumbers) }) }
+      else '{ ParamSerializer.json($v)(using ${ codecFor[A](stringNumbers) }) }
+    Type.of[T] match
+      case '[Option[e]] => '{ ${ value.asExprOf[Option[e]] }.map(v => ${ write[e]('v) }) }
+      case _            => '{ Some(${ write[T](value) }) }
+
+  def queryJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Seq[QuerySegment]] =
+    '{ ParamSerializer.queryJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
+
+  def headerJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Map[String, String]] =
+    '{ ParamSerializer.headerJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = true) }) }
+
+  def pathJsonImpl[T: Type](value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[String] =
+    '{ ParamSerializer.pathJson(${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
+
+  def cookieJsonImpl[T: Type](name: Expr[String], value: Expr[T], stringNumbers: Expr[Boolean])(using Quotes): Expr[Seq[(String, String)]] =
+    '{ ParamSerializer.cookieJson($name, ${ jsonContent(value, stringNumbers.valueOrAbort, asciiOnly = false) }) }
+
+  def headerImpl[T: Type](name: Expr[String], value: Expr[T], explode: Expr[Boolean])(using Quotes): Expr[Map[String, String]] =
+    deriveAndSerialize[T, Map[String, String]](name, value, "header", s"style=simple, explode=${explode.valueOrAbort}",
+      checkFlat(_, "simple", _))(v => '{ ParamSerializer.header($name, $v, $explode) })
+
+  def pathImpl[T: Type](name: Expr[String], value: Expr[T], style: Expr[PathStyleFormat], explode: Expr[Boolean])(using Quotes): Expr[String] =
+    val s = style.valueOrAbort
+    deriveAndSerialize[T, String](name, value, "path parameter", s"style=${s.specName}, explode=${explode.valueOrAbort}",
+      checkFlat(_, s.specName, _))(v => '{ ParamSerializer.path($name, $v, $style, $explode) })
+
+  def cookieImpl[T: Type](name: Expr[String], value: Expr[T], explode: Expr[Boolean])(using Quotes): Expr[Seq[(String, String)]] =
+    val exploded = explode.valueOrAbort
+    deriveAndSerialize[T, Seq[(String, String)]](name, value, "cookie", s"style=form, explode=$exploded",
+      checkFlat(_, "form", _))(v => '{ ParamSerializer.cookie($name, $v, $explode) })
+
+  // the style a call is written with, read at compile time
+  private given FromExpr[FormStyleFormat] with
+    def unapply(e: Expr[FormStyleFormat])(using Quotes): Option[FormStyleFormat] = e match
+      case '{ FormStyleFormat.FORM }           => Some(FormStyleFormat.FORM)
+      case '{ FormStyleFormat.SPACEDELIMITED } => Some(FormStyleFormat.SPACEDELIMITED)
+      case '{ FormStyleFormat.PIPEDELIMITED }  => Some(FormStyleFormat.PIPEDELIMITED)
+      case '{ FormStyleFormat.DEEPOBJECT }     => Some(FormStyleFormat.DEEPOBJECT)
+      case _                                   => None
+
+  private given FromExpr[PathStyleFormat] with
+    def unapply(e: Expr[PathStyleFormat])(using Quotes): Option[PathStyleFormat] = e match
+      case '{ PathStyleFormat.SIMPLE } => Some(PathStyleFormat.SIMPLE)
+      case '{ PathStyleFormat.LABEL }  => Some(PathStyleFormat.LABEL)
+      case '{ PathStyleFormat.MATRIX } => Some(PathStyleFormat.MATRIX)
+      case _                           => None
+
+  private def describe(what: String, tpe: String, errs: List[DerivationError]): String =
+    val lines = errs.map { e =>
+      s"  - ${e.path.mkString(".")}: ${e.tpe}\n      ${e.message}" + e.hint.fold("")(h => s"\n      hint: $h")
+    }
+    s"Cannot serialize $what of type $tpe:\n${lines.mkString("\n")}"
+
+  // ---- style rules, checked against the static shape ------------------------------
+  import Shape.*
+
+  private def styleError(p: List[String], s: Shape, msg: String, hint: String = null) = List(DerivationError(p, s.tpe, msg, Option(hint)))
+
+  private def isSingle(s: Shape) = s match
+    case Scalar(_) | Custom(_) | Invalid => true
+    case _                               => false
+
+  /** OpenAPI defines styles for one level of nesting only (RFC 6570's explode): an array or
+    * object inside another is implementation-defined, and relying on it is NOT RECOMMENDED.
+    */
+  private val implementationDefined = "OpenAPI leaves its format implementation-defined"
+
+  /** An object whose fields must all be single values. */
+  private def checkFlatFields(path: List[String], fs: List[(String, Shape)], style: String): List[DerivationError] = fs.flatMap {
+    case (_, s) if isSingle(s) => Nil
+    case (k, s) => styleError(path :+ k, s, s"an array or object field in style=$style: $implementationDefined",
+      "send the parameter with content: application/json, or give a ParamEncoder for this field's type")
+  }
+
+  private def noArrayOfObjects(shape: Shape, style: String, path: List[String]): List[DerivationError] =
+    styleError(path, shape, s"an array of objects in style=$style: $implementationDefined",
+      "send the parameter with content: application/json, or give a ParamEncoder for the item type")
+
+  /** Locations whose styles take a value, an array, or a flat object (path, header). */
+  private def checkFlat(shape: Shape, style: String, path: List[String]): List[DerivationError] = shape match
+    case Fields(_, fs)     => checkFlatFields(path, fs, style)
+    case ObjectItems(_, _) => noArrayOfObjects(shape, style, path)
+    case OneOf(_, members) => members.flatMap(checkFlat(_, style, path))
+    case _                 => Nil
+
+  /** The styles of FormStyleFormat, for query parameters and form fields. With explode=true, style=form puts each property under
+    * its own name and repeats it for array items; deepObject brackets nested objects and
+    * indexes arrays, and form uses the same brackets for a nested object.
+    */
+  private def checkFormStyle(shape: Shape, style: FormStyleFormat, explode: Boolean, path: List[String]): List[DerivationError] =
+    import FormStyleFormat.*
+    (style, shape) match
+      case (_, Custom(_) | Invalid)                            => Nil
+      // each member in the style; a single value is `name=value` in any
+      case (_, OneOf(_, members))                              =>
+        members.filterNot(isSingle).flatMap(checkFormStyle(_, style, explode, path))
+      case (_, ObjectItems(_, _))                              => noArrayOfObjects(shape, style.specName, path)
+      case (FORM, Fields(_, _)) if explode                     => Nil
+      case (FORM, Fields(_, fs))                               =>
+        checkFlatFields(path, fs, "form").map(e => e.copy(hint = Some("use explode=true or style=deepObject, or " + e.hint.get)))
+      case (FORM, _)                                           => checkFlat(shape, "form", path)
+      case (SPACEDELIMITED | PIPEDELIMITED, Items(_))          => Nil
+      case (SPACEDELIMITED | PIPEDELIMITED, Fields(_, fs)) if !explode => checkFlatFields(path, fs, style.specName)
+      case (SPACEDELIMITED | PIPEDELIMITED, MapOf(_, v)) if !explode && isSingle(v) => Nil
+      case (SPACEDELIMITED | PIPEDELIMITED, _)                 => styleError(path, shape, s"style=${style.specName} applies to arrays, and to objects with explode=false")
+      // explode has no effect for deepObject (OpenAPI 3.2), and false is its default, so a
+      // spec that only says style: deepObject passes explode=false
+      case (DEEPOBJECT, Fields(_, _))                          => Nil
+      case (DEEPOBJECT, MapOf(_, v)) if isSingle(v)            => Nil
+      case (DEEPOBJECT, _)                                     => styleError(path, shape, "deepObject applies to objects only")
+
+  // ---- the rule chain -------------------------------------------------------------
+  /** Derives the encoder of one parameter type: walks it once, node by node, through a fixed
+    * chain of rules (named as in Hearth and Kindlings: useImplicitWhenAvailable, handleAs…).
+    */
+  private final class EncoderDerivation(using val q: Quotes):
+    import q.reflect.*
+
+    private val foundErrors = collection.mutable.ListBuffer.empty[DerivationError]
+    def errors: List[DerivationError] = foundErrors.toList
+
+    def showType[T: Type]: String = TypeRepr.of[T].show(using Printer.TypeReprShortCode)
+    private def showType(t: TypeRepr): String = t.show(using Printer.TypeReprShortCode)
+
+    private lazy val namedAnnot = Symbol.requiredClass("com.github.plokhotnyuk.jsoniter_scala.macros.named")
+    private def typeName(t: TypeRepr): TypeName = TypeName(showType(t))
+
+    private val invalid = DerivedEncoder(Shape.Invalid, _ => '{ ParamValue.Absent }, Some(_ => '{ "" }))
+
+    private def fail(path: List[String], t: TypeRepr, msg: String, hint: String = null): DerivedEncoder =
+      foundErrors += DerivationError(path, showType(t), msg, Option(hint))
+      invalid
+
+    private def scalar(t: TypeRepr, f: Encode[String]): DerivedEncoder =
+      DerivedEncoder(Shape.Scalar(typeName(t)), x => '{ ParamValue.Scalar(${ f(x) }) }, Some(f))
+
+    /** Built-in scalars, keyed by class name: a lookup by the type's symbol needs no TypeRepr.of. */
+    private val builtInScalars: Map[String, Encode[String]] = Map(
+      "java.lang.String"         -> (x => x.asExprOf[String]),
+      "scala.Boolean"            -> (x => '{ ${ x.asExprOf[Boolean] }.toString }),
+      "scala.Byte"               -> (x => '{ ${ x.asExprOf[Byte] }.toString }),
+      "scala.Short"              -> (x => '{ ${ x.asExprOf[Short] }.toString }),
+      "scala.Int"                -> (x => '{ ${ x.asExprOf[Int] }.toString }),
+      "scala.Long"               -> (x => '{ ${ x.asExprOf[Long] }.toString }),
+      "scala.Float"              -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[Float] }) }),
+      "scala.Double"             -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[Double] }) }),
+      "scala.math.BigDecimal"    -> (x => '{ ParamSerializer.plainNumber(${ x.asExprOf[BigDecimal] }) }),
+      "java.util.UUID"           -> (x => '{ ${ x.asExprOf[java.util.UUID] }.toString }),
+      "java.net.URI"             -> (x => '{ ${ x.asExprOf[java.net.URI] }.toString }),
+      "java.time.LocalDate"      ->
+        (x => '{ java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(${ x.asExprOf[java.time.LocalDate] }) }),
+      "java.time.OffsetDateTime" ->
+        (x => '{ java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(${ x.asExprOf[java.time.OffsetDateTime] }) })
+    )
+
+    // Class symbols for the container rules: `derivesFrom` is a flag check, cheaper than `<:<`.
+    private lazy val optionSym   = Symbol.requiredClass("scala.Option")
+    private lazy val mapSym      = Symbol.requiredClass("scala.collection.Map")
+    private lazy val iterableSym = Symbol.requiredClass("scala.collection.Iterable")
+
+    private type Rule = (TypeRepr, List[String], Set[Symbol]) => Option[DerivedEncoder]
+
+    /** Fixed order: the first rule that applies decides. Built-in scalars and Option come
+      * before user instances: the implicit search for a ParamEncoder is the costliest step,
+      * and these are the most common nodes. Everything else can be given a ParamEncoder.
+      */
+    private val rules: List[Rule] =
+      List(
+        useBuiltInSupport,
+        handleAsOption,
+        useImplicitWhenAvailable,
+        handleAsUnion,
+        handleAsMap,
+        handleAsCollection,
+        handleAsEnum,
+        handleAsCaseClass,
+        handleAsSealed
+      )
+
+    def deriveEncoder[T: Type](name: String): DerivedEncoder = deriveRecursively(TypeRepr.of[T], List(name), Set.empty)
+
+    private def deriveRecursively(tpe: TypeRepr, path: List[String], visiting: Set[Symbol]): DerivedEncoder =
+      val t = tpe.dealias.widen
+      rules.iterator.map(_(t, path, visiting)).collectFirst { case Some(d) => d }
+        .getOrElse(fail(path, t, "no rule knows how to send this type as a parameter", s"give a ParamEncoder[${showType(t)}] in scope"))
+
+    /** A part that must be a single value (a map value): the encoder itself, or the problem
+      * reported and the stand-in. Not an `Encode` result: a method that returns a context
+      * function has all of its body deferred to the call, and the report with it.
+      */
+    private def requireSingle(d: DerivedEncoder, path: List[String], t: TypeRepr, what: String): DerivedEncoder =
+      if d.encodeSingle.isDefined then d
+      else
+        fail(path, t, s"$what that are arrays or objects: $implementationDefined",
+          s"send the parameter with content: application/json, or give a ParamEncoder[${showType(t)}] in scope")
+
+    private def useImplicitWhenAvailable: Rule = (t, path, _) =>
+      t.asType match
+        case '[a] =>
+          Expr.summon[ParamEncoder[a]].map { enc =>
+            val where = Expr(path.mkString("."))
+            DerivedEncoder(Shape.Custom(typeName(t)),
+              x => '{ $enc.encode(${ x.asExprOf[a] }) },
+              Some(x => '{ ParamSerializer.expectSingle($enc.encode(${ x.asExprOf[a] }), $where) }))
+          }
+
+    private lazy val byteArray = TypeRepr.of[Array[Byte]]
+
+    /** The scalars above, and `format: byte` (`Array[Byte]`), sent as base64 (RFC 4648). */
+    private def useBuiltInSupport: Rule = (t, _, _) =>
+      t match
+        case _: TypeRef            => builtInScalars.get(t.typeSymbol.fullName).map(scalar(t, _))
+        case _ if t =:= byteArray =>
+          Some(scalar(t, x => '{ java.util.Base64.getEncoder.encodeToString(${ x.asExprOf[Array[Byte]] }) }))
+        case _                     => None
+
+    private def typeArg(t: TypeRepr, of: Symbol, i: Int): TypeRepr = t.baseType(of).typeArgs(i)
+
+    /** A union, such as `String | Int` or `String | Seq[String]`: sent as the member that the
+      * value is, which only the value tells. Checked in the union's order at runtime.
+      */
+    private def handleAsUnion: Rule = (t, path, visiting) =>
+      t match
+        case _: OrType =>
+          val members = unionMembers(t).map(b => b -> deriveRecursively(b, path, visiting))
+          // Seq[Int] and Seq[String] are one class at runtime
+          val classes = members.map((b, _) => b.typeSymbol)
+          if classes.distinct.sizeIs < classes.size then
+            Some(fail(path, t, "a union with members of the same class, which a value does not tell apart",
+              s"give a ParamEncoder[${showType(t)}] in scope"))
+          else if members.forall((_, d) => d.encodeSingle.isDefined) then
+            Some(scalar(t, x =>
+              members.foldRight[Expr[String]]('{ throw IllegalArgumentException(s"not a member of the union: ${$x}") }) {
+                case ((member, d), otherwise) => ifMember(member, x)(d.encodeSingle.get(_), otherwise)
+              }))
+          else
+            Some(DerivedEncoder(Shape.OneOf(typeName(t), members.map((_, d) => d.shape)),
+              x => members.foldRight[Expr[ParamValue]]('{ throw IllegalArgumentException(s"not a member of the union: ${$x}") }) {
+                case ((member, d), otherwise) => ifMember(member, x)(d.encode(_), otherwise)
+              },
+              None))
+        case _ => None
+
+    /** `encode(x)` if `x` is of the member's class: of an applied type (`Seq[String]`) only the
+      * class is there to check at runtime, and no other member has it.
+      */
+    private def ifMember[R: Type](member: TypeRepr, x: Expr[Any])(encode: Quotes ?=> Expr[Any] => Expr[R], otherwise: Expr[R])(
+        using Quotes): Expr[R] =
+      member.asType match
+        case '[b] =>
+          '{ if ${ x }.isInstanceOf[b @unchecked] then ${ encode('{ ${ x }.asInstanceOf[b] }) } else $otherwise }
+
+    private def unionMembers(t: TypeRepr): List[TypeRepr] = t.dealias match
+      case OrType(a, b) => unionMembers(a) ++ unionMembers(b)
+      case other        => List(other.widen)
+
+    private def handleAsOption: Rule = (t, path, visiting) =>
+      Option.when(t.derivesFrom(optionSym)) {
+        val inner = typeArg(t, optionSym, 0)
+        val d     = deriveRecursively(inner, path, visiting)
+        inner.asType match
+          case '[e] =>
+            DerivedEncoder(d.shape,
+              x => '{ ${ x.asExprOf[Option[e]] } match
+                case Some(v) => ${ d.encode('v) }
+                case None    => ParamValue.Absent
+              },
+              None)
+      }
+
+    /** An item's or map value's type without its Option, and whether it had one: a None in an
+      * array or a map is left out, as RFC 6570 does with an undefined member (an empty string is
+      * a value of its own).
+      */
+    private def withoutOption(t: TypeRepr): (TypeRepr, Boolean) =
+      val item = t.dealias.widen
+      if item.derivesFrom(optionSym) then (typeArg(item, optionSym, 0), true) else (t, false)
+
+    private def handleAsMap: Rule = (t, path, visiting) =>
+      Option.when(t.derivesFrom(mapSym) && typeArg(t, mapSym, 0) =:= TypeRepr.of[String]) {
+        val (v, optional) = withoutOption(typeArg(t, mapSym, 1))
+        val p             = path :+ "<value>"
+        val d             = deriveRecursively(v, p, visiting)
+        val single        = requireSingle(d, p, v, "map values")
+        v.asType match
+          case '[e] =>
+            def entries(x: Expr[Any])(using Quotes): Expr[Seq[(String, e)]] =
+              if optional then '{ ${ x.asExprOf[scala.collection.Map[String, Option[e]]] }.toSeq.collect { case (k, Some(v)) => k -> v } }
+              else '{ ${ x.asExprOf[scala.collection.Map[String, e]] }.toSeq }
+            // not single: already reported by requireSingle; Invalid keeps the style checks quiet
+            DerivedEncoder(Shape.MapOf(typeName(t), if d.encodeSingle.isDefined then d.shape else Shape.Invalid),
+              x => '{ ParamValue.Fields(${ entries(x) }.map((k, v) => k -> ParamValue.Scalar(${ single.encodeSingle.get('v) }))) },
+              None)
+      }
+
+    private def handleAsCollection: Rule = (t, path, visiting) =>
+      Option.when(t.derivesFrom(iterableSym)) {
+        val (elem, optional) = withoutOption(typeArg(t, iterableSym, 0))
+        val p                = path :+ "<item>"
+        val d                = deriveRecursively(elem, p, visiting)
+        elem.asType match
+          case '[e] =>
+            def items(x: Expr[Any])(using Quotes): Expr[Iterator[e]] =
+              if optional then '{ ${ x.asExprOf[Iterable[Option[e]]] }.iterator.flatten }
+              else '{ ${ x.asExprOf[Iterable[e]] }.iterator }
+            (d.encodeSingle, d.shape) match
+              case (Some(str), _) =>
+                DerivedEncoder(Shape.Items(typeName(t)),
+                  x => '{ ParamValue.Items(${ items(x) }.map(v => ${ str('v) }).toSeq) },
+                  None)
+              case (None, Shape.Fields(_, _)) =>
+                // objects: indexed, so deepObject reads `name[0][field]`
+                DerivedEncoder(Shape.ObjectItems(typeName(t), d.shape),
+                  x => '{ ParamValue.Fields(${ items(x) }.zipWithIndex.map((v, i) => i.toString -> ${ d.encode('v) }).toSeq) },
+                  None)
+              case (None, _) =>
+                fail(p, elem, s"array items that are arrays or maps: $implementationDefined",
+                  s"send the parameter with content: application/json, or give a ParamEncoder[${showType(elem)}] in scope")
+      }
+
+    private def handleAsEnum: Rule = (t, path, _) =>
+      Option.when(t.typeSymbol.flags.is(Flags.Enum)) {
+        t.asType match
+          case '[e] =>
+            Expr.summon[com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[e]] match
+              case Some(codec) => scalar(t, x => '{ ParamSerializer.enumWireValue(${ x.asExprOf[e] })(using $codec) })
+              case None        => fail(path, t, "enum has no JsonValueCodec to read its wire value from")
+      }
+
+    /** The wire name: jsoniter's @named if present, else the Scala field name. */
+    private def fieldName(cls: Symbol, field: Symbol): String =
+      val ctorParam = cls.primaryConstructor.paramSymss.flatten.find(_.name == field.name)
+      (field.annotations ++ ctorParam.toList.flatMap(_.annotations)).collectFirst {
+        case Apply(Select(New(tpt), _), List(Literal(StringConstant(n)))) if tpt.tpe.typeSymbol == namedAnnot => n
+      }.getOrElse(field.name)
+
+    private def handleAsCaseClass: Rule = (t, path, visiting) =>
+      val cls = t.typeSymbol
+      Option.when(cls.isClassDef && cls.flags.is(Flags.Case)) {
+        if visiting(cls) then fail(path, t, "recursive type", s"give a ParamEncoder[${showType(t)}] in scope")
+        else
+          val fs = cls.caseFields.map { f =>
+            val wire = fieldName(cls, f)
+            (f, wire, deriveRecursively(t.memberType(f), path :+ wire, visiting + cls))
+          }
+          t.asType match
+            case '[c] =>
+              DerivedEncoder(
+                Shape.Fields(typeName(t), fs.map((_, wire, d) => wire -> d.shape)),
+                x => '{
+                  val obj: c = ${ x.asExprOf[c] }
+                  ParamValue.Fields(${
+                    Expr.ofSeq(fs.map((f, wire, d) => '{ ${ Expr(wire) } -> ${ d.encode(selectField('obj, f.name)) } }))
+                  })
+                },
+                None)
+      }
+
+    /** oneOf/anyOf models: sent as their JSON, which is what a parameter with `content` carries. */
+    private def handleAsSealed: Rule = (t, path, _) =>
+      Option.when(t.typeSymbol.flags.is(Flags.Sealed)) {
+        t.asType match
+          case '[e] =>
+            Expr.summon[com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec[e]] match
+              case Some(codec) => scalar(t, x => '{ ParamSerializer.json(${ x.asExprOf[e] })(using $codec) })
+              case None => fail(path, t, "oneOf/anyOf model has no JsonValueCodec to send it as JSON",
+                s"give a ParamEncoder[${showType(t)}] in scope")
+      }

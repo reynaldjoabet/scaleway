@@ -22,14 +22,14 @@ import scaleway.lb.models.SetBackendServersRequest
 import scaleway.lb.models.UpdateBackendRequest
 import scaleway.lb.models.UpdateHealthCheckRequest
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
+import scaleway.lb.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -71,11 +71,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param addBackendServersRequest 
    */
-  def addBackendServers(zone: String, backendId: String, addBackendServersRequest: AddBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def addBackendServers(zone: AddBackendServersEnums.Zone, backendId: String, addBackendServersRequest: AddBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}/servers"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam, "servers")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -97,11 +97,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param lbId Load Balancer ID.
    * @param createBackendRequest 
    */
-  def createBackend(zone: String, lbId: String, createBackendRequest: CreateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def createBackend(zone: CreateBackendEnums.Zone, lbId: String, createBackendRequest: CreateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/backends"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "backends")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -122,15 +122,14 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param zone The zone you want to target
    * @param backendId ID of the backend to delete.
    */
-  def deleteBackend(zone: String, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def deleteBackend(zone: DeleteBackendEnums.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -146,15 +145,14 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param zone The zone you want to target
    * @param backendId Backend ID.
    */
-  def getBackend(zone: String, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def getBackend(zone: GetBackendEnums.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Backend])
 
@@ -173,18 +171,17 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param pageSize Number of items to return.
    * @param backendId ID of the backend.
    */
-  def listBackendStats(zone: String, lbId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendStatsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def listBackendStats(zone: ListBackendStatsEnums.Zone, lbId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendStatsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/backend-stats"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("backend_id", backendId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "backend-stats")
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("backend_id", backendId, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListBackendStatsResponse])
 
@@ -204,19 +201,18 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param page The page number to return, from the paginated results.
    * @param pageSize Number of backends to return.
    */
-  def listBackends(zone: String, lbId: String, name: Option[String] = scala.None, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def listBackends(zone: ListBackendsEnums.Zone, lbId: String, name: Option[String] = scala.None, orderBy: Option[ListBackendsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/backends"
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "backends")
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListBackendsResponse])
 
@@ -233,11 +229,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param removeBackendServersRequest 
    */
-  def removeBackendServers(zone: String, backendId: String, removeBackendServersRequest: RemoveBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def removeBackendServers(zone: RemoveBackendServersEnums.Zone, backendId: String, removeBackendServersRequest: RemoveBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}/servers"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam, "servers")
 
     basicRequest
       .method(Method.DELETE, requestURL)
@@ -259,11 +255,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param setBackendServersRequest 
    */
-  def setBackendServers(zone: String, backendId: String, setBackendServersRequest: SetBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def setBackendServers(zone: SetBackendServersEnums.Zone, backendId: String, setBackendServersRequest: SetBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}/servers"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam, "servers")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -285,11 +281,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param updateBackendRequest 
    */
-  def updateBackend(zone: String, backendId: String, updateBackendRequest: UpdateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def updateBackend(zone: UpdateBackendEnums.Zone, backendId: String, updateBackendRequest: UpdateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -311,11 +307,11 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param updateHealthCheckRequest 
    */
-  def updateHealthCheck(zone: String, backendId: String, updateHealthCheckRequest: UpdateHealthCheckRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], HealthCheck]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val backendIdPathParam = PathSerializable.serialize("backend_id", backendId, PathStyleFormat.SIMPLE, false)
+  def updateHealthCheck(zone: UpdateHealthCheckEnums.Zone, backendId: String, updateHealthCheckRequest: UpdateHealthCheckRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], HealthCheck]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val backendIdPathParam = ParamEncoding.path("backend_id", backendId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/backends/${backendIdPathParam}/healthcheck"
+      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "backends", backendIdPathParam, "healthcheck")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -325,3 +321,278 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
       .response(asJson[HealthCheck])
 
 end BackendsApi
+
+/** Inline enum parameters of addBackendServers. */
+object AddBackendServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of createBackend. */
+object CreateBackendEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of deleteBackend. */
+object DeleteBackendEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of getBackend. */
+object GetBackendEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of listBackendStats. */
+object ListBackendStatsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of listBackends. */
+object ListBackendsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "name_asc",
+      "name_desc",
+    )
+
+/** Inline enum parameters of removeBackendServers. */
+object RemoveBackendServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of setBackendServers. */
+object SetBackendServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of updateBackend. */
+object UpdateBackendEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )
+
+/** Inline enum parameters of updateHealthCheck. */
+object UpdateHealthCheckEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
+      Zone.values,
+      "fr-par-1",
+      "fr-par-2",
+      "nl-ams-1",
+      "nl-ams-2",
+      "nl-ams-3",
+      "pl-waw-1",
+      "pl-waw-2",
+      "pl-waw-3",
+    )

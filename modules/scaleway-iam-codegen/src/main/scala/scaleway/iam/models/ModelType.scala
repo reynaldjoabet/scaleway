@@ -11,26 +11,25 @@
  */
 package scaleway.iam.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.iam.EnumCodec
 
 
 enum ModelType:
   case `unknown_type`
   case `owner`
   case `member`
+  case `unknown_default_open_api`
 
 object ModelType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given modelTypeCodec: JsonValueCodec[ModelType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_type" => "unknown_type"
-          case "owner" => "owner"
-          case "member" => "member"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given modelTypeCodec: JsonValueCodec[ModelType] = EnumCodec.withUnknownCase(
+    ModelType.values,
+    ModelType.`unknown_default_open_api`,
+    "unknown_type",
+    "owner",
+    "member",
+    "unknown_default_open_api",
+  )
 end ModelType
 

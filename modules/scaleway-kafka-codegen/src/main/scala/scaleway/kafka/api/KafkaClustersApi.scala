@@ -18,14 +18,14 @@ import scaleway.kafka.models.ListClustersResponse
 import scaleway.kafka.models.UpdateClusterRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.kafka.JsonSupport.{*, given}
-import scaleway.kafka.FormSerializable
 import scaleway.kafka.FormStyleFormat
-import scaleway.kafka.HeaderSerializable
+import scaleway.kafka.ParamEncoding
+import scaleway.kafka.ParamSerializer
 import scaleway.kafka.ApiKeyLocation
 import scaleway.kafka.PathStyleFormat
-import scaleway.kafka.PathSerializable
-import scaleway.kafka.CookieSerializable
 import scaleway.kafka.Helpers.*
+import scaleway.kafka.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -66,10 +66,10 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param region The region you want to target
    * @param createClusterRequest 
    */
-  def createCluster(region: String, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createCluster(region: CreateClusterEnums.Region, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -90,15 +90,14 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId UUID of the Kafka Cluster to delete.
    */
-  def deleteCluster(region: String, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def deleteCluster(region: DeleteClusterEnums.Region, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters", clusterIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Cluster])
 
@@ -114,15 +113,14 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId UUID of the Kafka Cluster.
    */
-  def getCluster(region: String, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def getCluster(region: GetClusterEnums.Region, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters", clusterIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Cluster])
 
@@ -138,17 +136,16 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId UUID of the Kafka Cluster.
    */
-  def getClusterCertificateAuthority(region: String, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def getClusterCertificateAuthority(region: GetClusterCertificateAuthorityEnums.Region, clusterId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/certificate-authority"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters", clusterIdPathParam, "certificate-authority")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
+      .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
 
   /**
    * List all Kafka clusters in the specified region. By default, the clusters returned in the list are ordered by creation date in ascending order, though this can be modified via the order_by field. You can define additional parameters for your query, such as `tags` and `name`. For the `name` parameter, the value you include will be checked against the whole name string to see if it includes the string you put in the parameter.
@@ -168,21 +165,20 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param page 
    * @param pageSize 
    */
-  def listClusters(region: String, tags: Seq[String], name: Option[String] = scala.None, orderBy: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listClusters(region: ListClustersEnums.Region, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[ListClustersEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters"
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters")
+        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListClustersResponse])
 
@@ -199,11 +195,11 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param clusterId UUID of the Kafka Cluster.
    * @param body 
    */
-  def renewClusterCertificateAuthority(region: String, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def renewClusterCertificateAuthority(region: RenewClusterCertificateAuthorityEnums.Region, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/renew-certificate-authority"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters", clusterIdPathParam, "renew-certificate-authority")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -225,11 +221,11 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param clusterId UUID of the Kafka Clusters to update.
    * @param updateClusterRequest 
    */
-  def updateCluster(region: String, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def updateCluster(region: UpdateClusterEnums.Region, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
+      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "clusters", clusterIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -239,3 +235,106 @@ case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseU
       .response(asJson[Cluster])
 
 end KafkaClustersApi
+
+/** Inline enum parameters of createCluster. */
+object CreateClusterEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+
+/** Inline enum parameters of deleteCluster. */
+object DeleteClusterEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+
+/** Inline enum parameters of getCluster. */
+object GetClusterEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+
+/** Inline enum parameters of getClusterCertificateAuthority. */
+object GetClusterCertificateAuthorityEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+
+/** Inline enum parameters of listClusters. */
+object ListClustersEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "name_asc",
+      "name_desc",
+      "status_asc",
+      "status_desc",
+    )
+
+/** Inline enum parameters of renewClusterCertificateAuthority. */
+object RenewClusterCertificateAuthorityEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )
+
+/** Inline enum parameters of updateCluster. */
+object UpdateClusterEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+    )

@@ -13,19 +13,18 @@ package scaleway.s2svpn.api
 
 import scaleway.s2svpn.models.CreateVpnGatewayRequest
 import scaleway.s2svpn.models.ListVpnGatewaysResponse
-import scaleway.s2svpn.models.Status.*
 import scaleway.s2svpn.models.Status
 import scaleway.s2svpn.models.UpdateVpnGatewayRequest
 import scaleway.s2svpn.models.VpnGateway
 import scaleway.s2svpn.JsonSupport.{*, given}
-import scaleway.s2svpn.FormSerializable
 import scaleway.s2svpn.FormStyleFormat
-import scaleway.s2svpn.HeaderSerializable
+import scaleway.s2svpn.ParamEncoding
+import scaleway.s2svpn.ParamSerializer
 import scaleway.s2svpn.ApiKeyLocation
 import scaleway.s2svpn.PathStyleFormat
-import scaleway.s2svpn.PathSerializable
-import scaleway.s2svpn.CookieSerializable
 import scaleway.s2svpn.Helpers.*
+import scaleway.s2svpn.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -64,10 +63,10 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param createVpnGatewayRequest 
    */
-  def createVpnGateway(region: String, createVpnGatewayRequest: CreateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createVpnGateway(region: CreateVpnGatewayEnums.Region, createVpnGatewayRequest: CreateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateways"
+      ParamEncoding.url(baseUrl, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways")
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -88,15 +87,14 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param gatewayId ID of the VPN gateway to delete. (UUID format)
    */
-  def deleteVpnGateway(region: String, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def deleteVpnGateway(region: DeleteVpnGatewayEnums.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateways/${gatewayIdPathParam}"
+      ParamEncoding.url(baseUrl, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways", gatewayIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.s2svpn.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[VpnGateway])
 
@@ -112,15 +110,14 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param gatewayId ID of the requested VPN gateway. (UUID format)
    */
-  def getVpnGateway(region: String, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def getVpnGateway(region: GetVpnGatewayEnums.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateways/${gatewayIdPathParam}"
+      ParamEncoding.url(baseUrl, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways", gatewayIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.s2svpn.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[VpnGateway])
 
@@ -145,24 +142,23 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param gatewayTypes Filter for VPN gateways of these types.
    * @param privateNetworkIds Filter for VPN gateways attached to these private networks.
    */
-  def listVpnGateways(region: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[String] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String], statuses: Seq[Status], gatewayTypes: Seq[String], privateNetworkIds: Seq[String])(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewaysResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listVpnGateways(region: ListVpnGatewaysEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListVpnGatewaysEnums.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, statuses: Seq[Status] = Seq.empty, gatewayTypes: Seq[String] = Seq.empty, privateNetworkIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewaysResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateways"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("statuses", statuses, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("gateway_types", gatewayTypes, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_network_ids", privateNetworkIds, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways")
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("statuses", statuses, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("gateway_types", gatewayTypes, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_network_ids", privateNetworkIds, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.s2svpn.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListVpnGatewaysResponse])
 
@@ -179,11 +175,11 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param gatewayId ID of the VPN gateway to update. (UUID format)
    * @param updateVpnGatewayRequest 
    */
-  def updateVpnGateway(region: String, gatewayId: String, updateVpnGatewayRequest: UpdateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def updateVpnGateway(region: UpdateVpnGatewayEnums.Region, gatewayId: String, updateVpnGatewayRequest: UpdateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateways/${gatewayIdPathParam}"
+      ParamEncoding.url(baseUrl, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways", gatewayIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -193,3 +189,116 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
       .response(asJson[VpnGateway])
 
 end VPNGatewaysApi
+
+/** Inline enum parameters of createVpnGateway. */
+object CreateVpnGatewayEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )
+
+/** Inline enum parameters of deleteVpnGateway. */
+object DeleteVpnGatewayEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )
+
+/** Inline enum parameters of getVpnGateway. */
+object GetVpnGatewayEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )
+
+/** Inline enum parameters of listVpnGateways. */
+object ListVpnGatewaysEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `type_asc`
+    case `type_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "created_at_asc",
+      "created_at_desc",
+      "name_asc",
+      "name_desc",
+      "type_asc",
+      "type_desc",
+      "status_asc",
+      "status_desc",
+    )
+
+/** Inline enum parameters of updateVpnGateway. */
+object UpdateVpnGatewayEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "it-mil",
+      "nl-ams",
+      "pl-waw",
+    )

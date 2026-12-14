@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateInstanceRequest(
@@ -53,19 +55,17 @@ object CreateInstanceRequestEnums:
     case `bssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "lssd" => "lssd"
-            case "bssd" => "bssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given volumeTypeCodec: JsonValueCodec[VolumeType] = EnumCodec.withUnknownCase(
+      VolumeType.values,
+      VolumeType.`unknown_default_open_api`,
+      "lssd",
+      "bssd",
+      "sbs_5k",
+      "sbs_15k",
+      "unknown_default_open_api",
+    )
 end CreateInstanceRequestEnums

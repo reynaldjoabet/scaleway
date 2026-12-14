@@ -11,24 +11,23 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 
 
 enum PolicyMode:
   case `optional`
   case `enforced`
+  case `unknown_default_open_api`
 
 object PolicyMode:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given policyModeCodec: JsonValueCodec[PolicyMode] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "optional" => "optional"
-          case "enforced" => "enforced"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given policyModeCodec: JsonValueCodec[PolicyMode] = EnumCodec.withUnknownCase(
+    PolicyMode.values,
+    PolicyMode.`unknown_default_open_api`,
+    "optional",
+    "enforced",
+    "unknown_default_open_api",
+  )
 end PolicyMode
 

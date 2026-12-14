@@ -11,7 +11,6 @@
  */
 package scaleway.vpc.models
 
-import scaleway.vpc.models.Action.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetAclResponse(

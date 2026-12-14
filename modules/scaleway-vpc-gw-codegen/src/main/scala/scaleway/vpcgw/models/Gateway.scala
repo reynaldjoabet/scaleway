@@ -12,6 +12,8 @@
 package scaleway.vpcgw.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.vpcgw.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Gateway(
@@ -67,24 +69,22 @@ object GatewayEnums:
     case `failed`
     case `deleting`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "stopped" => "stopped"
-            case "allocating" => "allocating"
-            case "configuring" => "configuring"
-            case "running" => "running"
-            case "stopping" => "stopping"
-            case "failed" => "failed"
-            case "deleting" => "deleting"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
+      Status.values,
+      Status.`unknown_default_open_api`,
+      "unknown_status",
+      "stopped",
+      "allocating",
+      "configuring",
+      "running",
+      "stopping",
+      "failed",
+      "deleting",
+      "locked",
+      "unknown_default_open_api",
+    )
 end GatewayEnums

@@ -11,24 +11,23 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.postgremysql.EnumCodec
 
 
 enum Action:
   case `allow`
   case `deny`
+  case `unknown_default_open_api`
 
 object Action:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "allow" => "allow"
-          case "deny" => "deny"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  /** Reads and writes the wire value, given in the order of the cases. */
+  given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
+    Action.values,
+    Action.`unknown_default_open_api`,
+    "allow",
+    "deny",
+    "unknown_default_open_api",
+  )
 end Action
 

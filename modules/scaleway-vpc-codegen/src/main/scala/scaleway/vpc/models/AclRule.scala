@@ -11,6 +11,8 @@
  */
 package scaleway.vpc.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.vpc.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AclRule(
@@ -40,37 +42,33 @@ object AclRuleEnums:
     case `TCP`
     case `UDP`
     case `ICMP`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "ANY" => "ANY"
-            case "TCP" => "TCP"
-            case "UDP" => "UDP"
-            case "ICMP" => "ICMP"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
+      Protocol.values,
+      Protocol.`unknown_default_open_api`,
+      "ANY",
+      "TCP",
+      "UDP",
+      "ICMP",
+      "unknown_default_open_api",
+    )
   enum Action:
     case `unknown_action`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
+      Action.values,
+      Action.`unknown_default_open_api`,
+      "unknown_action",
+      "accept",
+      "drop",
+      "unknown_default_open_api",
+    )
 end AclRuleEnums

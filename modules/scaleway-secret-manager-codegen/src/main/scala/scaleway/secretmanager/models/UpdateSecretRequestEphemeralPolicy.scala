@@ -11,6 +11,8 @@
  */
 package scaleway.secretmanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.secretmanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -30,18 +32,16 @@ object UpdateSecretRequestEphemeralPolicyEnums:
     case `unknown_action`
     case `delete`
     case `disable`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "delete" => "delete"
-            case "disable" => "disable"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
+      Action.values,
+      Action.`unknown_default_open_api`,
+      "unknown_action",
+      "delete",
+      "disable",
+      "unknown_default_open_api",
+    )
 end UpdateSecretRequestEphemeralPolicyEnums

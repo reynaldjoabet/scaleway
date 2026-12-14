@@ -15,14 +15,14 @@ import scaleway.postgremysql.models.ListPrivilegesResponse
 import scaleway.postgremysql.models.Privilege
 import scaleway.postgremysql.models.SetPrivilegeRequest
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
 import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
 import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -68,20 +68,19 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param databaseName Name of the database.
    * @param userName Name of the user.
    */
-  def listPrivileges(region: String, instanceId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listPrivileges(region: ListPrivilegesEnums.Region, instanceId: String, orderBy: Option[ListPrivilegesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/privileges"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("database_name", databaseName, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("user_name", userName, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "privileges")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("database_name", databaseName, FormStyleFormat.FORM, true))
+        .addQuerySegments(ParamEncoding.query("user_name", userName, FormStyleFormat.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListPrivilegesResponse])
 
@@ -98,11 +97,11 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param instanceId UUID of the Database Instance.
    * @param setPrivilegeRequest 
    */
-  def setPrivilege(region: String, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def setPrivilege(region: SetPrivilegeEnums.Region, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
+    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/privileges"
+      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "privileges")
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -112,3 +111,50 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
       .response(asJson[Privilege])
 
 end PrivilegesApi
+
+/** Inline enum parameters of listPrivileges. */
+object ListPrivilegesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )
+  enum OrderBy:
+    case `user_name_asc`
+    case `user_name_desc`
+    case `database_name_asc`
+    case `database_name_desc`
+
+  object OrderBy:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
+      OrderBy.values,
+      "user_name_asc",
+      "user_name_desc",
+      "database_name_asc",
+      "database_name_desc",
+    )
+
+/** Inline enum parameters of setPrivilege. */
+object SetPrivilegeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given regionCodec: JsonValueCodec[Region] = EnumCodec(
+      Region.values,
+      "fr-par",
+      "nl-ams",
+      "pl-waw",
+    )

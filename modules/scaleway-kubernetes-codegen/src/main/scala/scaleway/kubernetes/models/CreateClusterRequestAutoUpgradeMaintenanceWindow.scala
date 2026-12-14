@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -33,23 +35,21 @@ object CreateClusterRequestAutoUpgradeMaintenanceWindowEnums:
     case `friday`
     case `saturday`
     case `sunday`
+    case `unknown_default_open_api`
 
   object Day:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given dayCodec: JsonValueCodec[Day] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "any" => "any"
-            case "monday" => "monday"
-            case "tuesday" => "tuesday"
-            case "wednesday" => "wednesday"
-            case "thursday" => "thursday"
-            case "friday" => "friday"
-            case "saturday" => "saturday"
-            case "sunday" => "sunday"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given dayCodec: JsonValueCodec[Day] = EnumCodec.withUnknownCase(
+      Day.values,
+      Day.`unknown_default_open_api`,
+      "any",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday",
+      "unknown_default_open_api",
+    )
 end CreateClusterRequestAutoUpgradeMaintenanceWindowEnums

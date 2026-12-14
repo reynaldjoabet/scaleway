@@ -12,7 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.Action.*
+import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
+import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Server(
@@ -91,59 +92,53 @@ object ServerEnums:
     case `starting`
     case `stopping`
     case `locked`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "running" => "running"
-            case "stopped" => "stopped"
-            case "stopped in place" => "stopped in place"
-            case "starting" => "starting"
-            case "stopping" => "stopping"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
+      State.values,
+      State.`unknown_default_open_api`,
+      "running",
+      "stopped",
+      "stopped in place",
+      "starting",
+      "stopping",
+      "locked",
+      "unknown_default_open_api",
+    )
   enum BootType:
     case `local`
     case `bootscript`
     case `rescue`
+    case `unknown_default_open_api`
 
   object BootType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bootTypeCodec: JsonValueCodec[BootType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "local" => "local"
-            case "bootscript" => "bootscript"
-            case "rescue" => "rescue"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given bootTypeCodec: JsonValueCodec[BootType] = EnumCodec.withUnknownCase(
+      BootType.values,
+      BootType.`unknown_default_open_api`,
+      "local",
+      "bootscript",
+      "rescue",
+      "unknown_default_open_api",
+    )
   enum Arch:
     case `unknown_arch`
     case `x86_64`
     case `arm`
     case `arm64`
+    case `unknown_default_open_api`
 
   object Arch:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_arch" => "unknown_arch"
-            case "x86_64" => "x86_64"
-            case "arm" => "arm"
-            case "arm64" => "arm64"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    /** Reads and writes the wire value, given in the order of the cases. */
+    given archCodec: JsonValueCodec[Arch] = EnumCodec.withUnknownCase(
+      Arch.values,
+      Arch.`unknown_default_open_api`,
+      "unknown_arch",
+      "x86_64",
+      "arm",
+      "arm64",
+      "unknown_default_open_api",
+    )
 end ServerEnums

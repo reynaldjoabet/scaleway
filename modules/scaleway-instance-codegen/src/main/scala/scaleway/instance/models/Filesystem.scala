@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.State.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Filesystem(
