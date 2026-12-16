@@ -1,5 +1,9 @@
-object Hello extends Greeting with App {
-  println(greeting)
+object Hello extends Greeting {
+
+  @main
+  def main(): Unit =
+    println(greeting)
+
 }
 
 trait Greeting {
