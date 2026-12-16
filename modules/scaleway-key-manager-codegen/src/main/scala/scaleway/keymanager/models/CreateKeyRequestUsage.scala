@@ -11,8 +11,6 @@
  */
 package scaleway.keymanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.keymanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -31,35 +29,39 @@ object CreateKeyRequestUsageEnums:
   enum SymmetricEncryption:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
-    case `unknown_default_open_api`
 
   object SymmetricEncryption:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given symmetricEncryptionCodec: JsonValueCodec[SymmetricEncryption] = EnumCodec.withUnknownCase(
-      SymmetricEncryption.values,
-      SymmetricEncryption.`unknown_default_open_api`,
-      "unknown_symmetric_encryption",
-      "aes_256_gcm",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given symmetricEncryptionCodec: JsonValueCodec[SymmetricEncryption] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_symmetric_encryption" => "unknown_symmetric_encryption"
+            case "aes_256_gcm" => "aes_256_gcm"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum AsymmetricEncryption:
     case `unknown_asymmetric_encryption`
     case `rsa_oaep_2048_sha256`
     case `rsa_oaep_3072_sha256`
     case `rsa_oaep_4096_sha256`
-    case `unknown_default_open_api`
 
   object AsymmetricEncryption:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given asymmetricEncryptionCodec: JsonValueCodec[AsymmetricEncryption] = EnumCodec.withUnknownCase(
-      AsymmetricEncryption.values,
-      AsymmetricEncryption.`unknown_default_open_api`,
-      "unknown_asymmetric_encryption",
-      "rsa_oaep_2048_sha256",
-      "rsa_oaep_3072_sha256",
-      "rsa_oaep_4096_sha256",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given asymmetricEncryptionCodec: JsonValueCodec[AsymmetricEncryption] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_asymmetric_encryption" => "unknown_asymmetric_encryption"
+            case "rsa_oaep_2048_sha256" => "rsa_oaep_2048_sha256"
+            case "rsa_oaep_3072_sha256" => "rsa_oaep_3072_sha256"
+            case "rsa_oaep_4096_sha256" => "rsa_oaep_4096_sha256"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum AsymmetricSigning:
     case `unknown_asymmetric_signing`
     case `ec_p256_sha256`
@@ -73,25 +75,27 @@ object CreateKeyRequestUsageEnums:
     case `ml_dsa_44`
     case `ml_dsa_65`
     case `ml_dsa_87`
-    case `unknown_default_open_api`
 
   object AsymmetricSigning:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given asymmetricSigningCodec: JsonValueCodec[AsymmetricSigning] = EnumCodec.withUnknownCase(
-      AsymmetricSigning.values,
-      AsymmetricSigning.`unknown_default_open_api`,
-      "unknown_asymmetric_signing",
-      "ec_p256_sha256",
-      "ec_p384_sha384",
-      "rsa_pss_2048_sha256",
-      "rsa_pss_3072_sha256",
-      "rsa_pss_4096_sha256",
-      "rsa_pkcs1_2048_sha256",
-      "rsa_pkcs1_3072_sha256",
-      "rsa_pkcs1_4096_sha256",
-      "ml_dsa_44",
-      "ml_dsa_65",
-      "ml_dsa_87",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given asymmetricSigningCodec: JsonValueCodec[AsymmetricSigning] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_asymmetric_signing" => "unknown_asymmetric_signing"
+            case "ec_p256_sha256" => "ec_p256_sha256"
+            case "ec_p384_sha384" => "ec_p384_sha384"
+            case "rsa_pss_2048_sha256" => "rsa_pss_2048_sha256"
+            case "rsa_pss_3072_sha256" => "rsa_pss_3072_sha256"
+            case "rsa_pss_4096_sha256" => "rsa_pss_4096_sha256"
+            case "rsa_pkcs1_2048_sha256" => "rsa_pkcs1_2048_sha256"
+            case "rsa_pkcs1_3072_sha256" => "rsa_pkcs1_3072_sha256"
+            case "rsa_pkcs1_4096_sha256" => "rsa_pkcs1_4096_sha256"
+            case "ml_dsa_44" => "ml_dsa_44"
+            case "ml_dsa_65" => "ml_dsa_65"
+            case "ml_dsa_87" => "ml_dsa_87"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CreateKeyRequestUsageEnums

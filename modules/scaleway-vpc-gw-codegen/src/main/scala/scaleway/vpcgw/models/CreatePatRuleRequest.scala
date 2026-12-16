@@ -11,8 +11,6 @@
  */
 package scaleway.vpcgw.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.vpcgw.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreatePatRuleRequest(
@@ -34,17 +32,19 @@ object CreatePatRuleRequestEnums:
     case `both`
     case `tcp`
     case `udp`
-    case `unknown_default_open_api`
 
   object Protocol:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
-      Protocol.values,
-      Protocol.`unknown_default_open_api`,
-      "unknown_protocol",
-      "both",
-      "tcp",
-      "udp",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_protocol" => "unknown_protocol"
+            case "both" => "both"
+            case "tcp" => "tcp"
+            case "udp" => "udp"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CreatePatRuleRequestEnums

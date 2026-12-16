@@ -14,14 +14,14 @@ package scaleway.kubernetes.api
 import scaleway.kubernetes.models.ListVersionsResponse
 import scaleway.kubernetes.models.Version
 import scaleway.kubernetes.JsonSupport.{*, given}
+import scaleway.kubernetes.FormSerializable
 import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.ParamEncoding
-import scaleway.kubernetes.ParamSerializer
+import scaleway.kubernetes.HeaderSerializable
 import scaleway.kubernetes.ApiKeyLocation
 import scaleway.kubernetes.PathStyleFormat
+import scaleway.kubernetes.PathSerializable
+import scaleway.kubernetes.CookieSerializable
 import scaleway.kubernetes.Helpers.*
-import scaleway.kubernetes.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -62,14 +62,15 @@ case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param versionName Requested version name.
    */
-  def getVersion(region: GetVersionEnums.Region, versionName: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Version]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val versionNamePathParam = ParamEncoding.path("version_name", versionName, PathStyleFormat.SIMPLE, false)
+  def getVersion(region: String, versionName: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Version]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val versionNamePathParam = PathSerializable.serialize("version_name", versionName, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "versions", versionNamePathParam)
+      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/versions/${versionNamePathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Version])
 
@@ -84,50 +85,15 @@ case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * 
    * @param region The region you want to target
    */
-  def listVersions(region: ListVersionsEnums.Region)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listVersions(region: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "versions")
+      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/versions"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListVersionsResponse])
 
 end VersionsApi
-
-/** Inline enum parameters of getVersion. */
-object GetVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-      "it-mil",
-    )
-
-/** Inline enum parameters of listVersions. */
-object ListVersionsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-      "it-mil",
-    )

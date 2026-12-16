@@ -18,20 +18,11 @@ import com.github.plokhotnyuk.jsoniter_scala.core.*
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 
 object JsonSupport extends AdditionalTypeSerializers:
-  // None is written as null and an empty collection as [] or {}, except for optional
-  // fields: their default is None and transientDefault (on by default) still leaves them
-  // out. So a required field is always sent: a nullable one as "field": null, an empty
-  // array as "field": [], as the spec requires.
-  inline given CodecMakerConfig =
-    CodecMakerConfig.withAllowRecursiveTypes(true).withTransientNone(false).withTransientEmpty(false)
+  inline given CodecMakerConfig = CodecMakerConfig.withAllowRecursiveTypes(true)
 
   inline def deriveJsonCodec[A](using inline config: CodecMakerConfig): JsonValueCodec[A] =
     JsonCodecMaker.make(config)
 
-  /** A codec of numbers that are JSON strings (`type: string, format: decimal`). */
-  inline def deriveStringNumbersCodec[A]: JsonValueCodec[A] = JsonCodecMaker.make(CodecMakerConfig.withIsStringified(true))
-
-  given offsetDateTimeOrDoubleCodec: JsonValueCodec[OffsetDateTime | Double] = PrimitiveUnionCodec[OffsetDateTime | Double](PrimitiveUnionCodec.offsetDateTime, PrimitiveUnionCodec.double)
   given addEndpointsRequestCodec: JsonValueCodec[AddEndpointsRequest] = deriveJsonCodec
   given updateEndpointRequestCodec: JsonValueCodec[UpdateEndpointRequest] = deriveJsonCodec
   given listNodeTypesResponseCodec: JsonValueCodec[ListNodeTypesResponse] = deriveJsonCodec

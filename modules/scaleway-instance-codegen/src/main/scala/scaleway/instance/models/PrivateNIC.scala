@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class PrivateNIC(
@@ -42,16 +40,18 @@ object PrivateNICEnums:
     case `available`
     case `syncing`
     case `syncing_error`
-    case `unknown_default_open_api`
 
   object State:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
-      State.values,
-      State.`unknown_default_open_api`,
-      "available",
-      "syncing",
-      "syncing_error",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "available" => "available"
+            case "syncing" => "syncing"
+            case "syncing_error" => "syncing_error"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end PrivateNICEnums

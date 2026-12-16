@@ -12,8 +12,6 @@
 package scaleway.keymanager.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.keymanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DataKey(
@@ -32,15 +30,17 @@ object DataKeyEnums:
   enum Algorithm:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
-    case `unknown_default_open_api`
 
   object Algorithm:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given algorithmCodec: JsonValueCodec[Algorithm] = EnumCodec.withUnknownCase(
-      Algorithm.values,
-      Algorithm.`unknown_default_open_api`,
-      "unknown_symmetric_encryption",
-      "aes_256_gcm",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given algorithmCodec: JsonValueCodec[Algorithm] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_symmetric_encryption" => "unknown_symmetric_encryption"
+            case "aes_256_gcm" => "aes_256_gcm"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end DataKeyEnums

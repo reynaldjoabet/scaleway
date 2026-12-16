@@ -11,8 +11,7 @@
  */
 package scaleway.s2svpn.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.s2svpn.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 
 enum DhGroup:
@@ -24,22 +23,24 @@ enum DhGroup:
   case `ecp384`
   case `ecp521`
   case `curve25519`
-  case `unknown_default_open_api`
 
 object DhGroup:
-  /** Reads and writes the wire value, given in the order of the cases. */
-  given dhGroupCodec: JsonValueCodec[DhGroup] = EnumCodec.withUnknownCase(
-    DhGroup.values,
-    DhGroup.`unknown_default_open_api`,
-    "unknown_dhgroup",
-    "modp2048",
-    "modp3072",
-    "modp4096",
-    "ecp256",
-    "ecp384",
-    "ecp521",
-    "curve25519",
-    "unknown_default_open_api",
-  )
+  import com.github.plokhotnyuk.jsoniter_scala.macros.*
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+  given dhGroupCodec: JsonValueCodec[DhGroup] = JsonCodecMaker.make {
+    CodecMakerConfig
+      .withAdtLeafClassNameMapper { x =>
+        JsonCodecMaker.simpleClassName(x) match
+          case "unknown_dhgroup" => "unknown_dhgroup"
+          case "modp2048" => "modp2048"
+          case "modp3072" => "modp3072"
+          case "modp4096" => "modp4096"
+          case "ecp256" => "ecp256"
+          case "ecp384" => "ecp384"
+          case "ecp521" => "ecp521"
+          case "curve25519" => "curve25519"
+      }
+      .withDiscriminatorFieldName(scala.None)
+  }
 end DhGroup
 

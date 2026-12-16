@@ -17,14 +17,14 @@ import scaleway.lb.models.ListLbsResponse
 import scaleway.lb.models.MigrateLbRequest
 import scaleway.lb.models.UpdateLbRequest
 import scaleway.lb.JsonSupport.{*, given}
+import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.ParamEncoding
-import scaleway.lb.ParamSerializer
+import scaleway.lb.HeaderSerializable
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
+import scaleway.lb.PathSerializable
+import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
-import scaleway.lb.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,10 +65,10 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param createLbRequest 
    */
-  def createLb(zone: CreateLbEnums.Zone, createLbRequest: CreateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createLb(zone: String, createLbRequest: CreateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs")
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -90,15 +90,16 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param lbId ID of the Load Balancer to delete.
    * @param releaseIp Defines whether the Load Balancer's flexible IP should be deleted. Set to true to release the flexible IP, or false to keep it available in your account for future Load Balancers.
    */
-  def deleteLb(zone: DeleteLbEnums.Zone, lbId: String, releaseIp: Boolean)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def deleteLb(zone: String, lbId: String, releaseIp: Boolean)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam)
-        .addQuerySegments(ParamEncoding.query("release_ip", releaseIp, FormStyleFormat.FORM, true))
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}"
+        .addParams(FormSerializable.serialize("release_ip", releaseIp, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -114,14 +115,15 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param lbId Load Balancer ID.
    */
-  def getLb(zone: GetLbEnums.Zone, lbId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def getLb(zone: String, lbId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam)
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Lb])
 
@@ -144,21 +146,22 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param tags Filter by tag, only Load Balancers with one or more matching tags will be returned.
    * @param lbIds Filter by lb_ids, only Load Balancers with these IDs will be returned.
    */
-  def listLbs(zone: ListLbsEnums.Zone, name: Option[String] = scala.None, orderBy: Option[ListLbsEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, tags: Seq[String] = Seq.empty, lbIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbsResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listLbs(zone: String, name: Option[String] = scala.None, orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, tags: Seq[String], lbIds: Seq[String])(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbsResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs")
-        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("lb_ids", lbIds, FormStyleFormat.FORM, true))
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs"
+        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("lb_ids", lbIds, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListLbsResponse])
 
@@ -175,11 +178,11 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param lbId Load Balancer ID.
    * @param migrateLbRequest 
    */
-  def migrateLb(zone: MigrateLbEnums.Zone, lbId: String, migrateLbRequest: MigrateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def migrateLb(zone: String, lbId: String, migrateLbRequest: MigrateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "migrate")
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/migrate"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -201,11 +204,11 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
    * @param lbId Load Balancer ID.
    * @param updateLbRequest 
    */
-  def updateLb(zone: UpdateLbEnums.Zone, lbId: String, updateLbRequest: UpdateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def updateLb(zone: String, lbId: String, updateLbRequest: UpdateLbRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Lb]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam)
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -215,174 +218,3 @@ case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: 
       .response(asJson[Lb])
 
 end LoadBalancerApi
-
-/** Inline enum parameters of createLb. */
-object CreateLbEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of deleteLb. */
-object DeleteLbEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of getLb. */
-object GetLbEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of listLbs. */
-object ListLbsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-      "name_asc",
-      "name_desc",
-    )
-
-/** Inline enum parameters of migrateLb. */
-object MigrateLbEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of updateLb. */
-object UpdateLbEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )

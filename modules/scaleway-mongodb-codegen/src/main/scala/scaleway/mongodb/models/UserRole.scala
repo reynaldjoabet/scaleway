@@ -11,8 +11,6 @@
  */
 package scaleway.mongodb.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.mongodb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UserRole(
@@ -31,18 +29,20 @@ object UserRoleEnums:
     case `read_write`
     case `db_admin`
     case `sync`
-    case `unknown_default_open_api`
 
   object Role:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given roleCodec: JsonValueCodec[Role] = EnumCodec.withUnknownCase(
-      Role.values,
-      Role.`unknown_default_open_api`,
-      "unknown_role",
-      "read",
-      "read_write",
-      "db_admin",
-      "sync",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given roleCodec: JsonValueCodec[Role] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_role" => "unknown_role"
+            case "read" => "read"
+            case "read_write" => "read_write"
+            case "db_admin" => "db_admin"
+            case "sync" => "sync"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end UserRoleEnums

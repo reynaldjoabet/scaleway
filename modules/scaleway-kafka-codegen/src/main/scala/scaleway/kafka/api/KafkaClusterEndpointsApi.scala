@@ -14,14 +14,14 @@ package scaleway.kafka.api
 import scaleway.kafka.models.CreateEndpointRequest
 import scaleway.kafka.models.Endpoint
 import scaleway.kafka.JsonSupport.{*, given}
+import scaleway.kafka.FormSerializable
 import scaleway.kafka.FormStyleFormat
-import scaleway.kafka.ParamEncoding
-import scaleway.kafka.ParamSerializer
+import scaleway.kafka.HeaderSerializable
 import scaleway.kafka.ApiKeyLocation
 import scaleway.kafka.PathStyleFormat
+import scaleway.kafka.PathSerializable
+import scaleway.kafka.CookieSerializable
 import scaleway.kafka.Helpers.*
-import scaleway.kafka.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -62,10 +62,10 @@ case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] privat
    * @param region The region you want to target
    * @param createEndpointRequest 
    */
-  def createEndpoint(region: CreateEndpointEnums.Region, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def createEndpoint(region: String, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "endpoints")
+      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/endpoints"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -86,39 +86,16 @@ case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] privat
    * @param region The region you want to target
    * @param endpointId UUID of the endpoint to delete.
    */
-  def deleteEndpoint(region: DeleteEndpointEnums.Region, endpointId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def deleteEndpoint(region: String, endpointId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "endpoints", endpointIdPathParam)
+      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/endpoints/${endpointIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end KafkaClusterEndpointsApi
-
-/** Inline enum parameters of createEndpoint. */
-object CreateEndpointEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-    )
-
-/** Inline enum parameters of deleteEndpoint. */
-object DeleteEndpointEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-    )

@@ -30,14 +30,14 @@ import scaleway.instance.models.UpdateSecurityGroupResponse
 import scaleway.instance.models.UpdateSecurityGroupRuleRequest
 import scaleway.instance.models.UpdateSecurityGroupRuleResponse
 import scaleway.instance.JsonSupport.{*, given}
+import scaleway.instance.FormSerializable
 import scaleway.instance.FormStyleFormat
-import scaleway.instance.ParamEncoding
-import scaleway.instance.ParamSerializer
+import scaleway.instance.HeaderSerializable
 import scaleway.instance.ApiKeyLocation
 import scaleway.instance.PathStyleFormat
+import scaleway.instance.PathSerializable
+import scaleway.instance.CookieSerializable
 import scaleway.instance.Helpers.*
-import scaleway.instance.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -78,10 +78,10 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param zone The zone you want to target
    * @param createSecurityGroupRequest 
    */
-  def createSecurityGroup(zone: CreateSecurityGroupEnums.Zone, createSecurityGroupRequest: CreateSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSecurityGroupResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createSecurityGroup(zone: String, createSecurityGroupRequest: CreateSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSecurityGroupResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups")
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -103,11 +103,11 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupId UUID of the security group.
    * @param createSecurityGroupRuleRequest 
    */
-  def createSecurityGroupRule(zone: CreateSecurityGroupRuleEnums.Zone, securityGroupId: String, createSecurityGroupRuleRequest: CreateSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSecurityGroupRuleResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def createSecurityGroupRule(zone: String, securityGroupId: String, createSecurityGroupRuleRequest: CreateSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSecurityGroupRuleResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules")
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -128,14 +128,15 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param zone The zone you want to target
    * @param securityGroupId UUID of the security group you want to delete.
    */
-  def deleteSecurityGroup(zone: DeleteSecurityGroupEnums.Zone, securityGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def deleteSecurityGroup(zone: String, securityGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -152,15 +153,16 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupId 
    * @param securityGroupRuleId 
    */
-  def deleteSecurityGroupRule(zone: DeleteSecurityGroupRuleEnums.Zone, securityGroupId: String, securityGroupRuleId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
-    val securityGroupRuleIdPathParam = ParamEncoding.path("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
+  def deleteSecurityGroupRule(zone: String, securityGroupId: String, securityGroupRuleId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+    val securityGroupRuleIdPathParam = PathSerializable.serialize("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules", securityGroupRuleIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules/${securityGroupRuleIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -176,14 +178,15 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param zone The zone you want to target
    * @param securityGroupId UUID of the security group you want to get.
    */
-  def getSecurityGroup(zone: GetSecurityGroupEnums.Zone, securityGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSecurityGroupResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def getSecurityGroup(zone: String, securityGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSecurityGroupResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[GetSecurityGroupResponse])
 
@@ -200,15 +203,16 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupId 
    * @param securityGroupRuleId 
    */
-  def getSecurityGroupRule(zone: GetSecurityGroupRuleEnums.Zone, securityGroupId: String, securityGroupRuleId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSecurityGroupRuleResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
-    val securityGroupRuleIdPathParam = ParamEncoding.path("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
+  def getSecurityGroupRule(zone: String, securityGroupId: String, securityGroupRuleId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSecurityGroupRuleResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+    val securityGroupRuleIdPathParam = PathSerializable.serialize("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules", securityGroupRuleIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules/${securityGroupRuleIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[GetSecurityGroupRuleResponse])
 
@@ -223,13 +227,14 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * 
    * @param zone The zone you want to target
    */
-  def listDefaultSecurityGroupRules(zone: ListDefaultSecurityGroupRulesEnums.Zone)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupRulesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listDefaultSecurityGroupRules(zone: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupRulesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", "default", "rules")
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/default/rules"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSecurityGroupRulesResponse])
 
@@ -247,16 +252,17 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param perPage A positive integer lower or equal to 100 to select the number of items to return.
    * @param page A positive integer to choose the page to return.
    */
-  def listSecurityGroupRules(zone: ListSecurityGroupRulesEnums.Zone, securityGroupId: String, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupRulesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def listSecurityGroupRules(zone: String, securityGroupId: String, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupRulesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules")
-        .addQuerySegments(ParamEncoding.query("per_page", perPage, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules"
+        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSecurityGroupRulesResponse])
 
@@ -278,20 +284,21 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param perPage A positive integer lower or equal to 100 to select the number of items to return.
    * @param page A positive integer to choose the page to return.
    */
-  def listSecurityGroups(zone: ListSecurityGroupsEnums.Zone, name: Option[String] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, projectDefault: Option[Boolean] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupsResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listSecurityGroups(zone: String, name: Option[String] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, projectDefault: Option[Boolean] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecurityGroupsResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups")
-        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization", organization, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project", project, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_default", projectDefault, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("per_page", perPage, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups"
+        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization", organization, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project", project, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project_default", projectDefault, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSecurityGroupsResponse])
 
@@ -308,11 +315,11 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param id UUID of the security group.
    * @param setSecurityGroupRequest 
    */
-  def setSecurityGroup(zone: SetSecurityGroupEnums.Zone, id: String, setSecurityGroupRequest: SetSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+  def setSecurityGroup(zone: String, id: String, setSecurityGroupRequest: SetSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val idPathParam = PathSerializable.serialize("id", id, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", idPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${idPathParam}"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -335,12 +342,12 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupRuleId 
    * @param setSecurityGroupRuleRequest 
    */
-  def setSecurityGroupRule(zone: SetSecurityGroupRuleEnums.Zone, securityGroupId: String, securityGroupRuleId: String, setSecurityGroupRuleRequest: SetSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupRuleResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
-    val securityGroupRuleIdPathParam = ParamEncoding.path("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
+  def setSecurityGroupRule(zone: String, securityGroupId: String, securityGroupRuleId: String, setSecurityGroupRuleRequest: SetSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupRuleResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+    val securityGroupRuleIdPathParam = PathSerializable.serialize("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules", securityGroupRuleIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules/${securityGroupRuleIdPathParam}"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -362,11 +369,11 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupId UUID of the security group to update the rules on.
    * @param setSecurityGroupRulesRequest 
    */
-  def setSecurityGroupRules(zone: SetSecurityGroupRulesEnums.Zone, securityGroupId: String, setSecurityGroupRulesRequest: SetSecurityGroupRulesRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupRulesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def setSecurityGroupRules(zone: String, securityGroupId: String, setSecurityGroupRulesRequest: SetSecurityGroupRulesRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSecurityGroupRulesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules")
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -388,11 +395,11 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupId UUID of the security group. (UUID format)
    * @param updateSecurityGroupRequest 
    */
-  def updateSecurityGroup(zone: UpdateSecurityGroupEnums.Zone, securityGroupId: String, updateSecurityGroupRequest: UpdateSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSecurityGroupResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+  def updateSecurityGroup(zone: String, securityGroupId: String, updateSecurityGroupRequest: UpdateSecurityGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSecurityGroupResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -415,12 +422,12 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
    * @param securityGroupRuleId UUID of the rule. (UUID format)
    * @param updateSecurityGroupRuleRequest 
    */
-  def updateSecurityGroupRule(zone: UpdateSecurityGroupRuleEnums.Zone, securityGroupId: String, securityGroupRuleId: String, updateSecurityGroupRuleRequest: UpdateSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSecurityGroupRuleResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val securityGroupIdPathParam = ParamEncoding.path("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
-    val securityGroupRuleIdPathParam = ParamEncoding.path("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
+  def updateSecurityGroupRule(zone: String, securityGroupId: String, securityGroupRuleId: String, updateSecurityGroupRuleRequest: UpdateSecurityGroupRuleRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSecurityGroupRuleResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val securityGroupIdPathParam = PathSerializable.serialize("security_group_id", securityGroupId, PathStyleFormat.SIMPLE, false)
+    val securityGroupRuleIdPathParam = PathSerializable.serialize("security_group_rule_id", securityGroupRuleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "security_groups", securityGroupIdPathParam, "rules", securityGroupRuleIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/security_groups/${securityGroupIdPathParam}/rules/${securityGroupRuleIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -430,423 +437,3 @@ case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (b
       .response(asJson[UpdateSecurityGroupRuleResponse])
 
 end SecurityGroupsApi
-
-/** Inline enum parameters of createSecurityGroup. */
-object CreateSecurityGroupEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of createSecurityGroupRule. */
-object CreateSecurityGroupRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of deleteSecurityGroup. */
-object DeleteSecurityGroupEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of deleteSecurityGroupRule. */
-object DeleteSecurityGroupRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of getSecurityGroup. */
-object GetSecurityGroupEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of getSecurityGroupRule. */
-object GetSecurityGroupRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of listDefaultSecurityGroupRules. */
-object ListDefaultSecurityGroupRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of listSecurityGroupRules. */
-object ListSecurityGroupRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of listSecurityGroups. */
-object ListSecurityGroupsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of setSecurityGroup. */
-object SetSecurityGroupEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of setSecurityGroupRule. */
-object SetSecurityGroupRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of setSecurityGroupRules. */
-object SetSecurityGroupRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of updateSecurityGroup. */
-object UpdateSecurityGroupEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of updateSecurityGroupRule. */
-object UpdateSecurityGroupRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )

@@ -11,8 +11,6 @@
  */
 package scaleway.redis.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.redis.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class NodeType(
@@ -40,17 +38,19 @@ object NodeTypeEnums:
     case `low_stock`
     case `out_of_stock`
     case `available`
-    case `unknown_default_open_api`
 
   object StockStatus:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given stockStatusCodec: JsonValueCodec[StockStatus] = EnumCodec.withUnknownCase(
-      StockStatus.values,
-      StockStatus.`unknown_default_open_api`,
-      "unknown",
-      "low_stock",
-      "out_of_stock",
-      "available",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given stockStatusCodec: JsonValueCodec[StockStatus] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "low_stock" => "low_stock"
+            case "out_of_stock" => "out_of_stock"
+            case "available" => "available"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end NodeTypeEnums

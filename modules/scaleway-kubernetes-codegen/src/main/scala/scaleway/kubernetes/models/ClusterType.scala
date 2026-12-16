@@ -11,8 +11,6 @@
  */
 package scaleway.kubernetes.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ClusterType(
@@ -43,32 +41,36 @@ object ClusterTypeEnums:
     case `available`
     case `scarce`
     case `shortage`
-    case `unknown_default_open_api`
 
   object Availability:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given availabilityCodec: JsonValueCodec[Availability] = EnumCodec.withUnknownCase(
-      Availability.values,
-      Availability.`unknown_default_open_api`,
-      "available",
-      "scarce",
-      "shortage",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given availabilityCodec: JsonValueCodec[Availability] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "available" => "available"
+            case "scarce" => "scarce"
+            case "shortage" => "shortage"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Resiliency:
     case `unknown_resiliency`
     case `standard`
     case `high_availability`
-    case `unknown_default_open_api`
 
   object Resiliency:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given resiliencyCodec: JsonValueCodec[Resiliency] = EnumCodec.withUnknownCase(
-      Resiliency.values,
-      Resiliency.`unknown_default_open_api`,
-      "unknown_resiliency",
-      "standard",
-      "high_availability",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given resiliencyCodec: JsonValueCodec[Resiliency] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_resiliency" => "unknown_resiliency"
+            case "standard" => "standard"
+            case "high_availability" => "high_availability"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end ClusterTypeEnums

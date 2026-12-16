@@ -13,14 +13,14 @@ package scaleway.vpc.api
 
 import scaleway.vpc.models.ListSubnetsResponse
 import scaleway.vpc.JsonSupport.{*, given}
+import scaleway.vpc.FormSerializable
 import scaleway.vpc.FormStyleFormat
-import scaleway.vpc.ParamEncoding
-import scaleway.vpc.ParamSerializer
+import scaleway.vpc.HeaderSerializable
 import scaleway.vpc.ApiKeyLocation
 import scaleway.vpc.PathStyleFormat
+import scaleway.vpc.PathSerializable
+import scaleway.vpc.CookieSerializable
 import scaleway.vpc.Helpers.*
-import scaleway.vpc.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -67,50 +67,22 @@ case class SubnetsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Stri
    * @param subnetIds Subnet IDs to filter for. Only subnets matching the specified IDs will be returned.
    * @param vpcId VPC ID to filter for. Only subnets belonging to this VPC will be returned. (UUID format)
    */
-  def listSubnets(region: ListSubnetsEnums.Region, orderBy: Option[ListSubnetsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, subnetIds: Seq[String] = Seq.empty, vpcId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listSubnets(region: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, subnetIds: Seq[String], vpcId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "subnets")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("subnet_ids", subnetIds, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("vpc_id", vpcId, FormStyleFormat.FORM, true))
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/subnets"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("subnet_ids", subnetIds, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("vpc_id", vpcId, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListSubnetsResponse])
 
 end SubnetsApi
-
-/** Inline enum parameters of listSubnets. */
-object ListSubnetsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-    )

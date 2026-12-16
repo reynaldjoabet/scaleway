@@ -13,8 +13,6 @@ package scaleway.s2svpn.models
 
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.s2svpn.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VpnGateway(
@@ -63,20 +61,22 @@ object VpnGatewayEnums:
     case `active`
     case `deprovisioning`
     case `locked`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown_status",
-      "configuring",
-      "failed",
-      "provisioning",
-      "active",
-      "deprovisioning",
-      "locked",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_status" => "unknown_status"
+            case "configuring" => "configuring"
+            case "failed" => "failed"
+            case "provisioning" => "provisioning"
+            case "active" => "active"
+            case "deprovisioning" => "deprovisioning"
+            case "locked" => "locked"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end VpnGatewayEnums

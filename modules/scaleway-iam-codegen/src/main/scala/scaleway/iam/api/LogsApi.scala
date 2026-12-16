@@ -15,14 +15,14 @@ import scaleway.iam.models.ListLogsResponse
 import scaleway.iam.models.Log
 import java.time.OffsetDateTime
 import scaleway.iam.JsonSupport.{*, given}
+import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.ParamEncoding
-import scaleway.iam.ParamSerializer
+import scaleway.iam.HeaderSerializable
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
+import scaleway.iam.PathSerializable
+import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
-import scaleway.iam.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -63,12 +63,13 @@ case class LogsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param logId ID of the log.
    */
   def getLog(logId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Log]] =
-    val logIdPathParam = ParamEncoding.path("log_id", logId, PathStyleFormat.SIMPLE, false)
+    val logIdPathParam = PathSerializable.serialize("log_id", logId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "logs", logIdPathParam)
+      uri"$baseUrl/iam/v1alpha1/logs/${logIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Log])
 
@@ -91,70 +92,23 @@ case class LogsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param resourceType Defined whether or not to filter out by a specific type of resource.
    * @param search Defined whether or not to filter out log by bearer ID or resource ID.
    */
-  def listLogs(orderBy: Option[ListLogsEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, createdAfter: Option[OffsetDateTime] = scala.None, createdBefore: Option[OffsetDateTime] = scala.None, action: Option[ListLogsEnums.Action] = scala.None, resourceType: Option[ListLogsEnums.ResourceType] = scala.None, search: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLogsResponse]] =
+  def listLogs(orderBy: Option[String] = scala.None, organizationId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, createdAfter: Option[OffsetDateTime] = scala.None, createdBefore: Option[OffsetDateTime] = scala.None, action: Option[String] = scala.None, resourceType: Option[String] = scala.None, search: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLogsResponse]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "logs")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("created_after", createdAfter, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("created_before", createdBefore, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("action", action, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_type", resourceType, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("search", search, FormStyleFormat.FORM, true))
+      uri"$baseUrl/iam/v1alpha1/logs"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("created_after", createdAfter, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("created_before", createdBefore, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("action", action, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("resource_type", resourceType, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("search", search, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListLogsResponse])
 
 end LogsApi
-
-/** Inline enum parameters of listLogs. */
-object ListLogsEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-    )
-  enum Action:
-    case `unknown_action`
-    case `created`
-    case `updated`
-    case `deleted`
-
-  object Action:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given actionCodec: JsonValueCodec[Action] = EnumCodec(
-      Action.values,
-      "unknown_action",
-      "created",
-      "updated",
-      "deleted",
-    )
-  enum ResourceType:
-    case `unknown_resource_type`
-    case `api_key`
-    case `user`
-    case `application`
-    case `group`
-    case `policy`
-
-  object ResourceType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given resourceTypeCodec: JsonValueCodec[ResourceType] = EnumCodec(
-      ResourceType.values,
-      "unknown_resource_type",
-      "api_key",
-      "user",
-      "application",
-      "group",
-      "policy",
-    )

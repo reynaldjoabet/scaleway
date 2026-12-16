@@ -15,14 +15,14 @@ import scaleway.redis.models.Cluster
 import java.io.File
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.redis.JsonSupport.{*, given}
+import scaleway.redis.FormSerializable
 import scaleway.redis.FormStyleFormat
-import scaleway.redis.ParamEncoding
-import scaleway.redis.ParamSerializer
+import scaleway.redis.HeaderSerializable
 import scaleway.redis.ApiKeyLocation
 import scaleway.redis.PathStyleFormat
+import scaleway.redis.PathSerializable
+import scaleway.redis.CookieSerializable
 import scaleway.redis.Helpers.*
-import scaleway.redis.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -63,16 +63,17 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
    * @param zone The zone you want to target
    * @param clusterId UUID of the cluster. (UUID format)
    */
-  def getClusterCertificate(zone: GetClusterCertificateEnums.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def getClusterCertificate(zone: String, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "certificate")
+      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/certificate"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
+      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
 
   /**
    * Renew a TLS certificate for a Redis™ Database Instance (Redis™ cluster). Renewing a certificate means that you will not be able to connect to your Database Instance using the previous certificate. You will also need to download and update the new certificate for all database clients.
@@ -87,11 +88,11 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
    * @param clusterId UUID of the cluster. (UUID format)
    * @param body 
    */
-  def renewClusterCertificate(zone: RenewClusterCertificateEnums.Zone, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def renewClusterCertificate(zone: String, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "renew-certificate")
+      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/renew-certificate"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -101,47 +102,3 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
       .response(asJson[Cluster])
 
 end TLSCertificatesApi
-
-/** Inline enum parameters of getClusterCertificate. */
-object GetClusterCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "pl-waw-1",
-      "pl-waw-2",
-    )
-
-/** Inline enum parameters of renewClusterCertificate. */
-object RenewClusterCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "pl-waw-1",
-      "pl-waw-2",
-    )

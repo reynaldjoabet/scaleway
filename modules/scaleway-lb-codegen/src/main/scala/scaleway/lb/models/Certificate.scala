@@ -12,8 +12,6 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.lb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Certificate(
@@ -49,32 +47,36 @@ object CertificateEnums:
     case `letsencryt`
     case `custom`
     case `letsencrypt`
-    case `unknown_default_open_api`
 
   object Type:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
-      Type.values,
-      Type.`unknown_default_open_api`,
-      "letsencryt",
-      "custom",
-      "letsencrypt",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "letsencryt" => "letsencryt"
+            case "custom" => "custom"
+            case "letsencrypt" => "letsencrypt"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Status:
     case `pending`
     case `ready`
     case `error`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "pending",
-      "ready",
-      "error",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "pending" => "pending"
+            case "ready" => "ready"
+            case "error" => "error"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CertificateEnums

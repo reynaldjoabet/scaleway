@@ -12,8 +12,6 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.mongodb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Instance(
@@ -62,22 +60,24 @@ object InstanceEnums:
     case `initializing`
     case `locked`
     case `snapshotting`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown_status",
-      "ready",
-      "provisioning",
-      "configuring",
-      "deleting",
-      "error",
-      "initializing",
-      "locked",
-      "snapshotting",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_status" => "unknown_status"
+            case "ready" => "ready"
+            case "provisioning" => "provisioning"
+            case "configuring" => "configuring"
+            case "deleting" => "deleting"
+            case "error" => "error"
+            case "initializing" => "initializing"
+            case "locked" => "locked"
+            case "snapshotting" => "snapshotting"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end InstanceEnums

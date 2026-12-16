@@ -11,8 +11,6 @@
  */
 package scaleway.autoscaling.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.autoscaling.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateInstancePolicyRequest(
@@ -34,34 +32,38 @@ object UpdateInstancePolicyRequestEnums:
     case `unknown_action`
     case `scale_up`
     case `scale_down`
-    case `unknown_default_open_api`
 
   object Action:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
-      Action.values,
-      Action.`unknown_default_open_api`,
-      "unknown_action",
-      "scale_up",
-      "scale_down",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_action" => "unknown_action"
+            case "scale_up" => "scale_up"
+            case "scale_down" => "scale_down"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Type:
     case `unknown_type`
     case `flat_count`
     case `percent_of_total_group`
     case `set_total_group`
-    case `unknown_default_open_api`
 
   object Type:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
-      Type.values,
-      Type.`unknown_default_open_api`,
-      "unknown_type",
-      "flat_count",
-      "percent_of_total_group",
-      "set_total_group",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_type" => "unknown_type"
+            case "flat_count" => "flat_count"
+            case "percent_of_total_group" => "percent_of_total_group"
+            case "set_total_group" => "set_total_group"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end UpdateInstancePolicyRequestEnums

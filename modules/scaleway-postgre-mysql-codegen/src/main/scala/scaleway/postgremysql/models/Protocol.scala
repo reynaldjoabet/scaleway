@@ -11,25 +11,26 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.postgremysql.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 
 enum Protocol:
   case `tcp`
   case `udp`
   case `icmp`
-  case `unknown_default_open_api`
 
 object Protocol:
-  /** Reads and writes the wire value, given in the order of the cases. */
-  given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
-    Protocol.values,
-    Protocol.`unknown_default_open_api`,
-    "tcp",
-    "udp",
-    "icmp",
-    "unknown_default_open_api",
-  )
+  import com.github.plokhotnyuk.jsoniter_scala.macros.*
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+  given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
+    CodecMakerConfig
+      .withAdtLeafClassNameMapper { x =>
+        JsonCodecMaker.simpleClassName(x) match
+          case "tcp" => "tcp"
+          case "udp" => "udp"
+          case "icmp" => "icmp"
+      }
+      .withDiscriminatorFieldName(scala.None)
+  }
 end Protocol
 

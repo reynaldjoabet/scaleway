@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SecurityGroup(
@@ -58,48 +56,54 @@ object SecurityGroupEnums:
     case `unknown_policy`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object InboundDefaultPolicy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] = EnumCodec.withUnknownCase(
-      InboundDefaultPolicy.values,
-      InboundDefaultPolicy.`unknown_default_open_api`,
-      "unknown_policy",
-      "accept",
-      "drop",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_policy" => "unknown_policy"
+            case "accept" => "accept"
+            case "drop" => "drop"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum OutboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object OutboundDefaultPolicy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] = EnumCodec.withUnknownCase(
-      OutboundDefaultPolicy.values,
-      OutboundDefaultPolicy.`unknown_default_open_api`,
-      "unknown_policy",
-      "accept",
-      "drop",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_policy" => "unknown_policy"
+            case "accept" => "accept"
+            case "drop" => "drop"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum State:
     case `available`
     case `syncing`
     case `syncing_error`
-    case `unknown_default_open_api`
 
   object State:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given stateCodec: JsonValueCodec[State] = EnumCodec.withUnknownCase(
-      State.values,
-      State.`unknown_default_open_api`,
-      "available",
-      "syncing",
-      "syncing_error",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "available" => "available"
+            case "syncing" => "syncing"
+            case "syncing_error" => "syncing_error"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end SecurityGroupEnums

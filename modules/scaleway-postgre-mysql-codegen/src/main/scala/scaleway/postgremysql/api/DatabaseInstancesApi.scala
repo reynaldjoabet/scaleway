@@ -29,14 +29,14 @@ import scaleway.postgremysql.models.UpdateInstanceRequest
 import scaleway.postgremysql.models.UpgradeInstanceRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.postgremysql.JsonSupport.{*, given}
+import scaleway.postgremysql.FormSerializable
 import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.ParamEncoding
-import scaleway.postgremysql.ParamSerializer
+import scaleway.postgremysql.HeaderSerializable
 import scaleway.postgremysql.ApiKeyLocation
 import scaleway.postgremysql.PathStyleFormat
+import scaleway.postgremysql.PathSerializable
+import scaleway.postgremysql.CookieSerializable
 import scaleway.postgremysql.Helpers.*
-import scaleway.postgremysql.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -78,11 +78,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want to apply maintenance.
    * @param body 
    */
-  def applyInstanceMaintenance(region: ApplyInstanceMaintenanceEnums.Region, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def applyInstanceMaintenance(region: String, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "apply-maintenance")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/apply-maintenance"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -104,11 +104,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want to clone.
    * @param cloneInstanceRequest 
    */
-  def cloneInstance(region: CloneInstanceEnums.Region, instanceId: String, cloneInstanceRequest: CloneInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def cloneInstance(region: String, instanceId: String, cloneInstanceRequest: CloneInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "clone")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/clone"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -129,10 +129,10 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param createInstanceRequest 
    */
-  def createInstance(region: CreateInstanceEnums.Region, createInstanceRequest: CreateInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def createInstance(region: String, createInstanceRequest: CreateInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -153,14 +153,15 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance to delete.
    */
-  def deleteInstance(region: DeleteInstanceEnums.Region, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def deleteInstance(region: String, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam)
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Instance])
 
@@ -176,14 +177,15 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance.
    */
-  def getInstance(region: GetInstanceEnums.Region, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def getInstance(region: String, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam)
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Instance])
 
@@ -199,16 +201,17 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance.
    */
-  def getInstanceCertificate(region: GetInstanceCertificateEnums.Region, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def getInstanceCertificate(region: String, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "certificate")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/certificate"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
+      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
 
   /**
    * Retrieve information about the logs of a Database Instance. Specify the `instance_log_id` and `region` in your request to get information such as `download_url`, `status`, `expires_at` and `created_at` about your logs in the response.
@@ -222,14 +225,15 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param instanceLogId UUID of the instance_log you want.
    */
-  def getInstanceLog(region: GetInstanceLogEnums.Region, instanceLogId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceLog]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceLogIdPathParam = ParamEncoding.path("instance_log_id", instanceLogId, PathStyleFormat.SIMPLE, false)
+  def getInstanceLog(region: String, instanceLogId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceLog]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceLogIdPathParam = PathSerializable.serialize("instance_log_id", instanceLogId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "logs", instanceLogIdPathParam)
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/logs/${instanceLogIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[InstanceLog])
 
@@ -248,17 +252,18 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param endDate End date to gather metrics from. (RFC 3339 format)
    * @param metricName Name of the metric to gather.
    */
-  def getInstanceMetrics(region: GetInstanceMetricsEnums.Region, instanceId: String, startDate: Option[OffsetDateTime] = scala.None, endDate: Option[OffsetDateTime] = scala.None, metricName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceMetrics]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def getInstanceMetrics(region: String, instanceId: String, startDate: Option[OffsetDateTime] = scala.None, endDate: Option[OffsetDateTime] = scala.None, metricName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceMetrics]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "metrics")
-        .addQuerySegments(ParamEncoding.query("start_date", startDate, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("end_date", endDate, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("metric_name", metricName, FormStyleFormat.FORM, true))
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/metrics"
+        .addParams(FormSerializable.serialize("start_date", startDate, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("end_date", endDate, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("metric_name", metricName, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[InstanceMetrics])
 
@@ -275,15 +280,16 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want logs of.
    * @param orderBy Criteria to use when ordering Database Instance logs listing.
    */
-  def listInstanceLogs(region: ListInstanceLogsEnums.Region, instanceId: String, orderBy: Option[ListInstanceLogsEnums.OrderBy] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceLogsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listInstanceLogs(region: String, instanceId: String, orderBy: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceLogsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "logs")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/logs"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListInstanceLogsResponse])
 
@@ -299,14 +305,15 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance you want logs of.
    */
-  def listInstanceLogsDetails(region: ListInstanceLogsDetailsEnums.Region, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceLogsDetailsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listInstanceLogsDetails(region: String, instanceId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceLogsDetailsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "logs-details")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/logs-details"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListInstanceLogsDetailsResponse])
 
@@ -329,21 +336,22 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param page 
    * @param pageSize 
    */
-  def listInstances(region: ListInstancesEnums.Region, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[ListInstancesEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, hasMaintenances: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancesResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listInstances(region: String, tags: Seq[String], name: Option[String] = scala.None, orderBy: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, hasMaintenances: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancesResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances")
-        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("has_maintenances", hasMaintenances, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances"
+        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("has_maintenances", hasMaintenances, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListInstancesResponse])
 
@@ -360,11 +368,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want logs of.
    * @param prepareInstanceLogsRequest 
    */
-  def prepareInstanceLogs(region: PrepareInstanceLogsEnums.Region, instanceId: String, prepareInstanceLogsRequest: PrepareInstanceLogsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrepareInstanceLogsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def prepareInstanceLogs(region: String, instanceId: String, prepareInstanceLogsRequest: PrepareInstanceLogsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrepareInstanceLogsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "prepare-logs")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/prepare-logs"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -386,11 +394,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want logs of.
    * @param purgeInstanceLogsRequest 
    */
-  def purgeInstanceLogs(region: PurgeInstanceLogsEnums.Region, instanceId: String, purgeInstanceLogsRequest: PurgeInstanceLogsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def purgeInstanceLogs(region: String, instanceId: String, purgeInstanceLogsRequest: PurgeInstanceLogsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "purge-logs")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/purge-logs"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -412,11 +420,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want logs of.
    * @param body 
    */
-  def renewInstanceCertificate(region: RenewInstanceCertificateEnums.Region, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def renewInstanceCertificate(region: String, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "renew-certificate")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/renew-certificate"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -438,11 +446,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want to restart.
    * @param body 
    */
-  def restartInstance(region: RestartInstanceEnums.Region, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def restartInstance(region: String, instanceId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "restart")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/restart"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -464,11 +472,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance to update.
    * @param updateInstanceRequest 
    */
-  def updateInstance(region: UpdateInstanceEnums.Region, instanceId: String, updateInstanceRequest: UpdateInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def updateInstance(region: String, instanceId: String, updateInstanceRequest: UpdateInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam)
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -490,11 +498,11 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
    * @param instanceId UUID of the Database Instance you want to upgrade.
    * @param upgradeInstanceRequest 
    */
-  def upgradeInstance(region: UpgradeInstanceEnums.Region, instanceId: String, upgradeInstanceRequest: UpgradeInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def upgradeInstance(region: String, instanceId: String, upgradeInstanceRequest: UpgradeInstanceRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "upgrade")
+      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/upgrade"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -504,307 +512,3 @@ case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] pri
       .response(asJson[Instance])
 
 end DatabaseInstancesApi
-
-/** Inline enum parameters of applyInstanceMaintenance. */
-object ApplyInstanceMaintenanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of cloneInstance. */
-object CloneInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of createInstance. */
-object CreateInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of deleteInstance. */
-object DeleteInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getInstance. */
-object GetInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getInstanceCertificate. */
-object GetInstanceCertificateEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getInstanceLog. */
-object GetInstanceLogEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getInstanceMetrics. */
-object GetInstanceMetricsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of listInstanceLogs. */
-object ListInstanceLogsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-    )
-
-/** Inline enum parameters of listInstanceLogsDetails. */
-object ListInstanceLogsDetailsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of listInstances. */
-object ListInstancesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `region`
-    case `status_asc`
-    case `status_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-      "name_asc",
-      "name_desc",
-      "region",
-      "status_asc",
-      "status_desc",
-    )
-
-/** Inline enum parameters of prepareInstanceLogs. */
-object PrepareInstanceLogsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of purgeInstanceLogs. */
-object PurgeInstanceLogsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of renewInstanceCertificate. */
-object RenewInstanceCertificateEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of restartInstance. */
-object RestartInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of updateInstance. */
-object UpdateInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of upgradeInstance. */
-object UpgradeInstanceEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )

@@ -12,8 +12,6 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Node(
@@ -53,25 +51,27 @@ object NodeEnums:
     case `upgrading`
     case `starting`
     case `registering`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown",
-      "creating",
-      "not_ready",
-      "ready",
-      "deleting",
-      "deleted",
-      "locked",
-      "rebooting",
-      "creation_error",
-      "upgrading",
-      "starting",
-      "registering",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "creating" => "creating"
+            case "not_ready" => "not_ready"
+            case "ready" => "ready"
+            case "deleting" => "deleting"
+            case "deleted" => "deleted"
+            case "locked" => "locked"
+            case "rebooting" => "rebooting"
+            case "creation_error" => "creation_error"
+            case "upgrading" => "upgrading"
+            case "starting" => "starting"
+            case "registering" => "registering"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end NodeEnums

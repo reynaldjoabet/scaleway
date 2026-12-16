@@ -12,8 +12,6 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.kubernetes.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Pool(
@@ -82,59 +80,65 @@ object PoolEnums:
     case `warning`
     case `locked`
     case `upgrading`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown",
-      "ready",
-      "deleting",
-      "deleted",
-      "scaling",
-      "warning",
-      "locked",
-      "upgrading",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "ready" => "ready"
+            case "deleting" => "deleting"
+            case "deleted" => "deleted"
+            case "scaling" => "scaling"
+            case "warning" => "warning"
+            case "locked" => "locked"
+            case "upgrading" => "upgrading"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum ContainerRuntime:
     case `unknown_runtime`
     case `docker`
     case `containerd`
     case `crio`
-    case `unknown_default_open_api`
 
   object ContainerRuntime:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] = EnumCodec.withUnknownCase(
-      ContainerRuntime.values,
-      ContainerRuntime.`unknown_default_open_api`,
-      "unknown_runtime",
-      "docker",
-      "containerd",
-      "crio",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_runtime" => "unknown_runtime"
+            case "docker" => "docker"
+            case "containerd" => "containerd"
+            case "crio" => "crio"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum RootVolumeType:
     case `default_volume_type`
     case `l_ssd`
     case `b_ssd`
     case `sbs_5k`
     case `sbs_15k`
-    case `unknown_default_open_api`
 
   object RootVolumeType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] = EnumCodec.withUnknownCase(
-      RootVolumeType.values,
-      RootVolumeType.`unknown_default_open_api`,
-      "default_volume_type",
-      "l_ssd",
-      "b_ssd",
-      "sbs_5k",
-      "sbs_15k",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "default_volume_type" => "default_volume_type"
+            case "l_ssd" => "l_ssd"
+            case "b_ssd" => "b_ssd"
+            case "sbs_5k" => "sbs_5k"
+            case "sbs_15k" => "sbs_15k"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end PoolEnums

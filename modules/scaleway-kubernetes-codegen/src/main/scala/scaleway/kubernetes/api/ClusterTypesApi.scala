@@ -13,14 +13,14 @@ package scaleway.kubernetes.api
 
 import scaleway.kubernetes.models.ListClusterTypesResponse
 import scaleway.kubernetes.JsonSupport.{*, given}
+import scaleway.kubernetes.FormSerializable
 import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.ParamEncoding
-import scaleway.kubernetes.ParamSerializer
+import scaleway.kubernetes.HeaderSerializable
 import scaleway.kubernetes.ApiKeyLocation
 import scaleway.kubernetes.PathStyleFormat
+import scaleway.kubernetes.PathSerializable
+import scaleway.kubernetes.CookieSerializable
 import scaleway.kubernetes.Helpers.*
-import scaleway.kubernetes.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -62,34 +62,17 @@ case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (b
    * @param page Page number, from the paginated results, to return for cluster-types.
    * @param pageSize Maximum number of clusters per page.
    */
-  def listClusterTypes(region: ListClusterTypesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listClusterTypes(region: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "k8s", "v1", "regions", regionPathParam, "cluster-types")
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/cluster-types"
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListClusterTypesResponse])
 
 end ClusterTypesApi
-
-/** Inline enum parameters of listClusterTypes. */
-object ListClusterTypesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-      "it-mil",
-    )

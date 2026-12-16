@@ -11,8 +11,6 @@
  */
 package scaleway.secretmanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.secretmanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateSecretRequest(
@@ -44,20 +42,22 @@ object CreateSecretRequestEnums:
     case `basic_credentials`
     case `database_credentials`
     case `ssh_key`
-    case `unknown_default_open_api`
 
   object Type:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
-      Type.values,
-      Type.`unknown_default_open_api`,
-      "unknown_type",
-      "opaque",
-      "certificate",
-      "key_value",
-      "basic_credentials",
-      "database_credentials",
-      "ssh_key",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_type" => "unknown_type"
+            case "opaque" => "opaque"
+            case "certificate" => "certificate"
+            case "key_value" => "key_value"
+            case "basic_credentials" => "basic_credentials"
+            case "database_credentials" => "database_credentials"
+            case "ssh_key" => "ssh_key"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CreateSecretRequestEnums

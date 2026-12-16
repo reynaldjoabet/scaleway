@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import scaleway.postgremysql.models.ModelType.*
+import scaleway.postgremysql.models.StorageClass.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**

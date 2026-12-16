@@ -11,8 +11,6 @@
  */
 package scaleway.autoscaling.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.autoscaling.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -43,55 +41,61 @@ object ScalewayAutoscalingV1alpha1InstancePolicyMetricEnums:
     case `managed_metric_instance_network_out`
     case `managed_loadbalancer_backend_connections_rate`
     case `managed_loadbalancer_backend_throughput`
-    case `unknown_default_open_api`
 
   object ManagedMetric:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given managedMetricCodec: JsonValueCodec[ManagedMetric] = EnumCodec.withUnknownCase(
-      ManagedMetric.values,
-      ManagedMetric.`unknown_default_open_api`,
-      "managed_metric_unknown",
-      "managed_metric_instance_cpu",
-      "managed_metric_instance_network_in",
-      "managed_metric_instance_network_out",
-      "managed_loadbalancer_backend_connections_rate",
-      "managed_loadbalancer_backend_throughput",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given managedMetricCodec: JsonValueCodec[ManagedMetric] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "managed_metric_unknown" => "managed_metric_unknown"
+            case "managed_metric_instance_cpu" => "managed_metric_instance_cpu"
+            case "managed_metric_instance_network_in" => "managed_metric_instance_network_in"
+            case "managed_metric_instance_network_out" => "managed_metric_instance_network_out"
+            case "managed_loadbalancer_backend_connections_rate" => "managed_loadbalancer_backend_connections_rate"
+            case "managed_loadbalancer_backend_throughput" => "managed_loadbalancer_backend_throughput"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Operator:
     case `operator_unknown`
     case `operator_greater_than`
     case `operator_less_than`
-    case `unknown_default_open_api`
 
   object Operator:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given operatorCodec: JsonValueCodec[Operator] = EnumCodec.withUnknownCase(
-      Operator.values,
-      Operator.`unknown_default_open_api`,
-      "operator_unknown",
-      "operator_greater_than",
-      "operator_less_than",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given operatorCodec: JsonValueCodec[Operator] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "operator_unknown" => "operator_unknown"
+            case "operator_greater_than" => "operator_greater_than"
+            case "operator_less_than" => "operator_less_than"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Aggregate:
     case `aggregate_unknown`
     case `aggregate_average`
     case `aggregate_max`
     case `aggregate_min`
     case `aggregate_sum`
-    case `unknown_default_open_api`
 
   object Aggregate:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given aggregateCodec: JsonValueCodec[Aggregate] = EnumCodec.withUnknownCase(
-      Aggregate.values,
-      Aggregate.`unknown_default_open_api`,
-      "aggregate_unknown",
-      "aggregate_average",
-      "aggregate_max",
-      "aggregate_min",
-      "aggregate_sum",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given aggregateCodec: JsonValueCodec[Aggregate] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "aggregate_unknown" => "aggregate_unknown"
+            case "aggregate_average" => "aggregate_average"
+            case "aggregate_max" => "aggregate_max"
+            case "aggregate_min" => "aggregate_min"
+            case "aggregate_sum" => "aggregate_sum"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end ScalewayAutoscalingV1alpha1InstancePolicyMetricEnums

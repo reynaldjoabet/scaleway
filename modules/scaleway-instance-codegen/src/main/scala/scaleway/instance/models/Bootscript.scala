@@ -11,6 +11,7 @@
  */
 package scaleway.instance.models
 
+import scaleway.instance.models.Arch.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Bootscript(

@@ -16,14 +16,14 @@ import scaleway.iam.models.CreateAPIKeyRequest
 import scaleway.iam.models.ListAPIKeysResponse
 import scaleway.iam.models.UpdateAPIKeyRequest
 import scaleway.iam.JsonSupport.{*, given}
+import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.ParamEncoding
-import scaleway.iam.ParamSerializer
+import scaleway.iam.HeaderSerializable
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
+import scaleway.iam.PathSerializable
+import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
-import scaleway.iam.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,7 +65,7 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    */
   def createAPIKey(createAPIKeyRequest: CreateAPIKeyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], APIKey]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "api-keys")
+      uri"$baseUrl/iam/v1alpha1/api-keys"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -86,12 +86,13 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param accessKey Access key to delete.
    */
   def deleteAPIKey(accessKey: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val accessKeyPathParam = ParamEncoding.path("access_key", accessKey, PathStyleFormat.SIMPLE, false)
+    val accessKeyPathParam = PathSerializable.serialize("access_key", accessKey, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "api-keys", accessKeyPathParam)
+      uri"$baseUrl/iam/v1alpha1/api-keys/${accessKeyPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -107,12 +108,13 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param accessKey Access key to search for.
    */
   def getAPIKey(accessKey: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], APIKey]] =
-    val accessKeyPathParam = ParamEncoding.path("access_key", accessKey, PathStyleFormat.SIMPLE, false)
+    val accessKeyPathParam = PathSerializable.serialize("access_key", accessKey, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "api-keys", accessKeyPathParam)
+      uri"$baseUrl/iam/v1alpha1/api-keys/${accessKeyPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[APIKey])
 
@@ -137,23 +139,24 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param bearerType Filter by type of bearer.
    * @param accessKeys Filter by a list of access keys.
    */
-  def listAPIKeys(orderBy: Option[ListAPIKeysEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, expired: Option[Boolean] = scala.None, accessKey: Option[String] = scala.None, description: Option[String] = scala.None, bearerId: Option[String] = scala.None, bearerType: Option[ListAPIKeysEnums.BearerType] = scala.None, accessKeys: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAPIKeysResponse]] =
+  def listAPIKeys(orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, expired: Option[Boolean] = scala.None, accessKey: Option[String] = scala.None, description: Option[String] = scala.None, bearerId: Option[String] = scala.None, bearerType: Option[String] = scala.None, accessKeys: Seq[String])(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAPIKeysResponse]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "api-keys")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("editable", editable, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("expired", expired, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("access_key", accessKey, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("description", description, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("bearer_id", bearerId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("bearer_type", bearerType, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("access_keys", accessKeys, FormStyleFormat.FORM, true))
+      uri"$baseUrl/iam/v1alpha1/api-keys"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("editable", editable, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("expired", expired, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("access_key", accessKey, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("description", description, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("bearer_id", bearerId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("bearer_type", bearerType, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("access_keys", accessKeys, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListAPIKeysResponse])
 
@@ -170,9 +173,9 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param updateAPIKeyRequest 
    */
   def updateAPIKey(accessKey: String, updateAPIKeyRequest: UpdateAPIKeyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], APIKey]] =
-    val accessKeyPathParam = ParamEncoding.path("access_key", accessKey, PathStyleFormat.SIMPLE, false)
+    val accessKeyPathParam = PathSerializable.serialize("access_key", accessKey, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "api-keys", accessKeyPathParam)
+      uri"$baseUrl/iam/v1alpha1/api-keys/${accessKeyPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -182,42 +185,3 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
       .response(asJson[APIKey])
 
 end APIKeysApi
-
-/** Inline enum parameters of listAPIKeys. */
-object ListAPIKeysEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `expires_at_asc`
-    case `expires_at_desc`
-    case `access_key_asc`
-    case `access_key_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-      "updated_at_asc",
-      "updated_at_desc",
-      "expires_at_asc",
-      "expires_at_desc",
-      "access_key_asc",
-      "access_key_desc",
-    )
-  enum BearerType:
-    case `unknown_bearer_type`
-    case `user`
-    case `application`
-
-  object BearerType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given bearerTypeCodec: JsonValueCodec[BearerType] = EnumCodec(
-      BearerType.values,
-      "unknown_bearer_type",
-      "user",
-      "application",
-    )

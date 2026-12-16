@@ -13,14 +13,14 @@ package scaleway.vpcgw.api
 
 import scaleway.vpcgw.models.ListGatewayTypesResponse
 import scaleway.vpcgw.JsonSupport.{*, given}
+import scaleway.vpcgw.FormSerializable
 import scaleway.vpcgw.FormStyleFormat
-import scaleway.vpcgw.ParamEncoding
-import scaleway.vpcgw.ParamSerializer
+import scaleway.vpcgw.HeaderSerializable
 import scaleway.vpcgw.ApiKeyLocation
 import scaleway.vpcgw.PathStyleFormat
+import scaleway.vpcgw.PathSerializable
+import scaleway.vpcgw.CookieSerializable
 import scaleway.vpcgw.Helpers.*
-import scaleway.vpcgw.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -60,42 +60,15 @@ case class GatewayTypesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUr
    * 
    * @param zone The zone you want to target
    */
-  def listGatewayTypes(zone: ListGatewayTypesEnums.Zone)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGatewayTypesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listGatewayTypes(zone: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGatewayTypesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc-gw", "v2", "zones", zonePathParam, "gateway-types")
+      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateway-types"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListGatewayTypesResponse])
 
 end GatewayTypesApi
-
-/** Inline enum parameters of listGatewayTypes. */
-object ListGatewayTypesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "it-mil-1",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )

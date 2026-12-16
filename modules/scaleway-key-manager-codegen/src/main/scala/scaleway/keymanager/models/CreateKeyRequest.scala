@@ -11,8 +11,6 @@
  */
 package scaleway.keymanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.keymanager.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateKeyRequest(
@@ -37,16 +35,18 @@ object CreateKeyRequestEnums:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
-    case `unknown_default_open_api`
 
   object Origin:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given originCodec: JsonValueCodec[Origin] = EnumCodec.withUnknownCase(
-      Origin.values,
-      Origin.`unknown_default_open_api`,
-      "unknown_origin",
-      "scaleway_kms",
-      "external",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_origin" => "unknown_origin"
+            case "scaleway_kms" => "scaleway_kms"
+            case "external" => "external"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CreateKeyRequestEnums

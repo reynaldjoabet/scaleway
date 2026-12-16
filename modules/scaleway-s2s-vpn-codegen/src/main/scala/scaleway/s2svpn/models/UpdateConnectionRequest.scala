@@ -11,8 +11,6 @@
  */
 package scaleway.s2svpn.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.s2svpn.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateConnectionRequest(
@@ -33,16 +31,18 @@ object UpdateConnectionRequestEnums:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
-    case `unknown_default_open_api`
 
   object InitiationPolicy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] = EnumCodec.withUnknownCase(
-      InitiationPolicy.values,
-      InitiationPolicy.`unknown_default_open_api`,
-      "unknown_initiation_policy",
-      "vpn_gateway",
-      "customer_gateway",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_initiation_policy" => "unknown_initiation_policy"
+            case "vpn_gateway" => "vpn_gateway"
+            case "customer_gateway" => "customer_gateway"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end UpdateConnectionRequestEnums

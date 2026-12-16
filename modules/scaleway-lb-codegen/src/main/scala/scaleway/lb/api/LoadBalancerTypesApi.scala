@@ -13,14 +13,14 @@ package scaleway.lb.api
 
 import scaleway.lb.models.ListLbTypesResponse
 import scaleway.lb.JsonSupport.{*, given}
+import scaleway.lb.FormSerializable
 import scaleway.lb.FormStyleFormat
-import scaleway.lb.ParamEncoding
-import scaleway.lb.ParamSerializer
+import scaleway.lb.HeaderSerializable
 import scaleway.lb.ApiKeyLocation
 import scaleway.lb.PathStyleFormat
+import scaleway.lb.PathSerializable
+import scaleway.lb.CookieSerializable
 import scaleway.lb.Helpers.*
-import scaleway.lb.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -62,42 +62,17 @@ case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (base
    * @param page The page number to return, from the paginated results.
    * @param pageSize The number of items to return.
    */
-  def listLbTypes(zone: ListLbTypesEnums.Zone, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listLbTypes(zone: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "lb", "v1", "zones", zonePathParam, "lb-types")
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lb-types"
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListLbTypesResponse])
 
 end LoadBalancerTypesApi
-
-/** Inline enum parameters of listLbTypes. */
-object ListLbTypesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )

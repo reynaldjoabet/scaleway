@@ -11,8 +11,6 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.instance.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Rule(
@@ -43,52 +41,58 @@ object RuleEnums:
     case `unknown_action`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object Action:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given actionCodec: JsonValueCodec[Action] = EnumCodec.withUnknownCase(
-      Action.values,
-      Action.`unknown_default_open_api`,
-      "unknown_action",
-      "accept",
-      "drop",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_action" => "unknown_action"
+            case "accept" => "accept"
+            case "drop" => "drop"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Protocol:
     case `unknown_protocol`
     case `TCP`
     case `UDP`
     case `ICMP`
     case `ANY`
-    case `unknown_default_open_api`
 
   object Protocol:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
-      Protocol.values,
-      Protocol.`unknown_default_open_api`,
-      "unknown_protocol",
-      "TCP",
-      "UDP",
-      "ICMP",
-      "ANY",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_protocol" => "unknown_protocol"
+            case "TCP" => "TCP"
+            case "UDP" => "UDP"
+            case "ICMP" => "ICMP"
+            case "ANY" => "ANY"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Direction:
     case `unknown_direction`
     case `inbound`
     case `outbound`
-    case `unknown_default_open_api`
 
   object Direction:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given directionCodec: JsonValueCodec[Direction] = EnumCodec.withUnknownCase(
-      Direction.values,
-      Direction.`unknown_default_open_api`,
-      "unknown_direction",
-      "inbound",
-      "outbound",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given directionCodec: JsonValueCodec[Direction] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_direction" => "unknown_direction"
+            case "inbound" => "inbound"
+            case "outbound" => "outbound"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end RuleEnums

@@ -20,14 +20,14 @@ import scaleway.instance.models.SetImageResponse
 import scaleway.instance.models.UpdateImageRequest
 import scaleway.instance.models.UpdateImageResponse
 import scaleway.instance.JsonSupport.{*, given}
+import scaleway.instance.FormSerializable
 import scaleway.instance.FormStyleFormat
-import scaleway.instance.ParamEncoding
-import scaleway.instance.ParamSerializer
+import scaleway.instance.HeaderSerializable
 import scaleway.instance.ApiKeyLocation
 import scaleway.instance.PathStyleFormat
+import scaleway.instance.PathSerializable
+import scaleway.instance.CookieSerializable
 import scaleway.instance.Helpers.*
-import scaleway.instance.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -68,10 +68,10 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param createImageRequest 
    */
-  def createImage(zone: CreateImageEnums.Zone, createImageRequest: CreateImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateImageResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createImage(zone: String, createImageRequest: CreateImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateImageResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images")
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -92,14 +92,15 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param imageId UUID of the image you want to delete.
    */
-  def deleteImage(zone: DeleteImageEnums.Zone, imageId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val imageIdPathParam = ParamEncoding.path("image_id", imageId, PathStyleFormat.SIMPLE, false)
+  def deleteImage(zone: String, imageId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val imageIdPathParam = PathSerializable.serialize("image_id", imageId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images", imageIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images/${imageIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -115,14 +116,15 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param imageId UUID of the image you want to get.
    */
-  def getImage(zone: GetImageEnums.Zone, imageId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetImageResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val imageIdPathParam = ParamEncoding.path("image_id", imageId, PathStyleFormat.SIMPLE, false)
+  def getImage(zone: String, imageId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetImageResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val imageIdPathParam = PathSerializable.serialize("image_id", imageId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images", imageIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images/${imageIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[GetImageResponse])
 
@@ -145,21 +147,22 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param project 
    * @param tags 
    */
-  def listImages(zone: ListImagesEnums.Zone, organization: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, public: Option[Boolean] = scala.None, arch: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListImagesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listImages(zone: String, organization: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, public: Option[Boolean] = scala.None, arch: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListImagesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images")
-        .addQuerySegments(ParamEncoding.query("organization", organization, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("per_page", perPage, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("name", name, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("public", public, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("arch", arch, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project", project, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images"
+        .addParams(FormSerializable.serialize("organization", organization, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("public", public, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("arch", arch, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project", project, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListImagesResponse])
 
@@ -176,11 +179,11 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param id 
    * @param setImageRequest 
    */
-  def setImage(zone: SetImageEnums.Zone, id: String, setImageRequest: SetImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetImageResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val idPathParam = ParamEncoding.path("id", id, PathStyleFormat.SIMPLE, false)
+  def setImage(zone: String, id: String, setImageRequest: SetImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetImageResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val idPathParam = PathSerializable.serialize("id", id, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images", idPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images/${idPathParam}"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -202,11 +205,11 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
    * @param imageId UUID of the image. (UUID format)
    * @param updateImageRequest 
    */
-  def updateImage(zone: UpdateImageEnums.Zone, imageId: String, updateImageRequest: UpdateImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateImageResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val imageIdPathParam = ParamEncoding.path("image_id", imageId, PathStyleFormat.SIMPLE, false)
+  def updateImage(zone: String, imageId: String, updateImageRequest: UpdateImageRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateImageResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val imageIdPathParam = PathSerializable.serialize("image_id", imageId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "instance", "v1", "zones", zonePathParam, "images", imageIdPathParam)
+      uri"$baseUrl/instance/v1/zones/${zonePathParam}/images/${imageIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -216,183 +219,3 @@ case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: 
       .response(asJson[UpdateImageResponse])
 
 end ImagesApi
-
-/** Inline enum parameters of createImage. */
-object CreateImageEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of deleteImage. */
-object DeleteImageEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of getImage. */
-object GetImageEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of listImages. */
-object ListImagesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of setImage. */
-object SetImageEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )
-
-/** Inline enum parameters of updateImage. */
-object UpdateImageEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "fr-par-3",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-      "it-mil-1",
-    )

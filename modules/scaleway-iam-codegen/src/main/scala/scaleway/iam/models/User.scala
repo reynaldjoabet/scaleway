@@ -12,8 +12,6 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class User(
@@ -62,32 +60,36 @@ object UserEnums:
     case `unknown_type`
     case `owner`
     case `member`
-    case `unknown_default_open_api`
 
   object Type:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
-      Type.values,
-      Type.`unknown_default_open_api`,
-      "unknown_type",
-      "owner",
-      "member",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_type" => "unknown_type"
+            case "owner" => "owner"
+            case "member" => "member"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Status:
     case `unknown_status`
     case `invitation_pending`
     case `activated`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown_status",
-      "invitation_pending",
-      "activated",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_status" => "unknown_status"
+            case "invitation_pending" => "invitation_pending"
+            case "activated" => "activated"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end UserEnums

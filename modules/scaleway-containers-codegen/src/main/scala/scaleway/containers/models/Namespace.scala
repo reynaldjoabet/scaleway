@@ -12,8 +12,6 @@
 package scaleway.containers.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.containers.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Namespace(
@@ -61,22 +59,24 @@ object NamespaceEnums:
     case `pending`
     case `locking`
     case `upgrading`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown",
-      "ready",
-      "deleting",
-      "error",
-      "locked",
-      "creating",
-      "pending",
-      "locking",
-      "upgrading",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "ready" => "ready"
+            case "deleting" => "deleting"
+            case "error" => "error"
+            case "locked" => "locked"
+            case "creating" => "creating"
+            case "pending" => "pending"
+            case "locking" => "locking"
+            case "upgrading" => "upgrading"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end NamespaceEnums

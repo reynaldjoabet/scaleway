@@ -13,14 +13,14 @@ package scaleway.kafka.api
 
 import scaleway.kafka.models.ListNodeTypesResponse
 import scaleway.kafka.JsonSupport.{*, given}
+import scaleway.kafka.FormSerializable
 import scaleway.kafka.FormStyleFormat
-import scaleway.kafka.ParamEncoding
-import scaleway.kafka.ParamSerializer
+import scaleway.kafka.HeaderSerializable
 import scaleway.kafka.ApiKeyLocation
 import scaleway.kafka.PathStyleFormat
+import scaleway.kafka.PathSerializable
+import scaleway.kafka.CookieSerializable
 import scaleway.kafka.Helpers.*
-import scaleway.kafka.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -61,29 +61,18 @@ case class NodeTypesApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: 
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(region: ListNodeTypesEnums.Region, includeDisabledTypes: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listNodeTypes(region: String, includeDisabledTypes: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "kafka", "v1alpha1", "regions", regionPathParam, "node-types")
-        .addQuerySegments(ParamEncoding.query("include_disabled_types", includeDisabledTypes, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+      uri"$baseUrl/kafka/v1alpha1/regions/${regionPathParam}/node-types"
+        .addParams(FormSerializable.serialize("include_disabled_types", includeDisabledTypes, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.kafka.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListNodeTypesResponse])
 
 end NodeTypesApi
-
-/** Inline enum parameters of listNodeTypes. */
-object ListNodeTypesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-    )

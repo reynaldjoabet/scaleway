@@ -11,8 +11,6 @@
  */
 package scaleway.iam.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AddSamlCertificateRequest(
@@ -27,16 +25,18 @@ object AddSamlCertificateRequestEnums:
     case `unknown_certificate_type`
     case `signing`
     case `encryption`
-    case `unknown_default_open_api`
 
   object Type:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given typeCodec: JsonValueCodec[Type] = EnumCodec.withUnknownCase(
-      Type.values,
-      Type.`unknown_default_open_api`,
-      "unknown_certificate_type",
-      "signing",
-      "encryption",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_certificate_type" => "unknown_certificate_type"
+            case "signing" => "signing"
+            case "encryption" => "encryption"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end AddSamlCertificateRequestEnums

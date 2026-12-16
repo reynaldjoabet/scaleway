@@ -16,14 +16,14 @@ import scaleway.autoscaling.models.InstancePolicy
 import scaleway.autoscaling.models.ListInstancePoliciesResponse
 import scaleway.autoscaling.models.UpdateInstancePolicyRequest
 import scaleway.autoscaling.JsonSupport.{*, given}
+import scaleway.autoscaling.FormSerializable
 import scaleway.autoscaling.FormStyleFormat
-import scaleway.autoscaling.ParamEncoding
-import scaleway.autoscaling.ParamSerializer
+import scaleway.autoscaling.HeaderSerializable
 import scaleway.autoscaling.ApiKeyLocation
 import scaleway.autoscaling.PathStyleFormat
+import scaleway.autoscaling.PathSerializable
+import scaleway.autoscaling.CookieSerializable
 import scaleway.autoscaling.Helpers.*
-import scaleway.autoscaling.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,9 +65,9 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param createInstancePolicyRequest 
    */
   def createInstancePolicy(zone: String, createInstancePolicyRequest: CreateInstancePolicyRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies")
+      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -89,13 +89,14 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param policyId ID of the policy to delete.
    */
   def deleteInstancePolicy(zone: String, policyId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
+      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -112,13 +113,14 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param policyId Policy ID.
    */
   def getInstancePolicy(zone: String, policyId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
+      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[InstancePolicy])
 
@@ -137,17 +139,18 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of scaling policies to return per page.
    */
-  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[ListInstancePoliciesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("instance_group_id", instanceGroupId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
+      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("instance_group_id", instanceGroupId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListInstancePoliciesResponse])
 
@@ -165,10 +168,10 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param updateInstancePolicyRequest 
    */
   def updateInstancePolicy(zone: String, policyId: String, updateInstancePolicyRequest: UpdateInstancePolicyRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
+      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -178,17 +181,3 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
       .response(asJson[InstancePolicy])
 
 end ScalingPolicies
-
-/** Inline enum parameters of listInstancePolicies. */
-object ListInstancePoliciesEnums:
-  enum OrderBy:
-    case `created_at_desc`
-    case `created_at_asc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_desc",
-      "created_at_asc",
-    )

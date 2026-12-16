@@ -11,8 +11,6 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ReadReplica(
@@ -41,22 +39,24 @@ object ReadReplicaEnums:
     case `locked`
     case `configuring`
     case `promoting`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown",
-      "provisioning",
-      "initializing",
-      "ready",
-      "deleting",
-      "error",
-      "locked",
-      "configuring",
-      "promoting",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "provisioning" => "provisioning"
+            case "initializing" => "initializing"
+            case "ready" => "ready"
+            case "deleting" => "deleting"
+            case "error" => "error"
+            case "locked" => "locked"
+            case "configuring" => "configuring"
+            case "promoting" => "promoting"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end ReadReplicaEnums

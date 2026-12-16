@@ -11,8 +11,6 @@
  */
 package scaleway.iam.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.iam.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Quotum(
@@ -39,16 +37,18 @@ object QuotumEnums:
     case `global`
     case `region`
     case `zone`
-    case `unknown_default_open_api`
 
   object LocalityType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given localityTypeCodec: JsonValueCodec[LocalityType] = EnumCodec.withUnknownCase(
-      LocalityType.values,
-      LocalityType.`unknown_default_open_api`,
-      "global",
-      "region",
-      "zone",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given localityTypeCodec: JsonValueCodec[LocalityType] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "global" => "global"
+            case "region" => "region"
+            case "zone" => "zone"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end QuotumEnums

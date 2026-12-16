@@ -17,14 +17,14 @@ import scaleway.iam.models.Policy
 import scaleway.iam.models.UpdatePolicyRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.iam.JsonSupport.{*, given}
+import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.ParamEncoding
-import scaleway.iam.ParamSerializer
+import scaleway.iam.HeaderSerializable
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
+import scaleway.iam.PathSerializable
+import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
-import scaleway.iam.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -66,9 +66,9 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param body 
    */
   def clonePolicy(policyId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Policy]] =
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies", policyIdPathParam, "clone")
+      uri"$baseUrl/iam/v1alpha1/policies/${policyIdPathParam}/clone"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -90,7 +90,7 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    */
   def createPolicy(createPolicyRequest: CreatePolicyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Policy]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies")
+      uri"$baseUrl/iam/v1alpha1/policies"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -111,12 +111,13 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param policyId Id of policy to delete.
    */
   def deletePolicy(policyId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies", policyIdPathParam)
+      uri"$baseUrl/iam/v1alpha1/policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -132,12 +133,13 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param policyId Id of policy to search.
    */
   def getPolicy(policyId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Policy]] =
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies", policyIdPathParam)
+      uri"$baseUrl/iam/v1alpha1/policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Policy])
 
@@ -163,24 +165,25 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param tag Filter by tags containing a given string.
    * @param policyIds Filter by a list of IDs.
    */
-  def listPolicies(orderBy: Option[ListPoliciesEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, applicationIds: Seq[String] = Seq.empty, noPrincipal: Option[Boolean] = scala.None, policyName: Option[String] = scala.None, tag: Option[String] = scala.None, policyIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoliciesResponse]] =
+  def listPolicies(orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, userIds: Seq[String], groupIds: Seq[String], applicationIds: Seq[String], noPrincipal: Option[Boolean] = scala.None, policyName: Option[String] = scala.None, tag: Option[String] = scala.None, policyIds: Seq[String])(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoliciesResponse]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("editable", editable, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("user_ids", userIds, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("group_ids", groupIds, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("application_ids", applicationIds, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("no_principal", noPrincipal, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("policy_name", policyName, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tag", tag, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("policy_ids", policyIds, FormStyleFormat.FORM, true))
+      uri"$baseUrl/iam/v1alpha1/policies"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("editable", editable, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("user_ids", userIds, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("group_ids", groupIds, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("application_ids", applicationIds, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("no_principal", noPrincipal, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("policy_name", policyName, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("tag", tag, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("policy_ids", policyIds, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListPoliciesResponse])
 
@@ -197,9 +200,9 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param updatePolicyRequest 
    */
   def updatePolicy(policyId: String, updatePolicyRequest: UpdatePolicyRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Policy]] =
-    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "policies", policyIdPathParam)
+      uri"$baseUrl/iam/v1alpha1/policies/${policyIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -209,21 +212,3 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
       .response(asJson[Policy])
 
 end PoliciesApi
-
-/** Inline enum parameters of listPolicies. */
-object ListPoliciesEnums:
-  enum OrderBy:
-    case `policy_name_asc`
-    case `policy_name_desc`
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "policy_name_asc",
-      "policy_name_desc",
-      "created_at_asc",
-      "created_at_desc",
-    )

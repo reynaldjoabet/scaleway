@@ -11,8 +11,7 @@
  */
 package scaleway.kubernetes.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.kubernetes.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 
 enum Runtime:
@@ -20,18 +19,20 @@ enum Runtime:
   case `docker`
   case `containerd`
   case `crio`
-  case `unknown_default_open_api`
 
 object Runtime:
-  /** Reads and writes the wire value, given in the order of the cases. */
-  given runtimeCodec: JsonValueCodec[Runtime] = EnumCodec.withUnknownCase(
-    Runtime.values,
-    Runtime.`unknown_default_open_api`,
-    "unknown_runtime",
-    "docker",
-    "containerd",
-    "crio",
-    "unknown_default_open_api",
-  )
+  import com.github.plokhotnyuk.jsoniter_scala.macros.*
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+  given runtimeCodec: JsonValueCodec[Runtime] = JsonCodecMaker.make {
+    CodecMakerConfig
+      .withAdtLeafClassNameMapper { x =>
+        JsonCodecMaker.simpleClassName(x) match
+          case "unknown_runtime" => "unknown_runtime"
+          case "docker" => "docker"
+          case "containerd" => "containerd"
+          case "crio" => "crio"
+      }
+      .withDiscriminatorFieldName(scala.None)
+  }
 end Runtime
 

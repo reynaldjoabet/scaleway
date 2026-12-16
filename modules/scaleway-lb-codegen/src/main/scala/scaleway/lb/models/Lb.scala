@@ -12,8 +12,6 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.lb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Lb(
@@ -71,42 +69,46 @@ object LbEnums:
     case `creating`
     case `to_delete`
     case `deleting`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown",
-      "ready",
-      "pending",
-      "stopped",
-      "error",
-      "locked",
-      "migrating",
-      "to_create",
-      "creating",
-      "to_delete",
-      "deleting",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown" => "unknown"
+            case "ready" => "ready"
+            case "pending" => "pending"
+            case "stopped" => "stopped"
+            case "error" => "error"
+            case "locked" => "locked"
+            case "migrating" => "migrating"
+            case "to_create" => "to_create"
+            case "creating" => "creating"
+            case "to_delete" => "to_delete"
+            case "deleting" => "deleting"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum SslCompatibilityLevel:
     case `ssl_compatibility_level_unknown`
     case `ssl_compatibility_level_intermediate`
     case `ssl_compatibility_level_modern`
     case `ssl_compatibility_level_old`
-    case `unknown_default_open_api`
 
   object SslCompatibilityLevel:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = EnumCodec.withUnknownCase(
-      SslCompatibilityLevel.values,
-      SslCompatibilityLevel.`unknown_default_open_api`,
-      "ssl_compatibility_level_unknown",
-      "ssl_compatibility_level_intermediate",
-      "ssl_compatibility_level_modern",
-      "ssl_compatibility_level_old",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "ssl_compatibility_level_unknown" => "ssl_compatibility_level_unknown"
+            case "ssl_compatibility_level_intermediate" => "ssl_compatibility_level_intermediate"
+            case "ssl_compatibility_level_modern" => "ssl_compatibility_level_modern"
+            case "ssl_compatibility_level_old" => "ssl_compatibility_level_old"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end LbEnums

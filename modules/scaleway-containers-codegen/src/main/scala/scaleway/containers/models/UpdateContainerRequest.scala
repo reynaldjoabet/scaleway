@@ -11,8 +11,6 @@
  */
 package scaleway.containers.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.containers.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateContainerRequest(
@@ -66,64 +64,72 @@ object UpdateContainerRequestEnums:
     case `unknown_privacy`
     case `public`
     case `private`
-    case `unknown_default_open_api`
 
   object Privacy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given privacyCodec: JsonValueCodec[Privacy] = EnumCodec.withUnknownCase(
-      Privacy.values,
-      Privacy.`unknown_default_open_api`,
-      "unknown_privacy",
-      "public",
-      "private",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given privacyCodec: JsonValueCodec[Privacy] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_privacy" => "unknown_privacy"
+            case "public" => "public"
+            case "private" => "private"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Protocol:
     case `unknown_protocol`
     case `http1`
     case `h2c`
-    case `unknown_default_open_api`
 
   object Protocol:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given protocolCodec: JsonValueCodec[Protocol] = EnumCodec.withUnknownCase(
-      Protocol.values,
-      Protocol.`unknown_default_open_api`,
-      "unknown_protocol",
-      "http1",
-      "h2c",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_protocol" => "unknown_protocol"
+            case "http1" => "http1"
+            case "h2c" => "h2c"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum HttpOption:
     case `unknown_http_option`
     case `enabled`
     case `redirected`
-    case `unknown_default_open_api`
 
   object HttpOption:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given httpOptionCodec: JsonValueCodec[HttpOption] = EnumCodec.withUnknownCase(
-      HttpOption.values,
-      HttpOption.`unknown_default_open_api`,
-      "unknown_http_option",
-      "enabled",
-      "redirected",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given httpOptionCodec: JsonValueCodec[HttpOption] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_http_option" => "unknown_http_option"
+            case "enabled" => "enabled"
+            case "redirected" => "redirected"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Sandbox:
     case `unknown_sandbox`
     case `v1`
     case `v2`
-    case `unknown_default_open_api`
 
   object Sandbox:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given sandboxCodec: JsonValueCodec[Sandbox] = EnumCodec.withUnknownCase(
-      Sandbox.values,
-      Sandbox.`unknown_default_open_api`,
-      "unknown_sandbox",
-      "v1",
-      "v2",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given sandboxCodec: JsonValueCodec[Sandbox] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_sandbox" => "unknown_sandbox"
+            case "v1" => "v1"
+            case "v2" => "v2"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end UpdateContainerRequestEnums

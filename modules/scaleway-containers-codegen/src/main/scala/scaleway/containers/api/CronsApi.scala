@@ -16,14 +16,14 @@ import scaleway.containers.models.Cron
 import scaleway.containers.models.ListCronsResponse
 import scaleway.containers.models.UpdateCronRequest
 import scaleway.containers.JsonSupport.{*, given}
+import scaleway.containers.FormSerializable
 import scaleway.containers.FormStyleFormat
-import scaleway.containers.ParamEncoding
-import scaleway.containers.ParamSerializer
+import scaleway.containers.HeaderSerializable
 import scaleway.containers.ApiKeyLocation
 import scaleway.containers.PathStyleFormat
+import scaleway.containers.PathSerializable
+import scaleway.containers.CookieSerializable
 import scaleway.containers.Helpers.*
-import scaleway.containers.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -62,10 +62,10 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param createCronRequest 
    */
-  def createCron(region: CreateCronEnums.Region, createCronRequest: CreateCronRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def createCron(region: String, createCronRequest: CreateCronRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "containers", "v1beta1", "regions", regionPathParam, "crons")
+      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/crons"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -86,14 +86,15 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param cronId UUID of the cron to delete.
    */
-  def deleteCron(region: DeleteCronEnums.Region, cronId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val cronIdPathParam = ParamEncoding.path("cron_id", cronId, PathStyleFormat.SIMPLE, false)
+  def deleteCron(region: String, cronId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val cronIdPathParam = PathSerializable.serialize("cron_id", cronId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "containers", "v1beta1", "regions", regionPathParam, "crons", cronIdPathParam)
+      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/crons/${cronIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Cron])
 
@@ -109,14 +110,15 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param cronId UUID of the cron to get.
    */
-  def getCron(region: GetCronEnums.Region, cronId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val cronIdPathParam = ParamEncoding.path("cron_id", cronId, PathStyleFormat.SIMPLE, false)
+  def getCron(region: String, cronId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val cronIdPathParam = PathSerializable.serialize("cron_id", cronId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "containers", "v1beta1", "regions", regionPathParam, "crons", cronIdPathParam)
+      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/crons/${cronIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[Cron])
 
@@ -133,17 +135,18 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
    * @param pageSize Number of crons per page.
    * @param orderBy Order of the crons.
    */
-  def listCrons(region: ListCronsEnums.Region, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListCronsEnums.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCronsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listCrons(region: String, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCronsResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "containers", "v1beta1", "regions", regionPathParam, "crons")
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("container_id", containerId, FormStyleFormat.FORM, true))
+      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/crons"
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("container_id", containerId, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListCronsResponse])
 
@@ -160,11 +163,11 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
    * @param cronId UUID of the cron to update.
    * @param updateCronRequest 
    */
-  def updateCron(region: UpdateCronEnums.Region, cronId: String, updateCronRequest: UpdateCronRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val cronIdPathParam = ParamEncoding.path("cron_id", cronId, PathStyleFormat.SIMPLE, false)
+  def updateCron(region: String, cronId: String, updateCronRequest: UpdateCronRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cron]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val cronIdPathParam = PathSerializable.serialize("cron_id", cronId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "containers", "v1beta1", "regions", regionPathParam, "crons", cronIdPathParam)
+      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/crons/${cronIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -174,94 +177,3 @@ case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl:
       .response(asJson[Cron])
 
 end CronsApi
-
-/** Inline enum parameters of createCron. */
-object CreateCronEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of deleteCron. */
-object DeleteCronEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getCron. */
-object GetCronEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of listCrons. */
-object ListCronsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-    )
-
-/** Inline enum parameters of updateCron. */
-object UpdateCronEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "nl-ams",
-      "pl-waw",
-    )

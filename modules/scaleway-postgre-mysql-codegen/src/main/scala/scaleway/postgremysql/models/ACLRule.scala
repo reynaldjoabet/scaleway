@@ -11,6 +11,9 @@
  */
 package scaleway.postgremysql.models
 
+import scaleway.postgremysql.models.Action.*
+import scaleway.postgremysql.models.Direction.*
+import scaleway.postgremysql.models.Protocol.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ACLRule(

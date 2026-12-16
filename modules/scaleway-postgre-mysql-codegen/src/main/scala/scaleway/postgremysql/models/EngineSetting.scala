@@ -11,8 +11,6 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.postgremysql.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class EngineSetting(
@@ -44,17 +42,19 @@ object EngineSettingEnums:
     case `INT`
     case `STRING`
     case `FLOAT`
-    case `unknown_default_open_api`
 
   object PropertyType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given propertyTypeCodec: JsonValueCodec[PropertyType] = EnumCodec.withUnknownCase(
-      PropertyType.values,
-      PropertyType.`unknown_default_open_api`,
-      "BOOLEAN",
-      "INT",
-      "STRING",
-      "FLOAT",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given propertyTypeCodec: JsonValueCodec[PropertyType] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "BOOLEAN" => "BOOLEAN"
+            case "INT" => "INT"
+            case "STRING" => "STRING"
+            case "FLOAT" => "FLOAT"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end EngineSettingEnums

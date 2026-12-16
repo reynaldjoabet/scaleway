@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import scaleway.instance.models.State.*
+import scaleway.instance.models.VolumeType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**

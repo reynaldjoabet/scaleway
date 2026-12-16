@@ -12,8 +12,6 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.mongodb.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Snapshot(
@@ -52,36 +50,40 @@ object SnapshotEnums:
     case `deleting`
     case `error`
     case `locked`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown_status",
-      "creating",
-      "ready",
-      "restoring",
-      "deleting",
-      "error",
-      "locked",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_status" => "unknown_status"
+            case "creating" => "creating"
+            case "ready" => "ready"
+            case "restoring" => "restoring"
+            case "deleting" => "deleting"
+            case "error" => "error"
+            case "locked" => "locked"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum VolumeType:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
-    case `unknown_default_open_api`
 
   object VolumeType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = EnumCodec.withUnknownCase(
-      VolumeType.values,
-      VolumeType.`unknown_default_open_api`,
-      "unknown_type",
-      "sbs_5k",
-      "sbs_15k",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_type" => "unknown_type"
+            case "sbs_5k" => "sbs_5k"
+            case "sbs_15k" => "sbs_15k"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end SnapshotEnums

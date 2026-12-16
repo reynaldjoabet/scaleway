@@ -11,8 +11,7 @@
  */
 package scaleway.keymanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.keymanager.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 
 enum Usage:
@@ -20,18 +19,20 @@ enum Usage:
   case `symmetric_encryption`
   case `asymmetric_encryption`
   case `asymmetric_signing`
-  case `unknown_default_open_api`
 
 object Usage:
-  /** Reads and writes the wire value, given in the order of the cases. */
-  given usageCodec: JsonValueCodec[Usage] = EnumCodec.withUnknownCase(
-    Usage.values,
-    Usage.`unknown_default_open_api`,
-    "unknown_usage",
-    "symmetric_encryption",
-    "asymmetric_encryption",
-    "asymmetric_signing",
-    "unknown_default_open_api",
-  )
+  import com.github.plokhotnyuk.jsoniter_scala.macros.*
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+  given usageCodec: JsonValueCodec[Usage] = JsonCodecMaker.make {
+    CodecMakerConfig
+      .withAdtLeafClassNameMapper { x =>
+        JsonCodecMaker.simpleClassName(x) match
+          case "unknown_usage" => "unknown_usage"
+          case "symmetric_encryption" => "symmetric_encryption"
+          case "asymmetric_encryption" => "asymmetric_encryption"
+          case "asymmetric_signing" => "asymmetric_signing"
+      }
+      .withDiscriminatorFieldName(scala.None)
+  }
 end Usage
 

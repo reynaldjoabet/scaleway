@@ -12,8 +12,6 @@
 package scaleway.autoscaling.models
 
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.autoscaling.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class InstanceGroupEvent(
@@ -38,34 +36,38 @@ object InstanceGroupEventEnums:
     case `scaler`
     case `instance_manager`
     case `supervisor`
-    case `unknown_default_open_api`
 
   object Source:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given sourceCodec: JsonValueCodec[Source] = EnumCodec.withUnknownCase(
-      Source.values,
-      Source.`unknown_default_open_api`,
-      "unknown_source",
-      "watcher",
-      "scaler",
-      "instance_manager",
-      "supervisor",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given sourceCodec: JsonValueCodec[Source] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_source" => "unknown_source"
+            case "watcher" => "watcher"
+            case "scaler" => "scaler"
+            case "instance_manager" => "instance_manager"
+            case "supervisor" => "supervisor"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
   enum Level:
     case `info`
     case `success`
     case `error`
-    case `unknown_default_open_api`
 
   object Level:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given levelCodec: JsonValueCodec[Level] = EnumCodec.withUnknownCase(
-      Level.values,
-      Level.`unknown_default_open_api`,
-      "info",
-      "success",
-      "error",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given levelCodec: JsonValueCodec[Level] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "info" => "info"
+            case "success" => "success"
+            case "error" => "error"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end InstanceGroupEventEnums

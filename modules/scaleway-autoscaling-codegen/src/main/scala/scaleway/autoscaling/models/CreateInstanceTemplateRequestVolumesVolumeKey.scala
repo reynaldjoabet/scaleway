@@ -11,8 +11,6 @@
  */
 package scaleway.autoscaling.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.autoscaling.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -38,16 +36,18 @@ object CreateInstanceTemplateRequestVolumesVolumeKeyEnums:
     case `unknown_volume_type`
     case `l_ssd`
     case `sbs`
-    case `unknown_default_open_api`
 
   object VolumeType:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = EnumCodec.withUnknownCase(
-      VolumeType.values,
-      VolumeType.`unknown_default_open_api`,
-      "unknown_volume_type",
-      "l_ssd",
-      "sbs",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_volume_type" => "unknown_volume_type"
+            case "l_ssd" => "l_ssd"
+            case "sbs" => "sbs"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end CreateInstanceTemplateRequestVolumesVolumeKeyEnums

@@ -16,14 +16,14 @@ import scaleway.vpcgw.models.AddBastionAllowedIPsResponse
 import scaleway.vpcgw.models.SetBastionAllowedIPsRequest
 import scaleway.vpcgw.models.SetBastionAllowedIPsResponse
 import scaleway.vpcgw.JsonSupport.{*, given}
+import scaleway.vpcgw.FormSerializable
 import scaleway.vpcgw.FormStyleFormat
-import scaleway.vpcgw.ParamEncoding
-import scaleway.vpcgw.ParamSerializer
+import scaleway.vpcgw.HeaderSerializable
 import scaleway.vpcgw.ApiKeyLocation
 import scaleway.vpcgw.PathStyleFormat
+import scaleway.vpcgw.PathSerializable
+import scaleway.vpcgw.CookieSerializable
 import scaleway.vpcgw.Helpers.*
-import scaleway.vpcgw.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -65,11 +65,11 @@ case class AllowedIPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl:
    * @param gatewayId ID of the gateway to add the allowed IP range to.
    * @param addBastionAllowedIPsRequest 
    */
-  def addBastionAllowedIPs(zone: AddBastionAllowedIPsEnums.Zone, gatewayId: String, addBastionAllowedIPsRequest: AddBastionAllowedIPsRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddBastionAllowedIPsResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def addBastionAllowedIPs(zone: String, gatewayId: String, addBastionAllowedIPsRequest: AddBastionAllowedIPsRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddBastionAllowedIPsResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam, "bastion-allowed-ips")
+      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}/bastion-allowed-ips"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -91,15 +91,16 @@ case class AllowedIPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl:
    * @param gatewayId ID of the gateway on which to delete the allowed IP range.
    * @param ipRange IP range to delete from SSH bastion's list of allowed IPs. (IP network)
    */
-  def deleteBastionAllowedIPs(zone: DeleteBastionAllowedIPsEnums.Zone, gatewayId: String, ipRange: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
-    val ipRangePathParam = ParamEncoding.path("ip_range", ipRange, PathStyleFormat.SIMPLE, false)
+  def deleteBastionAllowedIPs(zone: String, gatewayId: String, ipRange: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+    val ipRangePathParam = PathSerializable.serialize("ip_range", ipRange, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam, "bastion-allowed-ips", ipRangePathParam)
+      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}/bastion-allowed-ips/${ipRangePathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -116,11 +117,11 @@ case class AllowedIPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl:
    * @param gatewayId ID of the gateway on which to set the allowed IP range.
    * @param setBastionAllowedIPsRequest 
    */
-  def setBastionAllowedIPs(zone: SetBastionAllowedIPsEnums.Zone, gatewayId: String, setBastionAllowedIPsRequest: SetBastionAllowedIPsRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetBastionAllowedIPsResponse]] =
-    val zonePathParam = ParamEncoding.path("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def setBastionAllowedIPs(zone: String, gatewayId: String, setBastionAllowedIPsRequest: SetBastionAllowedIPsRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetBastionAllowedIPsResponse]] =
+    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam, "bastion-allowed-ips")
+      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}/bastion-allowed-ips"
 
     basicRequest
       .method(Method.PUT, requestURL)
@@ -130,87 +131,3 @@ case class AllowedIPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl:
       .response(asJson[SetBastionAllowedIPsResponse])
 
 end AllowedIPsApi
-
-/** Inline enum parameters of addBastionAllowedIPs. */
-object AddBastionAllowedIPsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "it-mil-1",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of deleteBastionAllowedIPs. */
-object DeleteBastionAllowedIPsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "it-mil-1",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )
-
-/** Inline enum parameters of setBastionAllowedIPs. */
-object SetBastionAllowedIPsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given zoneCodec: JsonValueCodec[Zone] = EnumCodec(
-      Zone.values,
-      "fr-par-1",
-      "fr-par-2",
-      "it-mil-1",
-      "nl-ams-1",
-      "nl-ams-2",
-      "nl-ams-3",
-      "pl-waw-1",
-      "pl-waw-2",
-      "pl-waw-3",
-    )

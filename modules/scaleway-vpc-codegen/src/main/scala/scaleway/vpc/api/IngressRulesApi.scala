@@ -16,14 +16,14 @@ import scaleway.vpc.models.IngressRule
 import scaleway.vpc.models.ListIngressRulesResponse
 import scaleway.vpc.models.UpdateIngressRuleRequest
 import scaleway.vpc.JsonSupport.{*, given}
+import scaleway.vpc.FormSerializable
 import scaleway.vpc.FormStyleFormat
-import scaleway.vpc.ParamEncoding
-import scaleway.vpc.ParamSerializer
+import scaleway.vpc.HeaderSerializable
 import scaleway.vpc.ApiKeyLocation
 import scaleway.vpc.PathStyleFormat
+import scaleway.vpc.PathSerializable
+import scaleway.vpc.CookieSerializable
 import scaleway.vpc.Helpers.*
-import scaleway.vpc.EnumCodec
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -64,10 +64,10 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param createIngressRuleRequest 
    */
-  def createIngressRule(region: CreateIngressRuleEnums.Region, createIngressRuleRequest: CreateIngressRuleRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def createIngressRule(region: String, createIngressRuleRequest: CreateIngressRuleRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "ingress-rules")
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/ingress-rules"
 
     basicRequest
       .method(Method.POST, requestURL)
@@ -88,14 +88,15 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param ruleId ID of the ingress rule to delete. (UUID format)
    */
-  def deleteIngressRule(region: DeleteIngressRuleEnums.Region, ruleId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val ruleIdPathParam = ParamEncoding.path("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
+  def deleteIngressRule(region: String, ruleId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val ruleIdPathParam = PathSerializable.serialize("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "ingress-rules", ruleIdPathParam)
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/ingress-rules/${ruleIdPathParam}"
 
     basicRequest
       .method(Method.DELETE, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -111,14 +112,15 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param ruleId ID of the ingress rule to return. (UUID format)
    */
-  def getIngressRule(region: GetIngressRuleEnums.Region, ruleId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val ruleIdPathParam = ParamEncoding.path("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
+  def getIngressRule(region: String, ruleId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val ruleIdPathParam = PathSerializable.serialize("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "ingress-rules", ruleIdPathParam)
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/ingress-rules/${ruleIdPathParam}"
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[IngressRule])
 
@@ -143,23 +145,24 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
    * @param organizationId Organization ID to filter for. Only ingress rules belonging to this Organization will be returned. (UUID format)
    * @param projectId Project ID to filter for. Only ingress rules belonging to this Project will be returned. (UUID format)
    */
-  def listIngressRules(region: ListIngressRulesEnums.Region, orderBy: Option[ListIngressRulesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, vpcId: Option[String] = scala.None, nexthopResourceIp: Option[String] = scala.None, nexthopPrivateNetworkId: Option[String] = scala.None, isIpv6: Option[Boolean] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIngressRulesResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
+  def listIngressRules(region: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, vpcId: Option[String] = scala.None, nexthopResourceIp: Option[String] = scala.None, nexthopPrivateNetworkId: Option[String] = scala.None, isIpv6: Option[Boolean] = scala.None, tags: Seq[String], organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIngressRulesResponse]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "ingress-rules")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("vpc_id", vpcId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("nexthop_resource_ip", nexthopResourceIp, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("nexthop_private_network_id", nexthopPrivateNetworkId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("is_ipv6", isIpv6, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tags", tags, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_id", projectId, FormStyleFormat.FORM, true))
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/ingress-rules"
+        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("vpc_id", vpcId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("nexthop_resource_ip", nexthopResourceIp, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("nexthop_private_network_id", nexthopPrivateNetworkId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("is_ipv6", isIpv6, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListIngressRulesResponse])
 
@@ -176,11 +179,11 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
    * @param ruleId ID of the ingress rule to update. (UUID format)
    * @param updateIngressRuleRequest 
    */
-  def updateIngressRule(region: UpdateIngressRuleEnums.Region, ruleId: String, updateIngressRuleRequest: UpdateIngressRuleRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
-    val regionPathParam = ParamEncoding.path("region", region, PathStyleFormat.SIMPLE, false)
-    val ruleIdPathParam = ParamEncoding.path("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
+  def updateIngressRule(region: String, ruleId: String, updateIngressRuleRequest: UpdateIngressRuleRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IngressRule]] =
+    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+    val ruleIdPathParam = PathSerializable.serialize("rule_id", ruleId, PathStyleFormat.SIMPLE, false)
     val requestURL =
-      ParamEncoding.url(baseUrl, "vpc", "v2", "regions", regionPathParam, "ingress-rules", ruleIdPathParam)
+      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/ingress-rules/${ruleIdPathParam}"
 
     basicRequest
       .method(Method.PATCH, requestURL)
@@ -190,112 +193,3 @@ case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl:
       .response(asJson[IngressRule])
 
 end IngressRulesApi
-
-/** Inline enum parameters of createIngressRule. */
-object CreateIngressRuleEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of deleteIngressRule. */
-object DeleteIngressRuleEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of getIngressRule. */
-object GetIngressRuleEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )
-
-/** Inline enum parameters of listIngressRules. */
-object ListIngressRulesEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `source_asc`
-    case `source_desc`
-    case `prefix_len_asc`
-    case `prefix_len_desc`
-
-  object OrderBy:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given orderByCodec: JsonValueCodec[OrderBy] = EnumCodec(
-      OrderBy.values,
-      "created_at_asc",
-      "created_at_desc",
-      "source_asc",
-      "source_desc",
-      "prefix_len_asc",
-      "prefix_len_desc",
-    )
-
-/** Inline enum parameters of updateIngressRule. */
-object UpdateIngressRuleEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given regionCodec: JsonValueCodec[Region] = EnumCodec(
-      Region.values,
-      "fr-par",
-      "it-mil",
-      "nl-ams",
-      "pl-waw",
-    )

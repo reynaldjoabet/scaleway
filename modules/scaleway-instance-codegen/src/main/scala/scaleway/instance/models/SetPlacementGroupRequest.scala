@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import scaleway.instance.models.PolicyMode.*
+import scaleway.instance.models.PolicyType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetPlacementGroupRequest(

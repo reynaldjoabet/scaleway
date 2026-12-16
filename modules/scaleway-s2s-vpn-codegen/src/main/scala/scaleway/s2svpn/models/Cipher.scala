@@ -11,6 +11,9 @@
  */
 package scaleway.s2svpn.models
 
+import scaleway.s2svpn.models.DhGroup.*
+import scaleway.s2svpn.models.Encryption.*
+import scaleway.s2svpn.models.Integrity.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cipher(

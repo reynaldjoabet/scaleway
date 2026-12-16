@@ -11,25 +11,26 @@
  */
 package scaleway.secretmanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.secretmanager.EnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 
 enum Product:
   case `unknown_product`
   case `edge_services`
   case `s2s_vpn`
-  case `unknown_default_open_api`
 
 object Product:
-  /** Reads and writes the wire value, given in the order of the cases. */
-  given productCodec: JsonValueCodec[Product] = EnumCodec.withUnknownCase(
-    Product.values,
-    Product.`unknown_default_open_api`,
-    "unknown_product",
-    "edge_services",
-    "s2s_vpn",
-    "unknown_default_open_api",
-  )
+  import com.github.plokhotnyuk.jsoniter_scala.macros.*
+  import com.github.plokhotnyuk.jsoniter_scala.core.*
+  given productCodec: JsonValueCodec[Product] = JsonCodecMaker.make {
+    CodecMakerConfig
+      .withAdtLeafClassNameMapper { x =>
+        JsonCodecMaker.simpleClassName(x) match
+          case "unknown_product" => "unknown_product"
+          case "edge_services" => "edge_services"
+          case "s2s_vpn" => "s2s_vpn"
+      }
+      .withDiscriminatorFieldName(scala.None)
+  }
 end Product
 

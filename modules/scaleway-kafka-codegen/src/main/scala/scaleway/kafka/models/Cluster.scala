@@ -13,8 +13,6 @@ package scaleway.kafka.models
 
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import java.time.OffsetDateTime
-import com.github.plokhotnyuk.jsoniter_scala.core.JsonValueCodec
-import scaleway.kafka.EnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cluster(
@@ -63,22 +61,24 @@ object ClusterEnums:
     case `locked`
     case `stopped`
     case `upgrading`
-    case `unknown_default_open_api`
 
   object Status:
-    /** Reads and writes the wire value, given in the order of the cases. */
-    given statusCodec: JsonValueCodec[Status] = EnumCodec.withUnknownCase(
-      Status.values,
-      Status.`unknown_default_open_api`,
-      "unknown_status",
-      "ready",
-      "creating",
-      "configuring",
-      "deleting",
-      "error",
-      "locked",
-      "stopped",
-      "upgrading",
-      "unknown_default_open_api",
-    )
+    import com.github.plokhotnyuk.jsoniter_scala.macros.*
+    import com.github.plokhotnyuk.jsoniter_scala.core.*
+    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
+      CodecMakerConfig
+        .withAdtLeafClassNameMapper { x =>
+          JsonCodecMaker.simpleClassName(x) match
+            case "unknown_status" => "unknown_status"
+            case "ready" => "ready"
+            case "creating" => "creating"
+            case "configuring" => "configuring"
+            case "deleting" => "deleting"
+            case "error" => "error"
+            case "locked" => "locked"
+            case "stopped" => "stopped"
+            case "upgrading" => "upgrading"
+        }
+        .withDiscriminatorFieldName(scala.None)
+    }
 end ClusterEnums

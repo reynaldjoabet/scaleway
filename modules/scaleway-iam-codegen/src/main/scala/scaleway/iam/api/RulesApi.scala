@@ -15,11 +15,13 @@ import scaleway.iam.models.ListRulesResponse
 import scaleway.iam.models.SetRulesRequest
 import scaleway.iam.models.SetRulesResponse
 import scaleway.iam.JsonSupport.{*, given}
+import scaleway.iam.FormSerializable
 import scaleway.iam.FormStyleFormat
-import scaleway.iam.ParamEncoding
-import scaleway.iam.ParamSerializer
+import scaleway.iam.HeaderSerializable
 import scaleway.iam.ApiKeyLocation
 import scaleway.iam.PathStyleFormat
+import scaleway.iam.PathSerializable
+import scaleway.iam.CookieSerializable
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -64,13 +66,14 @@ case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def listRules(policyId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRulesResponse]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "rules")
-        .addQuerySegments(ParamEncoding.query("policy_id", policyId, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, FormStyleFormat.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, FormStyleFormat.FORM, true))
+      uri"$baseUrl/iam/v1alpha1/rules"
+        .addParams(FormSerializable.serialize("policy_id", policyId, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
 
     basicRequest
       .method(Method.GET, requestURL)
+      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asJson[ListRulesResponse])
 
@@ -87,7 +90,7 @@ case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def setRules(setRulesRequest: SetRulesRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetRulesResponse]] =
     val requestURL =
-      ParamEncoding.url(baseUrl, "iam", "v1alpha1", "rules")
+      uri"$baseUrl/iam/v1alpha1/rules"
 
     basicRequest
       .method(Method.PUT, requestURL)
