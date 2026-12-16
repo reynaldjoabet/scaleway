@@ -49,40 +49,17 @@ val commonSettings = Seq(
   // types for a cached task".
   //
   // HOW: Def.uncached opts this one task out of the cache. (Annotating the key
-  // @transient is the other way out.) Opting out is what we want regardless: the
-  // generator re-runs every build, so the sources on disk always match the spec.
+  // @transient is the other way out.) Opting out is what we want regardless:
+  // running it means regenerating.
   generate := Def.uncached {
     openApiGenerate.value
   },
-  // WHY: sbt learns about sources two ways -- by listing
-  // unmanagedSourceDirectories, and by running sourceGenerators, each of which
-  // returns the files it wrote. `sources` is those two lists concatenated.
-  //
-  // `compile.dependsOn(generate)` would promise only "generate finishes before
-  // compile starts". The directory listing is a SEPARATE input to compile, so
-  // nothing orders it after generate and sbt may take it while generate is still
-  // writing. A listing taken too early finds nothing: the module compiles 0
-  // sources into an empty jar, and every downstream import of its api/models
-  // fails.
-  //
-  // HOW: as a sourceGenerator there is no race to lose. The task's return value
-  // IS half of `sources`, so sbt cannot assemble `sources` without running it
-  // first -- ordering falls out of the data dependency rather than being
-  // asserted. And because `generate` is typed Seq[File] (see
-  // Dependencies.scala), the paths come straight from the generator; nothing
-  // has to be found by listing a directory.
-  //
-  // The generated sources happen to be committed today, so the listing would in
-  // practice always find them. This wiring is what keeps that from being
-  // load-bearing.
-  Compile / sourceGenerators += generate.taskValue,
-  // WHY: openApiOutputDir *is* src/main/scala, so the directory listing would
-  // report exactly the files the generator already returned, and each source
-  // would land in `sources` twice -- it is a plain ++, sbt does not dedupe.
-  //
-  // HOW: emptying the directory list removes that supplier, leaving the
-  // generator as the single source of truth.
-  Compile / unmanagedSourceDirectories := Seq.empty,
+  // The generated sources are checked in and compiled as ordinary sources:
+  // compiling (or an IDE build import) never regenerates them, so they are the
+  // code the generator wrote when they were committed, whichever generator that
+  // was. Regenerate on purpose with `sbt <module>/generate` (the plugin's
+  // generator) or the openapi-generator CLI with the module's config.json.
+  Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src/main/scala"),
   libraryDependencies                 ++=
     Seq(http.sttp.jsoniter, json.jsoniter.circe) ++ json.jsoniter.core
 )
