@@ -33,30 +33,19 @@ import sttp.model.Method
 
 object PoolsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): PoolsApi[scaleway.kubernetes.Authorization.NoAuthorization.type] = PoolsApi(baseUrl, scaleway.kubernetes.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): PoolsApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    PoolsApi(baseUrl, scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): PoolsApi[scaleway.kubernetes.Authorization.ApiKey] =
     PoolsApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): PoolsApi[scaleway.kubernetes.Authorization.BearerToken] =
-    PoolsApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
-
 case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): PoolsApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): PoolsApi[scaleway.kubernetes.Authorization.ApiKey] =
     copy(authConfig = scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
   def withNoAuth: PoolsApi[scaleway.kubernetes.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kubernetes.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): PoolsApi[scaleway.kubernetes.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BearerToken(token))
 
   /**
    * Create a new pool in a specific Kubernetes cluster.

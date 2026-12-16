@@ -45,30 +45,19 @@ import sttp.model.Method
 
 object KeysApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): KeysApi[scaleway.keymanager.Authorization.NoAuthorization.type] = KeysApi(baseUrl, scaleway.keymanager.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): KeysApi[scaleway.keymanager.Authorization.BasicAuth] =
-    KeysApi(baseUrl, scaleway.keymanager.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): KeysApi[scaleway.keymanager.Authorization.ApiKey] =
     KeysApi(baseUrl, scaleway.keymanager.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): KeysApi[scaleway.keymanager.Authorization.BearerToken] =
-    KeysApi(baseUrl, scaleway.keymanager.Authorization.BearerToken(token))
-
 case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: String, authConfig: scaleway.keymanager.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): KeysApi[scaleway.keymanager.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.keymanager.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): KeysApi[scaleway.keymanager.Authorization.ApiKey] =
     copy(authConfig = scaleway.keymanager.Authorization.ApiKey(apiKey))
 
   def withNoAuth: KeysApi[scaleway.keymanager.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.keymanager.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): KeysApi[scaleway.keymanager.Authorization.BearerToken] =
-    copy(authConfig = scaleway.keymanager.Authorization.BearerToken(token))
 
   /**
    * Create a key in a given region specified by the `region` parameter. You can use keys to encrypt or decrypt arbitrary payloads, to sign and verify messages or to generate data encryption keys. **Data encryption keys are not stored in Key Manager**.

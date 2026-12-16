@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object ClusterTypesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ClusterTypesApi[scaleway.kubernetes.Authorization.NoAuthorization.type] = ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ClusterTypesApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ClusterTypesApi[scaleway.kubernetes.Authorization.ApiKey] =
     ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ClusterTypesApi[scaleway.kubernetes.Authorization.BearerToken] =
-    ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
-
 case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ClusterTypesApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ClusterTypesApi[scaleway.kubernetes.Authorization.ApiKey] =
     copy(authConfig = scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ClusterTypesApi[scaleway.kubernetes.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kubernetes.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ClusterTypesApi[scaleway.kubernetes.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BearerToken(token))
 
   /**
    * List available cluster types and their technical details.

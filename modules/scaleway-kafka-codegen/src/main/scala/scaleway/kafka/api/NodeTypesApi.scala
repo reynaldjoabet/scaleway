@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object NodeTypesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NodeTypesApi[scaleway.kafka.Authorization.NoAuthorization.type] = NodeTypesApi(baseUrl, scaleway.kafka.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NodeTypesApi[scaleway.kafka.Authorization.BasicAuth] =
-    NodeTypesApi(baseUrl, scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodeTypesApi[scaleway.kafka.Authorization.ApiKey] =
     NodeTypesApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NodeTypesApi[scaleway.kafka.Authorization.BearerToken] =
-    NodeTypesApi(baseUrl, scaleway.kafka.Authorization.BearerToken(token))
-
 case class NodeTypesApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NodeTypesApi[scaleway.kafka.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NodeTypesApi[scaleway.kafka.Authorization.ApiKey] =
     copy(authConfig = scaleway.kafka.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NodeTypesApi[scaleway.kafka.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kafka.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NodeTypesApi[scaleway.kafka.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kafka.Authorization.BearerToken(token))
 
   /**
    * Expected answers:

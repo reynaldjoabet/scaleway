@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object RedisEngineVersionsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): RedisEngineVersionsApi[scaleway.redis.Authorization.NoAuthorization.type] = RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): RedisEngineVersionsApi[scaleway.redis.Authorization.BasicAuth] =
-    RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): RedisEngineVersionsApi[scaleway.redis.Authorization.ApiKey] =
     RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): RedisEngineVersionsApi[scaleway.redis.Authorization.BearerToken] =
-    RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
-
 case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): RedisEngineVersionsApi[scaleway.redis.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): RedisEngineVersionsApi[scaleway.redis.Authorization.ApiKey] =
     copy(authConfig = scaleway.redis.Authorization.ApiKey(apiKey))
 
   def withNoAuth: RedisEngineVersionsApi[scaleway.redis.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.redis.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): RedisEngineVersionsApi[scaleway.redis.Authorization.BearerToken] =
-    copy(authConfig = scaleway.redis.Authorization.BearerToken(token))
 
   /**
    * List the Redis™ database engine versions available. You can define additional parameters for your query, such as `include_disabled`, `include_beta`, `include_deprecated` and `version`.

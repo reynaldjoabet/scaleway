@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object UserDataApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): UserDataApi[scaleway.instance.Authorization.NoAuthorization.type] = UserDataApi(baseUrl, scaleway.instance.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): UserDataApi[scaleway.instance.Authorization.BasicAuth] =
-    UserDataApi(baseUrl, scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): UserDataApi[scaleway.instance.Authorization.ApiKey] =
     UserDataApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): UserDataApi[scaleway.instance.Authorization.BearerToken] =
-    UserDataApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
-
 case class UserDataApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): UserDataApi[scaleway.instance.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): UserDataApi[scaleway.instance.Authorization.ApiKey] =
     copy(authConfig = scaleway.instance.Authorization.ApiKey(apiKey))
 
   def withNoAuth: UserDataApi[scaleway.instance.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.instance.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): UserDataApi[scaleway.instance.Authorization.BearerToken] =
-    copy(authConfig = scaleway.instance.Authorization.BearerToken(token))
 
   /**
    * Delete the specified key from an Instance's user data.

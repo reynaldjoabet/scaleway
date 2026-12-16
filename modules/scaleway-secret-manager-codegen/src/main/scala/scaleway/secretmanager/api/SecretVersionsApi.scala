@@ -32,30 +32,19 @@ import sttp.model.Method
 
 object SecretVersionsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): SecretVersionsApi[scaleway.secretmanager.Authorization.NoAuthorization.type] = SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): SecretVersionsApi[scaleway.secretmanager.Authorization.BasicAuth] =
-    SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): SecretVersionsApi[scaleway.secretmanager.Authorization.ApiKey] =
     SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): SecretVersionsApi[scaleway.secretmanager.Authorization.BearerToken] =
-    SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.BearerToken(token))
-
 case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] private (baseUrl: String, authConfig: scaleway.secretmanager.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): SecretVersionsApi[scaleway.secretmanager.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.secretmanager.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): SecretVersionsApi[scaleway.secretmanager.Authorization.ApiKey] =
     copy(authConfig = scaleway.secretmanager.Authorization.ApiKey(apiKey))
 
   def withNoAuth: SecretVersionsApi[scaleway.secretmanager.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.secretmanager.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): SecretVersionsApi[scaleway.secretmanager.Authorization.BearerToken] =
-    copy(authConfig = scaleway.secretmanager.Authorization.BearerToken(token))
 
   /**
    * Access sensitive data in a secret's version specified by the `region`, `secret_id` and `revision` parameters.

@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object InstanceTemplates:
   def apply(baseUrl: String = "https://api.scaleway.com"): InstanceTemplates[scaleway.autoscaling.Authorization.NoAuthorization.type] = InstanceTemplates(baseUrl, scaleway.autoscaling.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): InstanceTemplates[scaleway.autoscaling.Authorization.BasicAuth] =
-    InstanceTemplates(baseUrl, scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): InstanceTemplates[scaleway.autoscaling.Authorization.ApiKey] =
     InstanceTemplates(baseUrl, scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): InstanceTemplates[scaleway.autoscaling.Authorization.BearerToken] =
-    InstanceTemplates(baseUrl, scaleway.autoscaling.Authorization.BearerToken(token))
-
 case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): InstanceTemplates[scaleway.autoscaling.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): InstanceTemplates[scaleway.autoscaling.Authorization.ApiKey] =
     copy(authConfig = scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
   def withNoAuth: InstanceTemplates[scaleway.autoscaling.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.autoscaling.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): InstanceTemplates[scaleway.autoscaling.Authorization.BearerToken] =
-    copy(authConfig = scaleway.autoscaling.Authorization.BearerToken(token))
 
   /**
    * Create a new Instance template. This specifies the details of the Instance (commercial type, zone, image, volumes etc.) that will be in the Instance group.

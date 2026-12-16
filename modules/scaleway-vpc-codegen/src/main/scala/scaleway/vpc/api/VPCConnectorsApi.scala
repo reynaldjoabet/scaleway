@@ -30,30 +30,19 @@ import sttp.model.Method
 
 object VPCConnectorsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): VPCConnectorsApi[scaleway.vpc.Authorization.NoAuthorization.type] = VPCConnectorsApi(baseUrl, scaleway.vpc.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): VPCConnectorsApi[scaleway.vpc.Authorization.BasicAuth] =
-    VPCConnectorsApi(baseUrl, scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPCConnectorsApi[scaleway.vpc.Authorization.ApiKey] =
     VPCConnectorsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): VPCConnectorsApi[scaleway.vpc.Authorization.BearerToken] =
-    VPCConnectorsApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
-
 case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): VPCConnectorsApi[scaleway.vpc.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): VPCConnectorsApi[scaleway.vpc.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpc.Authorization.ApiKey(apiKey))
 
   def withNoAuth: VPCConnectorsApi[scaleway.vpc.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpc.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): VPCConnectorsApi[scaleway.vpc.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpc.Authorization.BearerToken(token))
 
   /**
    * Create a new VPC connector in the specified region.

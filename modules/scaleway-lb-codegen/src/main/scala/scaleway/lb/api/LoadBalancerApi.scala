@@ -30,30 +30,19 @@ import sttp.model.Method
 
 object LoadBalancerApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): LoadBalancerApi[scaleway.lb.Authorization.NoAuthorization.type] = LoadBalancerApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): LoadBalancerApi[scaleway.lb.Authorization.BasicAuth] =
-    LoadBalancerApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): LoadBalancerApi[scaleway.lb.Authorization.ApiKey] =
     LoadBalancerApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): LoadBalancerApi[scaleway.lb.Authorization.BearerToken] =
-    LoadBalancerApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class LoadBalancerApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): LoadBalancerApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): LoadBalancerApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: LoadBalancerApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): LoadBalancerApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new Load Balancer. Note that the Load Balancer will be created without frontends or backends; these must be created separately via the dedicated endpoints.

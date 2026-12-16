@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object ApplicationsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ApplicationsApi[scaleway.iam.Authorization.NoAuthorization.type] = ApplicationsApi(baseUrl, scaleway.iam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ApplicationsApi[scaleway.iam.Authorization.BasicAuth] =
-    ApplicationsApi(baseUrl, scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ApplicationsApi[scaleway.iam.Authorization.ApiKey] =
     ApplicationsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ApplicationsApi[scaleway.iam.Authorization.BearerToken] =
-    ApplicationsApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
-
 case class ApplicationsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ApplicationsApi[scaleway.iam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ApplicationsApi[scaleway.iam.Authorization.ApiKey] =
     copy(authConfig = scaleway.iam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ApplicationsApi[scaleway.iam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.iam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ApplicationsApi[scaleway.iam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.iam.Authorization.BearerToken(token))
 
   /**
    * Create a new application. You must define the `name` parameter in the request.

@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object Snapshots:
   def apply(baseUrl: String = "https://api.scaleway.com"): Snapshots[scaleway.mongodb.Authorization.NoAuthorization.type] = Snapshots(baseUrl, scaleway.mongodb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): Snapshots[scaleway.mongodb.Authorization.BasicAuth] =
-    Snapshots(baseUrl, scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): Snapshots[scaleway.mongodb.Authorization.ApiKey] =
     Snapshots(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): Snapshots[scaleway.mongodb.Authorization.BearerToken] =
-    Snapshots(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
-
 case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): Snapshots[scaleway.mongodb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): Snapshots[scaleway.mongodb.Authorization.ApiKey] =
     copy(authConfig = scaleway.mongodb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: Snapshots[scaleway.mongodb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.mongodb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): Snapshots[scaleway.mongodb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.mongodb.Authorization.BearerToken(token))
 
   /**
    * Create a new snapshot of a Database Instance. You must define the `name` and `instance_id` parameters in the request.

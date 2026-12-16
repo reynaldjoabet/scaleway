@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object UsersApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): UsersApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = UsersApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): UsersApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    UsersApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): UsersApi[scaleway.postgremysql.Authorization.ApiKey] =
     UsersApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): UsersApi[scaleway.postgremysql.Authorization.BearerToken] =
-    UsersApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): UsersApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): UsersApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: UsersApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): UsersApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * Create a new user for a Database Instance. You must define the `name`, `password` and `is_admin` parameters.

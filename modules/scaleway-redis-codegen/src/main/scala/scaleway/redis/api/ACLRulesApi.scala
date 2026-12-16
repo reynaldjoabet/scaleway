@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object ACLRulesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ACLRulesApi[scaleway.redis.Authorization.NoAuthorization.type] = ACLRulesApi(baseUrl, scaleway.redis.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ACLRulesApi[scaleway.redis.Authorization.BasicAuth] =
-    ACLRulesApi(baseUrl, scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLRulesApi[scaleway.redis.Authorization.ApiKey] =
     ACLRulesApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ACLRulesApi[scaleway.redis.Authorization.BearerToken] =
-    ACLRulesApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
-
 case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ACLRulesApi[scaleway.redis.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ACLRulesApi[scaleway.redis.Authorization.ApiKey] =
     copy(authConfig = scaleway.redis.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ACLRulesApi[scaleway.redis.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.redis.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ACLRulesApi[scaleway.redis.Authorization.BearerToken] =
-    copy(authConfig = scaleway.redis.Authorization.BearerToken(token))
 
   /**
    * Add an additional ACL rule to a Redis™ Database Instance (Redis™ cluster).

@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object ScalingPolicies:
   def apply(baseUrl: String = "https://api.scaleway.com"): ScalingPolicies[scaleway.autoscaling.Authorization.NoAuthorization.type] = ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ScalingPolicies[scaleway.autoscaling.Authorization.BasicAuth] =
-    ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ScalingPolicies[scaleway.autoscaling.Authorization.ApiKey] =
     ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ScalingPolicies[scaleway.autoscaling.Authorization.BearerToken] =
-    ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.BearerToken(token))
-
 case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ScalingPolicies[scaleway.autoscaling.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ScalingPolicies[scaleway.autoscaling.Authorization.ApiKey] =
     copy(authConfig = scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ScalingPolicies[scaleway.autoscaling.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.autoscaling.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ScalingPolicies[scaleway.autoscaling.Authorization.BearerToken] =
-    copy(authConfig = scaleway.autoscaling.Authorization.BearerToken(token))
 
   /**
    * Create a new scaling policy. You must specify a `policy_id`, capacity and Load Balancer object.

@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object Databases:
   def apply(baseUrl: String = "https://api.scaleway.com"): Databases[scaleway.mongodb.Authorization.NoAuthorization.type] = Databases(baseUrl, scaleway.mongodb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): Databases[scaleway.mongodb.Authorization.BasicAuth] =
-    Databases(baseUrl, scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): Databases[scaleway.mongodb.Authorization.ApiKey] =
     Databases(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): Databases[scaleway.mongodb.Authorization.BearerToken] =
-    Databases(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
-
 case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): Databases[scaleway.mongodb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): Databases[scaleway.mongodb.Authorization.ApiKey] =
     copy(authConfig = scaleway.mongodb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: Databases[scaleway.mongodb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.mongodb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): Databases[scaleway.mongodb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.mongodb.Authorization.BearerToken(token))
 
   /**
    * List all databases of a given Database Instance.

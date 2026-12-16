@@ -28,30 +28,19 @@ import sttp.model.Method
 
 object ServerlessSQLDatabasesBackupsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.NoAuthorization.type] = ServerlessSQLDatabasesBackupsApi(baseUrl, scaleway.serverlessdatabases.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.BasicAuth] =
-    ServerlessSQLDatabasesBackupsApi(baseUrl, scaleway.serverlessdatabases.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.ApiKey] =
     ServerlessSQLDatabasesBackupsApi(baseUrl, scaleway.serverlessdatabases.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.BearerToken] =
-    ServerlessSQLDatabasesBackupsApi(baseUrl, scaleway.serverlessdatabases.Authorization.BearerToken(token))
-
 case class ServerlessSQLDatabasesBackupsApi[Auth <: scaleway.serverlessdatabases.Authorization] private (baseUrl: String, authConfig: scaleway.serverlessdatabases.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.serverlessdatabases.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.ApiKey] =
     copy(authConfig = scaleway.serverlessdatabases.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.serverlessdatabases.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ServerlessSQLDatabasesBackupsApi[scaleway.serverlessdatabases.Authorization.BearerToken] =
-    copy(authConfig = scaleway.serverlessdatabases.Authorization.BearerToken(token))
 
   /**
    * Export a database backup providing a download link once the export process is completed. You must provide the `backup_id` parameter.

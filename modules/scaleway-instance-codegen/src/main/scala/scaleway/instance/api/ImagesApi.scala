@@ -33,30 +33,19 @@ import sttp.model.Method
 
 object ImagesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ImagesApi[scaleway.instance.Authorization.NoAuthorization.type] = ImagesApi(baseUrl, scaleway.instance.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ImagesApi[scaleway.instance.Authorization.BasicAuth] =
-    ImagesApi(baseUrl, scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ImagesApi[scaleway.instance.Authorization.ApiKey] =
     ImagesApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ImagesApi[scaleway.instance.Authorization.BearerToken] =
-    ImagesApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
-
 case class ImagesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ImagesApi[scaleway.instance.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ImagesApi[scaleway.instance.Authorization.ApiKey] =
     copy(authConfig = scaleway.instance.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ImagesApi[scaleway.instance.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.instance.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ImagesApi[scaleway.instance.Authorization.BearerToken] =
-    copy(authConfig = scaleway.instance.Authorization.BearerToken(token))
 
   /**
    * Create an Instance image from the specified snapshot ID.

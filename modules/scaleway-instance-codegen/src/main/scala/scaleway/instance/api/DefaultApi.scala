@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object DefaultApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): DefaultApi[scaleway.instance.Authorization.NoAuthorization.type] = DefaultApi(baseUrl, scaleway.instance.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): DefaultApi[scaleway.instance.Authorization.BasicAuth] =
-    DefaultApi(baseUrl, scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): DefaultApi[scaleway.instance.Authorization.ApiKey] =
     DefaultApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): DefaultApi[scaleway.instance.Authorization.BearerToken] =
-    DefaultApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
-
 case class DefaultApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): DefaultApi[scaleway.instance.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): DefaultApi[scaleway.instance.Authorization.ApiKey] =
     copy(authConfig = scaleway.instance.Authorization.ApiKey(apiKey))
 
   def withNoAuth: DefaultApi[scaleway.instance.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.instance.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): DefaultApi[scaleway.instance.Authorization.BearerToken] =
-    copy(authConfig = scaleway.instance.Authorization.BearerToken(token))
 
   /**
    * Expected answers:

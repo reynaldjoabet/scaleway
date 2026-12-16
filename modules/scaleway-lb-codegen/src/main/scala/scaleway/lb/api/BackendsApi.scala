@@ -35,30 +35,19 @@ import sttp.model.Method
 
 object BackendsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): BackendsApi[scaleway.lb.Authorization.NoAuthorization.type] = BackendsApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): BackendsApi[scaleway.lb.Authorization.BasicAuth] =
-    BackendsApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): BackendsApi[scaleway.lb.Authorization.ApiKey] =
     BackendsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): BackendsApi[scaleway.lb.Authorization.BearerToken] =
-    BackendsApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): BackendsApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): BackendsApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: BackendsApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): BackendsApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * For a given backend specified by its backend ID, add a set of backend servers (identified by their IP addresses) it should forward traffic to. These will be appended to any existing set of backend servers for this backend.

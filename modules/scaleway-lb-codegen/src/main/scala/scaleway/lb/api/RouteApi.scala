@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object RouteApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): RouteApi[scaleway.lb.Authorization.NoAuthorization.type] = RouteApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): RouteApi[scaleway.lb.Authorization.BasicAuth] =
-    RouteApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): RouteApi[scaleway.lb.Authorization.ApiKey] =
     RouteApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): RouteApi[scaleway.lb.Authorization.BearerToken] =
-    RouteApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): RouteApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): RouteApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: RouteApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): RouteApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new route on a given frontend. To configure a route, specify the backend to direct to if a certain condition is matched (based on the value of the SNI field or HTTP Host header).

@@ -43,30 +43,19 @@ import sttp.model.Method
 
 object SecurityGroupsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): SecurityGroupsApi[scaleway.instance.Authorization.NoAuthorization.type] = SecurityGroupsApi(baseUrl, scaleway.instance.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): SecurityGroupsApi[scaleway.instance.Authorization.BasicAuth] =
-    SecurityGroupsApi(baseUrl, scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): SecurityGroupsApi[scaleway.instance.Authorization.ApiKey] =
     SecurityGroupsApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): SecurityGroupsApi[scaleway.instance.Authorization.BearerToken] =
-    SecurityGroupsApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
-
 case class SecurityGroupsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): SecurityGroupsApi[scaleway.instance.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): SecurityGroupsApi[scaleway.instance.Authorization.ApiKey] =
     copy(authConfig = scaleway.instance.Authorization.ApiKey(apiKey))
 
   def withNoAuth: SecurityGroupsApi[scaleway.instance.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.instance.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): SecurityGroupsApi[scaleway.instance.Authorization.BearerToken] =
-    copy(authConfig = scaleway.instance.Authorization.BearerToken(token))
 
   /**
    * Create a security group with a specified name and description.

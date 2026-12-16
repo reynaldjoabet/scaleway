@@ -32,30 +32,19 @@ import sttp.model.Method
 
 object ACLsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ACLsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = ACLsApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ACLsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    ACLsApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLsApi[scaleway.postgremysql.Authorization.ApiKey] =
     ACLsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ACLsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    ACLsApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ACLsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ACLsApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ACLsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ACLsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * Add an additional ACL rule to a Database Instance.

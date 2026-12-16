@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object InstanceSettingsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): InstanceSettingsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = InstanceSettingsApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    InstanceSettingsApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.ApiKey] =
     InstanceSettingsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    InstanceSettingsApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: InstanceSettingsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * Add an advanced setting to a Database Instance. You must set the `name` and the `value` of each setting.

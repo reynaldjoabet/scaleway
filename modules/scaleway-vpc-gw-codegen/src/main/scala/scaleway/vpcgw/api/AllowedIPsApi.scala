@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object AllowedIPsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): AllowedIPsApi[scaleway.vpcgw.Authorization.NoAuthorization.type] = AllowedIPsApi(baseUrl, scaleway.vpcgw.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): AllowedIPsApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    AllowedIPsApi(baseUrl, scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): AllowedIPsApi[scaleway.vpcgw.Authorization.ApiKey] =
     AllowedIPsApi(baseUrl, scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): AllowedIPsApi[scaleway.vpcgw.Authorization.BearerToken] =
-    AllowedIPsApi(baseUrl, scaleway.vpcgw.Authorization.BearerToken(token))
-
 case class AllowedIPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): AllowedIPsApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): AllowedIPsApi[scaleway.vpcgw.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
   def withNoAuth: AllowedIPsApi[scaleway.vpcgw.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpcgw.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): AllowedIPsApi[scaleway.vpcgw.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BearerToken(token))
 
   /**
    * Add an IP range (in CIDR notation) to be allowed to connect to the SSH bastion.

@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object NodesTypesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NodesTypesApi[scaleway.redis.Authorization.NoAuthorization.type] = NodesTypesApi(baseUrl, scaleway.redis.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NodesTypesApi[scaleway.redis.Authorization.BasicAuth] =
-    NodesTypesApi(baseUrl, scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodesTypesApi[scaleway.redis.Authorization.ApiKey] =
     NodesTypesApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NodesTypesApi[scaleway.redis.Authorization.BearerToken] =
-    NodesTypesApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
-
 case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NodesTypesApi[scaleway.redis.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NodesTypesApi[scaleway.redis.Authorization.ApiKey] =
     copy(authConfig = scaleway.redis.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NodesTypesApi[scaleway.redis.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.redis.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NodesTypesApi[scaleway.redis.Authorization.BearerToken] =
-    copy(authConfig = scaleway.redis.Authorization.BearerToken(token))
 
   /**
    * List all available node types. By default, the node types returned in the list are ordered by creation date in ascending order, though this can be modified via the `order_by` field.

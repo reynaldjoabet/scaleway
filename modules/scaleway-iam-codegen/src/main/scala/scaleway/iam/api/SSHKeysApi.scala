@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object SSHKeysApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): SSHKeysApi[scaleway.iam.Authorization.NoAuthorization.type] = SSHKeysApi(baseUrl, scaleway.iam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): SSHKeysApi[scaleway.iam.Authorization.BasicAuth] =
-    SSHKeysApi(baseUrl, scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): SSHKeysApi[scaleway.iam.Authorization.ApiKey] =
     SSHKeysApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): SSHKeysApi[scaleway.iam.Authorization.BearerToken] =
-    SSHKeysApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
-
 case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): SSHKeysApi[scaleway.iam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): SSHKeysApi[scaleway.iam.Authorization.ApiKey] =
     copy(authConfig = scaleway.iam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: SSHKeysApi[scaleway.iam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.iam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): SSHKeysApi[scaleway.iam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.iam.Authorization.BearerToken(token))
 
   /**
    * Add a new SSH key to a Scaleway Project. You must specify the `name`, `public_key` and `project_id`.

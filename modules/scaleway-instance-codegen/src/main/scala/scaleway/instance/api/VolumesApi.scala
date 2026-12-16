@@ -33,30 +33,19 @@ import sttp.model.Method
 
 object VolumesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): VolumesApi[scaleway.instance.Authorization.NoAuthorization.type] = VolumesApi(baseUrl, scaleway.instance.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): VolumesApi[scaleway.instance.Authorization.BasicAuth] =
-    VolumesApi(baseUrl, scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): VolumesApi[scaleway.instance.Authorization.ApiKey] =
     VolumesApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): VolumesApi[scaleway.instance.Authorization.BearerToken] =
-    VolumesApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
-
 case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): VolumesApi[scaleway.instance.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): VolumesApi[scaleway.instance.Authorization.ApiKey] =
     copy(authConfig = scaleway.instance.Authorization.ApiKey(apiKey))
 
   def withNoAuth: VolumesApi[scaleway.instance.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.instance.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): VolumesApi[scaleway.instance.Authorization.BearerToken] =
-    copy(authConfig = scaleway.instance.Authorization.BearerToken(token))
 
   /**
    * Create a volume of a specified type in an Availability Zone.

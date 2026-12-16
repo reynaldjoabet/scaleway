@@ -30,30 +30,19 @@ import sttp.model.Method
 
 object PrivateNetworksApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): PrivateNetworksApi[scaleway.vpc.Authorization.NoAuthorization.type] = PrivateNetworksApi(baseUrl, scaleway.vpc.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): PrivateNetworksApi[scaleway.vpc.Authorization.BasicAuth] =
-    PrivateNetworksApi(baseUrl, scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): PrivateNetworksApi[scaleway.vpc.Authorization.ApiKey] =
     PrivateNetworksApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): PrivateNetworksApi[scaleway.vpc.Authorization.BearerToken] =
-    PrivateNetworksApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
-
 case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): PrivateNetworksApi[scaleway.vpc.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): PrivateNetworksApi[scaleway.vpc.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpc.Authorization.ApiKey(apiKey))
 
   def withNoAuth: PrivateNetworksApi[scaleway.vpc.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpc.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): PrivateNetworksApi[scaleway.vpc.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpc.Authorization.BearerToken(token))
 
   /**
    * Create a new Private Network. Once created, you can attach Scaleway resources which are in the same region.

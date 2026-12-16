@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object KafkaClustersApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): KafkaClustersApi[scaleway.kafka.Authorization.NoAuthorization.type] = KafkaClustersApi(baseUrl, scaleway.kafka.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): KafkaClustersApi[scaleway.kafka.Authorization.BasicAuth] =
-    KafkaClustersApi(baseUrl, scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaClustersApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaClustersApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): KafkaClustersApi[scaleway.kafka.Authorization.BearerToken] =
-    KafkaClustersApi(baseUrl, scaleway.kafka.Authorization.BearerToken(token))
-
 case class KafkaClustersApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): KafkaClustersApi[scaleway.kafka.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): KafkaClustersApi[scaleway.kafka.Authorization.ApiKey] =
     copy(authConfig = scaleway.kafka.Authorization.ApiKey(apiKey))
 
   def withNoAuth: KafkaClustersApi[scaleway.kafka.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kafka.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): KafkaClustersApi[scaleway.kafka.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kafka.Authorization.BearerToken(token))
 
   /**
    * Create a new Kafka cluster.

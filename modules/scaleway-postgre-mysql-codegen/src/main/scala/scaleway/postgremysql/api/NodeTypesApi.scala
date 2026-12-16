@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object NodeTypesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NodeTypesApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = NodeTypesApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NodeTypesApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    NodeTypesApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodeTypesApi[scaleway.postgremysql.Authorization.ApiKey] =
     NodeTypesApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NodeTypesApi[scaleway.postgremysql.Authorization.BearerToken] =
-    NodeTypesApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class NodeTypesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NodeTypesApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NodeTypesApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NodeTypesApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NodeTypesApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * List all available node types. By default, the node types returned in the list are ordered by creation date in ascending order, though this can be modified via the `order_by` field.

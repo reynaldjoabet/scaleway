@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object SubnetsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): SubnetsApi[scaleway.vpc.Authorization.NoAuthorization.type] = SubnetsApi(baseUrl, scaleway.vpc.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): SubnetsApi[scaleway.vpc.Authorization.BasicAuth] =
-    SubnetsApi(baseUrl, scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): SubnetsApi[scaleway.vpc.Authorization.ApiKey] =
     SubnetsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): SubnetsApi[scaleway.vpc.Authorization.BearerToken] =
-    SubnetsApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
-
 case class SubnetsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): SubnetsApi[scaleway.vpc.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): SubnetsApi[scaleway.vpc.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpc.Authorization.ApiKey(apiKey))
 
   def withNoAuth: SubnetsApi[scaleway.vpc.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpc.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): SubnetsApi[scaleway.vpc.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpc.Authorization.BearerToken(token))
 
   /**
    * List any Private Network's subnets. See ListPrivateNetworks to list a specific Private Network's subnets.

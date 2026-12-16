@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object KafkaVersionsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): KafkaVersionsApi[scaleway.kafka.Authorization.NoAuthorization.type] = KafkaVersionsApi(baseUrl, scaleway.kafka.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): KafkaVersionsApi[scaleway.kafka.Authorization.BasicAuth] =
-    KafkaVersionsApi(baseUrl, scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaVersionsApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaVersionsApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): KafkaVersionsApi[scaleway.kafka.Authorization.BearerToken] =
-    KafkaVersionsApi(baseUrl, scaleway.kafka.Authorization.BearerToken(token))
-
 case class KafkaVersionsApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): KafkaVersionsApi[scaleway.kafka.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): KafkaVersionsApi[scaleway.kafka.Authorization.ApiKey] =
     copy(authConfig = scaleway.kafka.Authorization.ApiKey(apiKey))
 
   def withNoAuth: KafkaVersionsApi[scaleway.kafka.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kafka.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): KafkaVersionsApi[scaleway.kafka.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kafka.Authorization.BearerToken(token))
 
   /**
    * List all available versions of Kafka at the current time.

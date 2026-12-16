@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object CronsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): CronsApi[scaleway.containers.Authorization.NoAuthorization.type] = CronsApi(baseUrl, scaleway.containers.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): CronsApi[scaleway.containers.Authorization.BasicAuth] =
-    CronsApi(baseUrl, scaleway.containers.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): CronsApi[scaleway.containers.Authorization.ApiKey] =
     CronsApi(baseUrl, scaleway.containers.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): CronsApi[scaleway.containers.Authorization.BearerToken] =
-    CronsApi(baseUrl, scaleway.containers.Authorization.BearerToken(token))
-
 case class CronsApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): CronsApi[scaleway.containers.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.containers.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): CronsApi[scaleway.containers.Authorization.ApiKey] =
     copy(authConfig = scaleway.containers.Authorization.ApiKey(apiKey))
 
   def withNoAuth: CronsApi[scaleway.containers.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.containers.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): CronsApi[scaleway.containers.Authorization.BearerToken] =
-    copy(authConfig = scaleway.containers.Authorization.BearerToken(token))
 
   /**
    * Expected answers:

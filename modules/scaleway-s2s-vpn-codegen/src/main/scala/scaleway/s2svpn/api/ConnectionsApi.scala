@@ -38,30 +38,19 @@ import sttp.model.Method
 
 object ConnectionsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ConnectionsApi[scaleway.s2svpn.Authorization.NoAuthorization.type] = ConnectionsApi(baseUrl, scaleway.s2svpn.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ConnectionsApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    ConnectionsApi(baseUrl, scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ConnectionsApi[scaleway.s2svpn.Authorization.ApiKey] =
     ConnectionsApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ConnectionsApi[scaleway.s2svpn.Authorization.BearerToken] =
-    ConnectionsApi(baseUrl, scaleway.s2svpn.Authorization.BearerToken(token))
-
 case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ConnectionsApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ConnectionsApi[scaleway.s2svpn.Authorization.ApiKey] =
     copy(authConfig = scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ConnectionsApi[scaleway.s2svpn.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.s2svpn.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ConnectionsApi[scaleway.s2svpn.Authorization.BearerToken] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BearerToken(token))
 
   /**
    * Change pre-shared key for a given connection.

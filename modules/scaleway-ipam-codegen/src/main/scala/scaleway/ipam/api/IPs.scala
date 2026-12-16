@@ -34,30 +34,19 @@ import sttp.model.Method
 
 object IPs:
   def apply(baseUrl: String = "https://api.scaleway.com"): IPs[scaleway.ipam.Authorization.NoAuthorization.type] = IPs(baseUrl, scaleway.ipam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): IPs[scaleway.ipam.Authorization.BasicAuth] =
-    IPs(baseUrl, scaleway.ipam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): IPs[scaleway.ipam.Authorization.ApiKey] =
     IPs(baseUrl, scaleway.ipam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): IPs[scaleway.ipam.Authorization.BearerToken] =
-    IPs(baseUrl, scaleway.ipam.Authorization.BearerToken(token))
-
 case class IPs[Auth <: scaleway.ipam.Authorization] private (baseUrl: String, authConfig: scaleway.ipam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): IPs[scaleway.ipam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.ipam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): IPs[scaleway.ipam.Authorization.ApiKey] =
     copy(authConfig = scaleway.ipam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: IPs[scaleway.ipam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.ipam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): IPs[scaleway.ipam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.ipam.Authorization.BearerToken(token))
 
   /**
    * Attach an existing reserved private IP from a Private Network subnet to a custom, named resource via its MAC address. An example of a custom resource is a virtual machine hosted on an Elastic Metal server. Do not use this method for attaching IP addresses to standard Scaleway resources as it will fail - see the relevant product API for an equivalent method.

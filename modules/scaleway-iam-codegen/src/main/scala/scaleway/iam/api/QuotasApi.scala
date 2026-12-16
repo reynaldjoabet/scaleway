@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object QuotasApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): QuotasApi[scaleway.iam.Authorization.NoAuthorization.type] = QuotasApi(baseUrl, scaleway.iam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): QuotasApi[scaleway.iam.Authorization.BasicAuth] =
-    QuotasApi(baseUrl, scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): QuotasApi[scaleway.iam.Authorization.ApiKey] =
     QuotasApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): QuotasApi[scaleway.iam.Authorization.BearerToken] =
-    QuotasApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
-
 case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): QuotasApi[scaleway.iam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): QuotasApi[scaleway.iam.Authorization.ApiKey] =
     copy(authConfig = scaleway.iam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: QuotasApi[scaleway.iam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.iam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): QuotasApi[scaleway.iam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.iam.Authorization.BearerToken(token))
 
   /**
    * Retrieve information about a resource quota, specified by the `quotum_name` parameter. The quota's `limit`, or whether it is unlimited, is returned in the response.

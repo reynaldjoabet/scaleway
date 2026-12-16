@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object ACLsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): ACLsApi[scaleway.lb.Authorization.NoAuthorization.type] = ACLsApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): ACLsApi[scaleway.lb.Authorization.BasicAuth] =
-    ACLsApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLsApi[scaleway.lb.Authorization.ApiKey] =
     ACLsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): ACLsApi[scaleway.lb.Authorization.BearerToken] =
-    ACLsApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): ACLsApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): ACLsApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: ACLsApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): ACLsApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new ACL for a given frontend. Each ACL must have a name, an action to perform (allow or deny), and a match rule (the action is carried out when the incoming traffic matches the rule).

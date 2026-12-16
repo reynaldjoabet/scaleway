@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object NamespacesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NamespacesApi[scaleway.containers.Authorization.NoAuthorization.type] = NamespacesApi(baseUrl, scaleway.containers.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NamespacesApi[scaleway.containers.Authorization.BasicAuth] =
-    NamespacesApi(baseUrl, scaleway.containers.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NamespacesApi[scaleway.containers.Authorization.ApiKey] =
     NamespacesApi(baseUrl, scaleway.containers.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NamespacesApi[scaleway.containers.Authorization.BearerToken] =
-    NamespacesApi(baseUrl, scaleway.containers.Authorization.BearerToken(token))
-
 case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NamespacesApi[scaleway.containers.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.containers.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NamespacesApi[scaleway.containers.Authorization.ApiKey] =
     copy(authConfig = scaleway.containers.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NamespacesApi[scaleway.containers.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.containers.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NamespacesApi[scaleway.containers.Authorization.BearerToken] =
-    copy(authConfig = scaleway.containers.Authorization.BearerToken(token))
 
   /**
    * Create a new namespace in a specified region.

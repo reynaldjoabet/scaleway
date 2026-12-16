@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object RulesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): RulesApi[scaleway.iam.Authorization.NoAuthorization.type] = RulesApi(baseUrl, scaleway.iam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): RulesApi[scaleway.iam.Authorization.BasicAuth] =
-    RulesApi(baseUrl, scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): RulesApi[scaleway.iam.Authorization.ApiKey] =
     RulesApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): RulesApi[scaleway.iam.Authorization.BearerToken] =
-    RulesApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
-
 case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): RulesApi[scaleway.iam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): RulesApi[scaleway.iam.Authorization.ApiKey] =
     copy(authConfig = scaleway.iam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: RulesApi[scaleway.iam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.iam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): RulesApi[scaleway.iam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.iam.Authorization.BearerToken(token))
 
   /**
    * List the rules of a given policy. By default, the rules listed are ordered by creation date in ascending order. This can be modified via the `order_by` field. You must define the `policy_id` in the query path of your request.

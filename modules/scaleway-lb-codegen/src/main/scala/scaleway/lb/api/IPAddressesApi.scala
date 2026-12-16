@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object IPAddressesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): IPAddressesApi[scaleway.lb.Authorization.NoAuthorization.type] = IPAddressesApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): IPAddressesApi[scaleway.lb.Authorization.BasicAuth] =
-    IPAddressesApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): IPAddressesApi[scaleway.lb.Authorization.ApiKey] =
     IPAddressesApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): IPAddressesApi[scaleway.lb.Authorization.BearerToken] =
-    IPAddressesApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class IPAddressesApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): IPAddressesApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): IPAddressesApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: IPAddressesApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): IPAddressesApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new Load Balancer flexible IP address, in the specified Scaleway Project. This can be attached to new Load Balancers created in the future.

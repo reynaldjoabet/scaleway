@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object JWTsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): JWTsApi[scaleway.iam.Authorization.NoAuthorization.type] = JWTsApi(baseUrl, scaleway.iam.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): JWTsApi[scaleway.iam.Authorization.BasicAuth] =
-    JWTsApi(baseUrl, scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): JWTsApi[scaleway.iam.Authorization.ApiKey] =
     JWTsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): JWTsApi[scaleway.iam.Authorization.BearerToken] =
-    JWTsApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
-
 case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): JWTsApi[scaleway.iam.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): JWTsApi[scaleway.iam.Authorization.ApiKey] =
     copy(authConfig = scaleway.iam.Authorization.ApiKey(apiKey))
 
   def withNoAuth: JWTsApi[scaleway.iam.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.iam.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): JWTsApi[scaleway.iam.Authorization.BearerToken] =
-    copy(authConfig = scaleway.iam.Authorization.BearerToken(token))
 
   /**
    * Expected answers:

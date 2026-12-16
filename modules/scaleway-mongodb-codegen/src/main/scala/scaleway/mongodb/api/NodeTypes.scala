@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object NodeTypes:
   def apply(baseUrl: String = "https://api.scaleway.com"): NodeTypes[scaleway.mongodb.Authorization.NoAuthorization.type] = NodeTypes(baseUrl, scaleway.mongodb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NodeTypes[scaleway.mongodb.Authorization.BasicAuth] =
-    NodeTypes(baseUrl, scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodeTypes[scaleway.mongodb.Authorization.ApiKey] =
     NodeTypes(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NodeTypes[scaleway.mongodb.Authorization.BearerToken] =
-    NodeTypes(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
-
 case class NodeTypes[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NodeTypes[scaleway.mongodb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NodeTypes[scaleway.mongodb.Authorization.ApiKey] =
     copy(authConfig = scaleway.mongodb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NodeTypes[scaleway.mongodb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.mongodb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NodeTypes[scaleway.mongodb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.mongodb.Authorization.BearerToken(token))
 
   /**
    * Expected answers:

@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object RoutingPoliciesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): RoutingPoliciesApi[scaleway.s2svpn.Authorization.NoAuthorization.type] = RoutingPoliciesApi(baseUrl, scaleway.s2svpn.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    RoutingPoliciesApi(baseUrl, scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.ApiKey] =
     RoutingPoliciesApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.BearerToken] =
-    RoutingPoliciesApi(baseUrl, scaleway.s2svpn.Authorization.BearerToken(token))
-
 case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.ApiKey] =
     copy(authConfig = scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
   def withNoAuth: RoutingPoliciesApi[scaleway.s2svpn.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.s2svpn.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.BearerToken] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BearerToken(token))
 
   /**
    * Create a routing policy. Routing policies allow you to set IP prefix filters to define the incoming route announcements to accept from the customer gateway, and the outgoing routes to announce to the customer gateway.

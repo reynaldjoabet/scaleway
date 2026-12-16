@@ -30,30 +30,19 @@ import sttp.model.Method
 
 object AccessControlListApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): AccessControlListApi[scaleway.kubernetes.Authorization.NoAuthorization.type] = AccessControlListApi(baseUrl, scaleway.kubernetes.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): AccessControlListApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    AccessControlListApi(baseUrl, scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): AccessControlListApi[scaleway.kubernetes.Authorization.ApiKey] =
     AccessControlListApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): AccessControlListApi[scaleway.kubernetes.Authorization.BearerToken] =
-    AccessControlListApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
-
 case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): AccessControlListApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): AccessControlListApi[scaleway.kubernetes.Authorization.ApiKey] =
     copy(authConfig = scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
   def withNoAuth: AccessControlListApi[scaleway.kubernetes.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kubernetes.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): AccessControlListApi[scaleway.kubernetes.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BearerToken(token))
 
   /**
    * Add new ACL rules for a specific cluster.

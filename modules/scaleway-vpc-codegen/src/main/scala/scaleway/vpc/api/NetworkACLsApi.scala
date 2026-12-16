@@ -28,30 +28,19 @@ import sttp.model.Method
 
 object NetworkACLsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NetworkACLsApi[scaleway.vpc.Authorization.NoAuthorization.type] = NetworkACLsApi(baseUrl, scaleway.vpc.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NetworkACLsApi[scaleway.vpc.Authorization.BasicAuth] =
-    NetworkACLsApi(baseUrl, scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NetworkACLsApi[scaleway.vpc.Authorization.ApiKey] =
     NetworkACLsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NetworkACLsApi[scaleway.vpc.Authorization.BearerToken] =
-    NetworkACLsApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
-
 case class NetworkACLsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NetworkACLsApi[scaleway.vpc.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NetworkACLsApi[scaleway.vpc.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpc.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NetworkACLsApi[scaleway.vpc.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpc.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NetworkACLsApi[scaleway.vpc.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpc.Authorization.BearerToken(token))
 
   /**
    * Retrieve a list of ACL rules for a VPC, specified by its VPC ID.

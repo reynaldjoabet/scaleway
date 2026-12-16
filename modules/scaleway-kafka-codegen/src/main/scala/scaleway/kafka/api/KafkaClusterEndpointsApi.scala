@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object KafkaClusterEndpointsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.NoAuthorization.type] = KafkaClusterEndpointsApi(baseUrl, scaleway.kafka.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.BasicAuth] =
-    KafkaClusterEndpointsApi(baseUrl, scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaClusterEndpointsApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.BearerToken] =
-    KafkaClusterEndpointsApi(baseUrl, scaleway.kafka.Authorization.BearerToken(token))
-
 case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kafka.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.ApiKey] =
     copy(authConfig = scaleway.kafka.Authorization.ApiKey(apiKey))
 
   def withNoAuth: KafkaClusterEndpointsApi[scaleway.kafka.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kafka.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kafka.Authorization.BearerToken(token))
 
   /**
    * Create a new endpoint for a Kafka cluster. You can add `public_network` or `private_network` specifications to the body of the request. Note that currently only `private_network` is supported.

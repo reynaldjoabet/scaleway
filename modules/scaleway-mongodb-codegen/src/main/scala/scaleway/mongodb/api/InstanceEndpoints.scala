@@ -27,30 +27,19 @@ import sttp.model.Method
 
 object InstanceEndpoints:
   def apply(baseUrl: String = "https://api.scaleway.com"): InstanceEndpoints[scaleway.mongodb.Authorization.NoAuthorization.type] = InstanceEndpoints(baseUrl, scaleway.mongodb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): InstanceEndpoints[scaleway.mongodb.Authorization.BasicAuth] =
-    InstanceEndpoints(baseUrl, scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): InstanceEndpoints[scaleway.mongodb.Authorization.ApiKey] =
     InstanceEndpoints(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): InstanceEndpoints[scaleway.mongodb.Authorization.BearerToken] =
-    InstanceEndpoints(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
-
 case class InstanceEndpoints[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): InstanceEndpoints[scaleway.mongodb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): InstanceEndpoints[scaleway.mongodb.Authorization.ApiKey] =
     copy(authConfig = scaleway.mongodb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: InstanceEndpoints[scaleway.mongodb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.mongodb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): InstanceEndpoints[scaleway.mongodb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.mongodb.Authorization.BearerToken(token))
 
   /**
    * Create a new endpoint for a MongoDB® Database Instance. You can add `public_network` or `private_network` specifications to the body of the request.

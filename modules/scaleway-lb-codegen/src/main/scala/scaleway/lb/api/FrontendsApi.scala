@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object FrontendsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): FrontendsApi[scaleway.lb.Authorization.NoAuthorization.type] = FrontendsApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): FrontendsApi[scaleway.lb.Authorization.BasicAuth] =
-    FrontendsApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): FrontendsApi[scaleway.lb.Authorization.ApiKey] =
     FrontendsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): FrontendsApi[scaleway.lb.Authorization.BearerToken] =
-    FrontendsApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class FrontendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): FrontendsApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): FrontendsApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: FrontendsApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): FrontendsApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new frontend for a given Load Balancer, specifying its configuration including the port it should listen on and the backend to attach it to.

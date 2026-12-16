@@ -26,30 +26,19 @@ import sttp.model.Method
 
 object VPNGatewayTypesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.NoAuthorization.type] = VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.ApiKey] =
     VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.BearerToken] =
-    VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.BearerToken(token))
-
 case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.ApiKey] =
     copy(authConfig = scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
   def withNoAuth: VPNGatewayTypesApi[scaleway.s2svpn.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.s2svpn.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.BearerToken] =
-    copy(authConfig = scaleway.s2svpn.Authorization.BearerToken(token))
 
   /**
    * List the different VPN gateway commercial offer types available at Scaleway. The response is an array of objects describing the name and technical details of each available VPN gateway type.

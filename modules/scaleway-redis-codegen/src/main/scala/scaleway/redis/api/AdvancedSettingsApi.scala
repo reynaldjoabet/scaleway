@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object AdvancedSettingsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): AdvancedSettingsApi[scaleway.redis.Authorization.NoAuthorization.type] = AdvancedSettingsApi(baseUrl, scaleway.redis.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): AdvancedSettingsApi[scaleway.redis.Authorization.BasicAuth] =
-    AdvancedSettingsApi(baseUrl, scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): AdvancedSettingsApi[scaleway.redis.Authorization.ApiKey] =
     AdvancedSettingsApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): AdvancedSettingsApi[scaleway.redis.Authorization.BearerToken] =
-    AdvancedSettingsApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
-
 case class AdvancedSettingsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): AdvancedSettingsApi[scaleway.redis.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): AdvancedSettingsApi[scaleway.redis.Authorization.ApiKey] =
     copy(authConfig = scaleway.redis.Authorization.ApiKey(apiKey))
 
   def withNoAuth: AdvancedSettingsApi[scaleway.redis.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.redis.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): AdvancedSettingsApi[scaleway.redis.Authorization.BearerToken] =
-    copy(authConfig = scaleway.redis.Authorization.BearerToken(token))
 
   /**
    * Add an advanced setting to a Redis™ Database Instance (Redis™ cluster). You must set the `name` and the `value` of each setting.

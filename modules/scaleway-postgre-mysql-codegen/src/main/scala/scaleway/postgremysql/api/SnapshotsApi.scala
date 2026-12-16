@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object SnapshotsApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): SnapshotsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = SnapshotsApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): SnapshotsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    SnapshotsApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): SnapshotsApi[scaleway.postgremysql.Authorization.ApiKey] =
     SnapshotsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): SnapshotsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    SnapshotsApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): SnapshotsApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): SnapshotsApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: SnapshotsApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): SnapshotsApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * Restore a snapshot. When you restore a snapshot, a new Instance is created and billed to your account. Note that is possible to select a larger node type for your new Database Instance. However, the Block volume size will be the same as the size of the restored snapshot. All Instance settings will be restored if you chose a node type with the same or more memory size than the initial Instance. Settings will be reset to the default if your node type has less memory.

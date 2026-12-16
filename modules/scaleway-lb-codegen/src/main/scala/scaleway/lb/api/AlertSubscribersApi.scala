@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object AlertSubscribersApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): AlertSubscribersApi[scaleway.lb.Authorization.NoAuthorization.type] = AlertSubscribersApi(baseUrl, scaleway.lb.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): AlertSubscribersApi[scaleway.lb.Authorization.BasicAuth] =
-    AlertSubscribersApi(baseUrl, scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): AlertSubscribersApi[scaleway.lb.Authorization.ApiKey] =
     AlertSubscribersApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): AlertSubscribersApi[scaleway.lb.Authorization.BearerToken] =
-    AlertSubscribersApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
-
 case class AlertSubscribersApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): AlertSubscribersApi[scaleway.lb.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): AlertSubscribersApi[scaleway.lb.Authorization.ApiKey] =
     copy(authConfig = scaleway.lb.Authorization.ApiKey(apiKey))
 
   def withNoAuth: AlertSubscribersApi[scaleway.lb.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.lb.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): AlertSubscribersApi[scaleway.lb.Authorization.BearerToken] =
-    copy(authConfig = scaleway.lb.Authorization.BearerToken(token))
 
   /**
    * Create a new subscriber, either with an email configuration or a webhook configuration, for a specified Scaleway Project.

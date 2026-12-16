@@ -29,30 +29,19 @@ import sttp.model.Method
 
 object IngressRulesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): IngressRulesApi[scaleway.vpc.Authorization.NoAuthorization.type] = IngressRulesApi(baseUrl, scaleway.vpc.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): IngressRulesApi[scaleway.vpc.Authorization.BasicAuth] =
-    IngressRulesApi(baseUrl, scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): IngressRulesApi[scaleway.vpc.Authorization.ApiKey] =
     IngressRulesApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): IngressRulesApi[scaleway.vpc.Authorization.BearerToken] =
-    IngressRulesApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
-
 case class IngressRulesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): IngressRulesApi[scaleway.vpc.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): IngressRulesApi[scaleway.vpc.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpc.Authorization.ApiKey(apiKey))
 
   def withNoAuth: IngressRulesApi[scaleway.vpc.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpc.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): IngressRulesApi[scaleway.vpc.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpc.Authorization.BearerToken(token))
 
   /**
    * Create an ingress rule in the specified region.

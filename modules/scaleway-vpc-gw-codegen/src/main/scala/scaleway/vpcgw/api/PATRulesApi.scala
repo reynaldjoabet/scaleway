@@ -31,30 +31,19 @@ import sttp.model.Method
 
 object PATRulesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): PATRulesApi[scaleway.vpcgw.Authorization.NoAuthorization.type] = PATRulesApi(baseUrl, scaleway.vpcgw.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): PATRulesApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    PATRulesApi(baseUrl, scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): PATRulesApi[scaleway.vpcgw.Authorization.ApiKey] =
     PATRulesApi(baseUrl, scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): PATRulesApi[scaleway.vpcgw.Authorization.BearerToken] =
-    PATRulesApi(baseUrl, scaleway.vpcgw.Authorization.BearerToken(token))
-
 case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): PATRulesApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): PATRulesApi[scaleway.vpcgw.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
   def withNoAuth: PATRulesApi[scaleway.vpcgw.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpcgw.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): PATRulesApi[scaleway.vpcgw.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BearerToken(token))
 
   /**
    * Create a new PAT rule on a specified Public Gateway, defining the protocol to use, public port to listen on, and private port / IP address to map to.

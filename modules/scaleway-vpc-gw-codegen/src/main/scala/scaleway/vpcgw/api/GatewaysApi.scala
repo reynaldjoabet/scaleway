@@ -32,30 +32,19 @@ import sttp.model.Method
 
 object GatewaysApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): GatewaysApi[scaleway.vpcgw.Authorization.NoAuthorization.type] = GatewaysApi(baseUrl, scaleway.vpcgw.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): GatewaysApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    GatewaysApi(baseUrl, scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): GatewaysApi[scaleway.vpcgw.Authorization.ApiKey] =
     GatewaysApi(baseUrl, scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): GatewaysApi[scaleway.vpcgw.Authorization.BearerToken] =
-    GatewaysApi(baseUrl, scaleway.vpcgw.Authorization.BearerToken(token))
-
 case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): GatewaysApi[scaleway.vpcgw.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): GatewaysApi[scaleway.vpcgw.Authorization.ApiKey] =
     copy(authConfig = scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
   def withNoAuth: GatewaysApi[scaleway.vpcgw.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.vpcgw.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): GatewaysApi[scaleway.vpcgw.Authorization.BearerToken] =
-    copy(authConfig = scaleway.vpcgw.Authorization.BearerToken(token))
 
   /**
    * Create a new Public Gateway in the specified Scaleway Project, defining its **name**, **type** and other configuration details such as whether to enable SSH bastion.

@@ -28,30 +28,19 @@ import sttp.model.Method
 
 object NodesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): NodesApi[scaleway.kubernetes.Authorization.NoAuthorization.type] = NodesApi(baseUrl, scaleway.kubernetes.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): NodesApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    NodesApi(baseUrl, scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodesApi[scaleway.kubernetes.Authorization.ApiKey] =
     NodesApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): NodesApi[scaleway.kubernetes.Authorization.BearerToken] =
-    NodesApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
-
 case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): NodesApi[scaleway.kubernetes.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): NodesApi[scaleway.kubernetes.Authorization.ApiKey] =
     copy(authConfig = scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
   def withNoAuth: NodesApi[scaleway.kubernetes.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.kubernetes.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): NodesApi[scaleway.kubernetes.Authorization.BearerToken] =
-    copy(authConfig = scaleway.kubernetes.Authorization.BearerToken(token))
 
   /**
    * Delete a specific Node. The node will first be drained and pods will be rescheduled onto another node. Note that when there is not enough space to reschedule all the pods (such as in a one-node cluster, or with specific constraints), disruption of your applications may occur.

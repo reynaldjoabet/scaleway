@@ -42,30 +42,19 @@ import sttp.model.Method
 
 object DatabaseInstancesApi:
   def apply(baseUrl: String = "https://api.scaleway.com"): DatabaseInstancesApi[scaleway.postgremysql.Authorization.NoAuthorization.type] = DatabaseInstancesApi(baseUrl, scaleway.postgremysql.Authorization.NoAuthorization)
-  def withBasicAuth(baseUrl: String, username: String, password: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    DatabaseInstancesApi(baseUrl, scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(baseUrl: String, apiKey: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.ApiKey] =
     DatabaseInstancesApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
-  def withBearerTokenAuth(baseUrl: String, token: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.BearerToken] =
-    DatabaseInstancesApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
-
 case class DatabaseInstancesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withBasicAuth(username: String, password: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.BasicAuth] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
   def withApiKeyAuth(apiKey: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.ApiKey] =
     copy(authConfig = scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
   def withNoAuth: DatabaseInstancesApi[scaleway.postgremysql.Authorization.NoAuthorization.type] =
     copy(authConfig = scaleway.postgremysql.Authorization.NoAuthorization)
-
-  def withBearerTokenAuth(token: String): DatabaseInstancesApi[scaleway.postgremysql.Authorization.BearerToken] =
-    copy(authConfig = scaleway.postgremysql.Authorization.BearerToken(token))
 
   /**
    * Apply maintenance tasks to your Database Instance. This will trigger pending maintenance tasks to start in your Database Instance and can generate service interruption. Maintenance tasks can be applied between `starts_at` and `stops_at` times, and are run directly by Scaleway at `forced_at` timestamp.
