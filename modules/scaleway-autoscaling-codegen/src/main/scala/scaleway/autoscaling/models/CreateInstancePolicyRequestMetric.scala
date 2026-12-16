@@ -11,6 +11,8 @@
  */
 package scaleway.autoscaling.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.autoscaling.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -20,20 +22,20 @@ case class CreateInstancePolicyRequestMetric(
   /* Name or description of the metric policy. */
   @named("name") name: Option[String] = scala.None,
   /* Managed metric to use for this policy. These are available by default in Cockpit without any configuration or `node_exporter`. The chosen metric forms the basis of the condition that will be checked to determine whether a scaling action should be triggered. */
-  @named("managed_metric") managedMetric: Option[CreateInstancePolicyRequestMetricEnums.ManagedMetric] = scala.None,
+  @named("managed_metric") managedMetric: Option[CreateInstancePolicyRequestMetric.ManagedMetric] = scala.None,
   /* Custom metric to use for this policy. This must be stored in Scaleway Cockpit. The metric forms the basis of the condition that will be checked to determine whether a scaling action should be triggered. */
   @named("cockpit_metric_name") cockpitMetricName: Option[String] = scala.None,
   /* Operator used when comparing the threshold value of the chosen `metric` to the actual sampled and aggregated value. */
-  @named("operator") operator: Option[CreateInstancePolicyRequestMetricEnums.Operator] = scala.None,
+  @named("operator") operator: Option[CreateInstancePolicyRequestMetric.Operator] = scala.None,
   /* How the values sampled for the `metric` should be aggregated. */
-  @named("aggregate") aggregate: Option[CreateInstancePolicyRequestMetricEnums.Aggregate] = scala.None,
+  @named("aggregate") aggregate: Option[CreateInstancePolicyRequestMetric.Aggregate] = scala.None,
   /* Interval of time, in minutes, during which metric is sampled. */
   @named("sampling_range_min") samplingRangeMin: Option[Int] = scala.None,
   /* Threshold value to measure the aggregated sampled `metric` value against. Combined with the `operator` field, determines whether a scaling action should be triggered. */
   @named("threshold") threshold: Option[Float] = scala.None
 )
 
-object CreateInstancePolicyRequestMetricEnums:
+object CreateInstancePolicyRequestMetric:
   enum ManagedMetric:
     case `managed_metric_unknown`
     case `managed_metric_instance_cpu`
@@ -41,61 +43,32 @@ object CreateInstancePolicyRequestMetricEnums:
     case `managed_metric_instance_network_out`
     case `managed_loadbalancer_backend_connections_rate`
     case `managed_loadbalancer_backend_throughput`
+    case `unknown_default_open_api`
 
   object ManagedMetric:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given managedMetricCodec: JsonValueCodec[ManagedMetric] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "managed_metric_unknown" => "managed_metric_unknown"
-            case "managed_metric_instance_cpu" => "managed_metric_instance_cpu"
-            case "managed_metric_instance_network_in" => "managed_metric_instance_network_in"
-            case "managed_metric_instance_network_out" => "managed_metric_instance_network_out"
-            case "managed_loadbalancer_backend_connections_rate" => "managed_loadbalancer_backend_connections_rate"
-            case "managed_loadbalancer_backend_throughput" => "managed_loadbalancer_backend_throughput"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given managedMetricCodec: JsonValueCodec[ManagedMetric] =
+      new StringEnumCodec[ManagedMetric](ManagedMetric.values, withUnknownCase = true):
+        def encodeValue(x: ManagedMetric, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Operator:
     case `operator_unknown`
     case `operator_greater_than`
     case `operator_less_than`
+    case `unknown_default_open_api`
 
   object Operator:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given operatorCodec: JsonValueCodec[Operator] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "operator_unknown" => "operator_unknown"
-            case "operator_greater_than" => "operator_greater_than"
-            case "operator_less_than" => "operator_less_than"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given operatorCodec: JsonValueCodec[Operator] =
+      new StringEnumCodec[Operator](Operator.values, withUnknownCase = true):
+        def encodeValue(x: Operator, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Aggregate:
     case `aggregate_unknown`
     case `aggregate_average`
     case `aggregate_max`
     case `aggregate_min`
     case `aggregate_sum`
+    case `unknown_default_open_api`
 
   object Aggregate:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given aggregateCodec: JsonValueCodec[Aggregate] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "aggregate_unknown" => "aggregate_unknown"
-            case "aggregate_average" => "aggregate_average"
-            case "aggregate_max" => "aggregate_max"
-            case "aggregate_min" => "aggregate_min"
-            case "aggregate_sum" => "aggregate_sum"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateInstancePolicyRequestMetricEnums
+    given aggregateCodec: JsonValueCodec[Aggregate] =
+      new StringEnumCodec[Aggregate](Aggregate.values, withUnknownCase = true):
+        def encodeValue(x: Aggregate, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateInstancePolicyRequestMetric

@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CoreV1Taint(
@@ -19,26 +21,18 @@ case class CoreV1Taint(
   /* The taint value corresponding to the taint key. */
   @named("value") value: Option[String] = scala.None,
   /* Effect defines the effects of Taint. */
-  @named("effect") effect: Option[CoreV1TaintEnums.Effect] = scala.None
+  @named("effect") effect: Option[CoreV1Taint.Effect] = scala.None
 )
 
-object CoreV1TaintEnums:
+object CoreV1Taint:
   enum Effect:
     case `NoSchedule`
     case `PreferNoSchedule`
     case `NoExecute`
+    case `unknown_default_open_api`
 
   object Effect:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given effectCodec: JsonValueCodec[Effect] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "NoSchedule" => "NoSchedule"
-            case "PreferNoSchedule" => "PreferNoSchedule"
-            case "NoExecute" => "NoExecute"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CoreV1TaintEnums
+    given effectCodec: JsonValueCodec[Effect] =
+      new StringEnumCodec[Effect](Effect.values, withUnknownCase = true):
+        def encodeValue(x: Effect, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CoreV1Taint

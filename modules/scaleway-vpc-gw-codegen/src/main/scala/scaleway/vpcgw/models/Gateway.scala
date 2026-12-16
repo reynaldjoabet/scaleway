@@ -12,6 +12,8 @@
 package scaleway.vpcgw.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpcgw.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Gateway(
@@ -30,7 +32,7 @@ case class Gateway(
   /* Bandwidth available of the gateway. */
   @named("bandwidth") bandwidth: Option[Int] = scala.None,
   /* Current status of the gateway. */
-  @named("status") status: Option[GatewayEnums.Status] = scala.None,
+  @named("status") status: Option[Gateway.Status] = scala.None,
   /* Name of the gateway. */
   @named("name") name: Option[String] = scala.None,
   /* Tags associated with the gateway. */
@@ -56,7 +58,7 @@ case class Gateway(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object GatewayEnums:
+object Gateway:
   enum Status:
     case `unknown_status`
     case `stopped`
@@ -67,24 +69,10 @@ object GatewayEnums:
     case `failed`
     case `deleting`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "stopped" => "stopped"
-            case "allocating" => "allocating"
-            case "configuring" => "configuring"
-            case "running" => "running"
-            case "stopping" => "stopping"
-            case "failed" => "failed"
-            case "deleting" => "deleting"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end GatewayEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Gateway

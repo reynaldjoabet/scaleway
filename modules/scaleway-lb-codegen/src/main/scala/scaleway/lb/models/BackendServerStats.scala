@@ -12,6 +12,8 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class BackendServerStats(
@@ -22,54 +24,35 @@ case class BackendServerStats(
   /* IPv4 or IPv6 address of the backend server. */
   @named("ip") ip: Option[String] = scala.None,
   /* Server operational state (stopped/starting/running/stopping). */
-  @named("server_state") serverState: Option[BackendServerStatsEnums.ServerState] = scala.None,
+  @named("server_state") serverState: Option[BackendServerStats.ServerState] = scala.None,
   /* Time since last operational change. (RFC 3339 format) */
   @named("server_state_changed_at") serverStateChangedAt: Option[OffsetDateTime] = scala.None,
   /* Last health check status (unknown/neutral/failed/passed/condpass). */
-  @named("last_health_check_status") lastHealthCheckStatus: Option[BackendServerStatsEnums.LastHealthCheckStatus] = scala.None
+  @named("last_health_check_status") lastHealthCheckStatus: Option[BackendServerStats.LastHealthCheckStatus] = scala.None
 )
 
-object BackendServerStatsEnums:
+object BackendServerStats:
   enum ServerState:
     case `stopped`
     case `starting`
     case `running`
     case `stopping`
+    case `unknown_default_open_api`
 
   object ServerState:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given serverStateCodec: JsonValueCodec[ServerState] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "stopped" => "stopped"
-            case "starting" => "starting"
-            case "running" => "running"
-            case "stopping" => "stopping"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given serverStateCodec: JsonValueCodec[ServerState] =
+      new StringEnumCodec[ServerState](ServerState.values, withUnknownCase = true):
+        def encodeValue(x: ServerState, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum LastHealthCheckStatus:
     case `unknown`
     case `neutral`
     case `failed`
     case `passed`
     case `condpass`
+    case `unknown_default_open_api`
 
   object LastHealthCheckStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given lastHealthCheckStatusCodec: JsonValueCodec[LastHealthCheckStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "neutral" => "neutral"
-            case "failed" => "failed"
-            case "passed" => "passed"
-            case "condpass" => "condpass"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end BackendServerStatsEnums
+    given lastHealthCheckStatusCodec: JsonValueCodec[LastHealthCheckStatus] =
+      new StringEnumCodec[LastHealthCheckStatus](LastHealthCheckStatus.values, withUnknownCase = true):
+        def encodeValue(x: LastHealthCheckStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end BackendServerStats

@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Maintenance(
@@ -24,34 +26,24 @@ case class Maintenance(
   /* Maintenance information message. */
   @named("reason") reason: Option[String] = scala.None,
   /* Status of the maintenance. */
-  @named("status") status: Option[MaintenanceEnums.Status] = scala.None,
+  @named("status") status: Option[Maintenance.Status] = scala.None,
   /* Time when Scaleway-side maintenance will be applied. (RFC 3339 format) */
   @named("forced_at") forcedAt: Option[OffsetDateTime] = scala.None,
   /* Indicate if the maintenance can be applied by the user. */
   @named("is_applicable") isApplicable: Option[Boolean] = scala.None
 )
 
-object MaintenanceEnums:
+object Maintenance:
   enum Status:
     case `unknown`
     case `pending`
     case `done`
     case `canceled`
     case `ongoing`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "pending" => "pending"
-            case "done" => "done"
-            case "canceled" => "canceled"
-            case "ongoing" => "ongoing"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end MaintenanceEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Maintenance

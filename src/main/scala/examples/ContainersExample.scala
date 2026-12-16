@@ -20,15 +20,12 @@ import scaleway.containers.api.ListContainersEnums
 import scaleway.containers.api.ListNamespacesEnums
 import scaleway.containers.api.NamespacesApi
 import scaleway.containers.models.Container
-import scaleway.containers.models.ContainerEnums
 import scaleway.containers.models.CreateContainerRequest
-import scaleway.containers.models.CreateContainerRequestEnums
 import scaleway.containers.models.CreateNamespaceRequest
 import scaleway.containers.models.Namespace
-import scaleway.containers.models.NamespaceEnums
 
-given namespaceStatusEq: CanEqual[NamespaceEnums.Status, NamespaceEnums.Status] = CanEqual.derived
-given containerStatusEq: CanEqual[ContainerEnums.Status, ContainerEnums.Status] = CanEqual.derived
+given namespaceStatusEq: CanEqual[Namespace.Status, Namespace.Status] = CanEqual.derived
+given containerStatusEq: CanEqual[Container.Status, Container.Status] = CanEqual.derived
 
 /**
   * Serverless Containers: a namespace, a container, and an explicit deploy.
@@ -100,8 +97,8 @@ object ContainersExample extends IOApp.Simple {
           .run(namespaces.getNamespace(GetNamespaceEnums.Region.valueOf(region), namespaceId))
           .flatMap { current =>
             current.status match {
-              case Some(NamespaceEnums.Status.`ready`) => IO.pure(current)
-              case other if attemptsLeft > 0           =>
+              case Some(Namespace.Status.`ready`) => IO.pure(current)
+              case other if attemptsLeft > 0      =>
                 IO.println(s"  namespace status=${other.fold("?")(_.toString)}, waiting...") *>
                   IO.sleep(5.seconds) *>
                   awaitNamespace(namespaceId, attemptsLeft - 1)
@@ -117,8 +114,8 @@ object ContainersExample extends IOApp.Simple {
           .run(containers.getContainer(GetContainerEnums.Region.valueOf(region), containerId))
           .flatMap { current =>
             current.status match {
-              case Some(ContainerEnums.Status.`ready`) => IO.pure(current)
-              case Some(ContainerEnums.Status.`error`) =>
+              case Some(Container.Status.`ready`) => IO.pure(current)
+              case Some(Container.Status.`error`) =>
                 IO.raiseError(
                   new RuntimeException(
                     s"deploy failed: ${current.errorMessage.getOrElse("no detail")}"
@@ -152,8 +149,8 @@ object ContainersExample extends IOApp.Simple {
                                name = Some("example-container"),
                                registryImage = Some("docker.io/library/nginx:alpine"),
                                port = Some(80),
-                               protocol = Some(CreateContainerRequestEnums.Protocol.`http1`),
-                               privacy = Some(CreateContainerRequestEnums.Privacy.`public`),
+                               protocol = Some(CreateContainerRequest.Protocol.`http1`),
+                               privacy = Some(CreateContainerRequest.Privacy.`public`),
                                // Scale to zero between requests; the first request after idling pays a cold start.
                                minScale = Some(0),
                                maxScale = Some(3),

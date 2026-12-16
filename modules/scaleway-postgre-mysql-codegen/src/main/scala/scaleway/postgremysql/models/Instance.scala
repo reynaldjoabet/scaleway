@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Instance(
@@ -29,7 +31,7 @@ case class Instance(
   /* Project ID the Database Instance belongs to. (UUID format) */
   @named("project_id") projectId: Option[String] = scala.None,
   /* Status of the Database Instance. */
-  @named("status") status: Option[InstanceEnums.Status] = scala.None,
+  @named("status") status: Option[Instance.Status] = scala.None,
   /* Database engine of the database (PostgreSQL, MySQL, ...). */
   @named("engine") engine: Option[String] = scala.None,
   /* Available database engine versions for upgrade. */
@@ -58,7 +60,7 @@ case class Instance(
   @named("encryption") encryption: Option[CreateInstanceRequestEncryption] = scala.None
 )
 
-object InstanceEnums:
+object Instance:
   enum Status:
     case `unknown`
     case `ready`
@@ -73,28 +75,10 @@ object InstanceEnums:
     case `backuping`
     case `snapshotting`
     case `restarting`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "provisioning" => "provisioning"
-            case "configuring" => "configuring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "autohealing" => "autohealing"
-            case "locked" => "locked"
-            case "initializing" => "initializing"
-            case "disk_full" => "disk_full"
-            case "backuping" => "backuping"
-            case "snapshotting" => "snapshotting"
-            case "restarting" => "restarting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstanceEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Instance

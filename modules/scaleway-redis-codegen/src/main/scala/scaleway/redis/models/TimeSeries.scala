@@ -11,11 +11,12 @@
  */
 package scaleway.redis.models
 
+import java.time.OffsetDateTime
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class TimeSeries(
   @named("name") name: Option[String] = scala.None,
-  @named("points") points: Option[Seq[Seq[ScalewayStdTimeSeriesPointInner]]] = scala.None,
+  @named("points") points: Option[Seq[Seq[OffsetDateTime | Double]]] = scala.None,
   @named("metadata") metadata: Option[ScalewayStdTimeSeriesMetadata] = scala.None
 )
 

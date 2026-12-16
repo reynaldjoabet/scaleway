@@ -14,14 +14,13 @@ package scaleway.iam.api
 import scaleway.iam.models.ListQuotaResponse
 import scaleway.iam.models.Quotum
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
+import scaleway.iam.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -38,6 +37,9 @@ object QuotasApi:
     QuotasApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): QuotasApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -63,16 +65,15 @@ case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param organizationId ID of the Organization.
    */
   def getQuotum(quotumName: String, organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Quotum]] =
-    val quotumNamePathParam = PathSerializable.serialize("quotum_name", quotumName, PathStyleFormat.SIMPLE, false)
+    val quotumNamePathParam = ParamEncoding.path("quotum_name", quotumName, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/quota/${quotumNamePathParam}"
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "quota", quotumNamePathParam)
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Quotum])
+      .response(asJsonBody[Quotum])
 
   /**
    * List all product and features quota for an Organization, with their associated limits. By default, the quota listed are ordered by creation date in ascending order. This can be modified via the `order_by` field. You must define the `organization_id` in the query path of your request.
@@ -89,19 +90,29 @@ case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param page Page number. Value must be greater than 1.
    * @param quotumNames List of quotum names to filter from.
    */
-  def listQuota(organizationId: String, orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, quotumNames: Seq[String])(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListQuotaResponse]] =
+  def listQuota(organizationId: String, orderBy: Option[ListQuotaEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, quotumNames: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListQuotaResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/quota"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("quotum_names", quotumNames, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "quota")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("quotum_names", quotumNames, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListQuotaResponse])
+      .response(asJsonBody[ListQuotaResponse])
 
 end QuotasApi
+
+/** Inline enum parameters of listQuota. */
+object ListQuotaEnums:
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

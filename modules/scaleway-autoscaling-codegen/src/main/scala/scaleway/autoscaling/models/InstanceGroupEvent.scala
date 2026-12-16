@@ -12,15 +12,17 @@
 package scaleway.autoscaling.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.autoscaling.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class InstanceGroupEvent(
   /* Instance group event ID. */
   @named("id") id: Option[String] = scala.None,
   /* Log source. */
-  @named("source") source: Option[InstanceGroupEventEnums.Source] = scala.None,
+  @named("source") source: Option[InstanceGroupEvent.Source] = scala.None,
   /* The severity of the log. */
-  @named("level") level: Option[InstanceGroupEventEnums.Level] = scala.None,
+  @named("level") level: Option[InstanceGroupEvent.Level] = scala.None,
   /* Log title. */
   @named("name") name: Option[String] = scala.None,
   /* Date and time of the log. (RFC 3339 format) */
@@ -29,45 +31,27 @@ case class InstanceGroupEvent(
   @named("details") details: Option[String] = scala.None
 )
 
-object InstanceGroupEventEnums:
+object InstanceGroupEvent:
   enum Source:
     case `unknown_source`
     case `watcher`
     case `scaler`
     case `instance_manager`
     case `supervisor`
+    case `unknown_default_open_api`
 
   object Source:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sourceCodec: JsonValueCodec[Source] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_source" => "unknown_source"
-            case "watcher" => "watcher"
-            case "scaler" => "scaler"
-            case "instance_manager" => "instance_manager"
-            case "supervisor" => "supervisor"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given sourceCodec: JsonValueCodec[Source] =
+      new StringEnumCodec[Source](Source.values, withUnknownCase = true):
+        def encodeValue(x: Source, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Level:
     case `info`
     case `success`
     case `error`
+    case `unknown_default_open_api`
 
   object Level:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given levelCodec: JsonValueCodec[Level] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "info" => "info"
-            case "success" => "success"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstanceGroupEventEnums
+    given levelCodec: JsonValueCodec[Level] =
+      new StringEnumCodec[Level](Level.values, withUnknownCase = true):
+        def encodeValue(x: Level, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end InstanceGroupEvent

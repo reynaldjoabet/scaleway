@@ -11,17 +11,19 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Rule(
   /* UUID of the security rule to update. If no value is provided, a new rule will be created. */
   @named("id") id: Option[String] = scala.None,
   /* Action to apply when the rule matches a packet. */
-  @named("action") action: Option[RuleEnums.Action] = scala.None,
+  @named("action") action: Option[Rule.Action] = scala.None,
   /* Protocol family this rule applies to. */
-  @named("protocol") protocol: Option[RuleEnums.Protocol] = scala.None,
+  @named("protocol") protocol: Option[Rule.Protocol] = scala.None,
   /* Direction the rule applies to. */
-  @named("direction") direction: Option[RuleEnums.Direction] = scala.None,
+  @named("direction") direction: Option[Rule.Direction] = scala.None,
   /* Range of IP addresses these rules apply to. (IP network) */
   @named("ip_range") ipRange: Option[String] = scala.None,
   /* Beginning of the range of ports this rule applies to (inclusive). This value will be set to null if protocol is ICMP or ANY. */
@@ -36,63 +38,37 @@ case class Rule(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object RuleEnums:
+object Rule:
   enum Action:
     case `unknown_action`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Protocol:
     case `unknown_protocol`
     case `TCP`
     case `UDP`
     case `ICMP`
     case `ANY`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_protocol" => "unknown_protocol"
-            case "TCP" => "TCP"
-            case "UDP" => "UDP"
-            case "ICMP" => "ICMP"
-            case "ANY" => "ANY"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Direction:
     case `unknown_direction`
     case `inbound`
     case `outbound`
+    case `unknown_default_open_api`
 
   object Direction:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given directionCodec: JsonValueCodec[Direction] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_direction" => "unknown_direction"
-            case "inbound" => "inbound"
-            case "outbound" => "outbound"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end RuleEnums
+    given directionCodec: JsonValueCodec[Direction] =
+      new StringEnumCodec[Direction](Direction.values, withUnknownCase = true):
+        def encodeValue(x: Direction, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Rule

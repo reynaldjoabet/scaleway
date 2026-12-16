@@ -13,14 +13,13 @@ package scaleway.lb.api
 
 import scaleway.lb.models.LbStats
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
-import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
-import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
+import scaleway.lb.ParamStyle
 import scaleway.lb.Helpers.*
+import scaleway.lb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object StatsApi:
     StatsApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
 
 case class StatsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): StatsApi[scaleway.lb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
@@ -60,17 +62,33 @@ case class StatsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param lbId Load Balancer ID.
    * @param backendId ID of the backend.
    */
-  def getLbStats(zone: String, lbId: String, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], LbStats]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def getLbStats(zone: GetLbStatsEnums.Zone, lbId: String, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], LbStats]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/stats"
-        .addParams(FormSerializable.serialize("backend_id", backendId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "stats")
+        .addQuerySegments(ParamEncoding.query("backend_id", backendId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[LbStats])
+      .response(asJsonBody[LbStats])
 
 end StatsApi
+
+/** Inline enum parameters of getLbStats. */
+object GetLbStatsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

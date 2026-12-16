@@ -12,6 +12,8 @@
 package scaleway.s2svpn.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Connection(
@@ -30,11 +32,11 @@ case class Connection(
   /* Last modification date of the connection. (RFC 3339 format) */
   @named("updated_at") updatedAt: Option[OffsetDateTime] = scala.None,
   /* Status of the connection. */
-  @named("status") status: Option[ConnectionEnums.Status] = scala.None,
+  @named("status") status: Option[Connection.Status] = scala.None,
   /* IP version of the IPSec Tunnel. */
   @named("is_ipv6") isIpv6: Option[Boolean] = scala.None,
   /* Who initiates the IPsec tunnel. */
-  @named("initiation_policy") initiationPolicy: Option[ConnectionEnums.InitiationPolicy] = scala.None,
+  @named("initiation_policy") initiationPolicy: Option[Connection.InitiationPolicy] = scala.None,
   /* ID of the secret in Secret Manager which contains the PSK. (UUID format) */
   @named("secret_id") secretId: Option[String] = scala.None,
   /* Version number of the secret in Secret Manager which contains the PSK. */
@@ -50,154 +52,94 @@ case class Connection(
   /* ID of the customer gateway attached to the connection. (UUID format) */
   @named("customer_gateway_id") customerGatewayId: Option[String] = scala.None,
   /* Status of the IPsec tunnel. */
-  @named("tunnel_status") tunnelStatus: Option[ConnectionEnums.TunnelStatus] = scala.None,
+  @named("tunnel_status") tunnelStatus: Option[Connection.TunnelStatus] = scala.None,
   /* Status of the IPv4 IPsec tunnel. */
-  @named("tunnel_status_ipv4") tunnelStatusIpv4: Option[ConnectionEnums.TunnelStatusIpv4] = scala.None,
+  @named("tunnel_status_ipv4") tunnelStatusIpv4: Option[Connection.TunnelStatusIpv4] = scala.None,
   /* Status of the IPv6 IPsec tunnel. */
-  @named("tunnel_status_ipv6") tunnelStatusIpv6: Option[ConnectionEnums.TunnelStatusIpv6] = scala.None,
+  @named("tunnel_status_ipv6") tunnelStatusIpv6: Option[Connection.TunnelStatusIpv6] = scala.None,
   /* Status of the BGP IPv4 session. */
-  @named("bgp_status_ipv4") bgpStatusIpv4: Option[ConnectionEnums.BgpStatusIpv4] = scala.None,
+  @named("bgp_status_ipv4") bgpStatusIpv4: Option[Connection.BgpStatusIpv4] = scala.None,
   /* Status of the BGP IPv6 session. */
-  @named("bgp_status_ipv6") bgpStatusIpv6: Option[ConnectionEnums.BgpStatusIpv6] = scala.None,
+  @named("bgp_status_ipv6") bgpStatusIpv6: Option[Connection.BgpStatusIpv6] = scala.None,
   @named("bgp_session_ipv4") bgpSessionIpv4: Option[ScalewayS2sVpnV1alpha1ChangeConnectionPskResponseConnectionBgpSessionIpv4] = scala.None,
   @named("bgp_session_ipv6") bgpSessionIpv6: Option[ScalewayS2sVpnV1alpha1ChangeConnectionPskResponseConnectionBgpSessionIpv6] = scala.None,
   /* Region of the connection. */
   @named("region") region: Option[String] = scala.None
 )
 
-object ConnectionEnums:
+object Connection:
   enum Status:
     case `unknown_status`
     case `active`
     case `limited_connectivity`
     case `down`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "active" => "active"
-            case "limited_connectivity" => "limited_connectivity"
-            case "down" => "down"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum InitiationPolicy:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
+    case `unknown_default_open_api`
 
   object InitiationPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_initiation_policy" => "unknown_initiation_policy"
-            case "vpn_gateway" => "vpn_gateway"
-            case "customer_gateway" => "customer_gateway"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] =
+      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values, withUnknownCase = true):
+        def encodeValue(x: InitiationPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatus:
     case `unknown_tunnel_status`
     case `up`
     case `down`
+    case `unknown_default_open_api`
 
   object TunnelStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given tunnelStatusCodec: JsonValueCodec[TunnelStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_tunnel_status" => "unknown_tunnel_status"
-            case "up" => "up"
-            case "down" => "down"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given tunnelStatusCodec: JsonValueCodec[TunnelStatus] =
+      new StringEnumCodec[TunnelStatus](TunnelStatus.values, withUnknownCase = true):
+        def encodeValue(x: TunnelStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatusIpv4:
     case `unknown_tunnel_status`
     case `up`
     case `down`
+    case `unknown_default_open_api`
 
   object TunnelStatusIpv4:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given tunnelStatusIpv4Codec: JsonValueCodec[TunnelStatusIpv4] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_tunnel_status" => "unknown_tunnel_status"
-            case "up" => "up"
-            case "down" => "down"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given tunnelStatusIpv4Codec: JsonValueCodec[TunnelStatusIpv4] =
+      new StringEnumCodec[TunnelStatusIpv4](TunnelStatusIpv4.values, withUnknownCase = true):
+        def encodeValue(x: TunnelStatusIpv4, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatusIpv6:
     case `unknown_tunnel_status`
     case `up`
     case `down`
+    case `unknown_default_open_api`
 
   object TunnelStatusIpv6:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given tunnelStatusIpv6Codec: JsonValueCodec[TunnelStatusIpv6] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_tunnel_status" => "unknown_tunnel_status"
-            case "up" => "up"
-            case "down" => "down"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given tunnelStatusIpv6Codec: JsonValueCodec[TunnelStatusIpv6] =
+      new StringEnumCodec[TunnelStatusIpv6](TunnelStatusIpv6.values, withUnknownCase = true):
+        def encodeValue(x: TunnelStatusIpv6, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BgpStatusIpv4:
     case `unknown_status`
     case `up`
     case `down`
     case `disabled`
+    case `unknown_default_open_api`
 
   object BgpStatusIpv4:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bgpStatusIpv4Codec: JsonValueCodec[BgpStatusIpv4] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "up" => "up"
-            case "down" => "down"
-            case "disabled" => "disabled"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given bgpStatusIpv4Codec: JsonValueCodec[BgpStatusIpv4] =
+      new StringEnumCodec[BgpStatusIpv4](BgpStatusIpv4.values, withUnknownCase = true):
+        def encodeValue(x: BgpStatusIpv4, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BgpStatusIpv6:
     case `unknown_status`
     case `up`
     case `down`
     case `disabled`
+    case `unknown_default_open_api`
 
   object BgpStatusIpv6:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bgpStatusIpv6Codec: JsonValueCodec[BgpStatusIpv6] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "up" => "up"
-            case "down" => "down"
-            case "disabled" => "disabled"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ConnectionEnums
+    given bgpStatusIpv6Codec: JsonValueCodec[BgpStatusIpv6] =
+      new StringEnumCodec[BgpStatusIpv6](BgpStatusIpv6.values, withUnknownCase = true):
+        def encodeValue(x: BgpStatusIpv6, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Connection

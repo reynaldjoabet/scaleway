@@ -16,14 +16,13 @@ import scaleway.vpcgw.models.IP
 import scaleway.vpcgw.models.ListIPsResponse
 import scaleway.vpcgw.models.UpdateIPRequest
 import scaleway.vpcgw.JsonSupport.{*, given}
-import scaleway.vpcgw.FormSerializable
-import scaleway.vpcgw.FormStyleFormat
-import scaleway.vpcgw.HeaderSerializable
+import scaleway.vpcgw.ParamEncoding
+import scaleway.vpcgw.ParamSerializer
 import scaleway.vpcgw.ApiKeyLocation
-import scaleway.vpcgw.PathStyleFormat
-import scaleway.vpcgw.PathSerializable
-import scaleway.vpcgw.CookieSerializable
+import scaleway.vpcgw.ParamStyle
 import scaleway.vpcgw.Helpers.*
+import scaleway.vpcgw.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object IPsApi:
     IPsApi(baseUrl, scaleway.vpcgw.Authorization.BearerToken(token))
 
 case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): IPsApi[scaleway.vpcgw.Authorization.BasicAuth] =
     copy(authConfig = scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
@@ -64,17 +66,17 @@ case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String
    * @param zone The zone you want to target
    * @param createIPRequest 
    */
-  def createIP(zone: String, createIPRequest: CreateIPRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createIP(zone: CreateIPEnums.Zone, createIPRequest: CreateIPRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/ips"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "ips")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createIPRequest))
-      .response(asJson[IP])
+      .body(jsonBody(createIPRequest))
+      .response(asJsonBody[IP])
 
   /**
    * Delete a flexible IP address from your account. This action is irreversible.
@@ -88,15 +90,14 @@ case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String
    * @param zone The zone you want to target
    * @param ipId ID of the IP address to delete. (UUID format)
    */
-  def deleteIP(zone: String, ipId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val ipIdPathParam = PathSerializable.serialize("ip_id", ipId, PathStyleFormat.SIMPLE, false)
+  def deleteIP(zone: DeleteIPEnums.Zone, ipId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/ips/${ipIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "ips", ipIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -112,17 +113,16 @@ case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String
    * @param zone The zone you want to target
    * @param ipId ID of the IP address to get. (UUID format)
    */
-  def getIP(zone: String, ipId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val ipIdPathParam = PathSerializable.serialize("ip_id", ipId, PathStyleFormat.SIMPLE, false)
+  def getIP(zone: GetIPEnums.Zone, ipId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/ips/${ipIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "ips", ipIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[IP])
+      .response(asJsonBody[IP])
 
   /**
    * List Public Gateway flexible IP addresses. A number of filter options are available for limiting results in the response.
@@ -143,24 +143,23 @@ case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String
    * @param reverse Filter for IP addresses that have a reverse containing this string.
    * @param isFree Filter based on whether the IP is attached to a gateway or not.
    */
-  def listIPs(zone: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, tags: Seq[String], reverse: Option[String] = scala.None, isFree: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIPsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listIPs(zone: ListIPsEnums.Zone, orderBy: Option[ListIPsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, tags: Seq[String] = Seq.empty, reverse: Option[String] = scala.None, isFree: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIPsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/ips"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("reverse", reverse, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("is_free", isFree, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "ips")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("reverse", reverse, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("is_free", isFree, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListIPsResponse])
+      .response(asJsonBody[ListIPsResponse])
 
   /**
    * Update details of an existing flexible IP address, including its tags, reverse and the Public Gateway it is assigned to.
@@ -175,17 +174,119 @@ case class IPsApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String
    * @param ipId ID of the IP address to update. (UUID format)
    * @param updateIPRequest 
    */
-  def updateIP(zone: String, ipId: String, updateIPRequest: UpdateIPRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val ipIdPathParam = PathSerializable.serialize("ip_id", ipId, PathStyleFormat.SIMPLE, false)
+  def updateIP(zone: UpdateIPEnums.Zone, ipId: String, updateIPRequest: UpdateIPRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/ips/${ipIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "ips", ipIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateIPRequest))
-      .response(asJson[IP])
+      .body(jsonBody(updateIPRequest))
+      .response(asJsonBody[IP])
 
 end IPsApi
+
+/** Inline enum parameters of createIP. */
+object CreateIPEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteIP. */
+object DeleteIPEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getIP. */
+object GetIPEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listIPs. */
+object ListIPsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `address_asc`
+    case `address_desc`
+    case `reverse_asc`
+    case `reverse_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateIP. */
+object UpdateIPEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

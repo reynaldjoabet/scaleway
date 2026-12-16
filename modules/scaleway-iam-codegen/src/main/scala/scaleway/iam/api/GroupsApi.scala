@@ -20,14 +20,13 @@ import scaleway.iam.models.RemoveGroupMemberRequest
 import scaleway.iam.models.SetGroupMembersRequest
 import scaleway.iam.models.UpdateGroupRequest
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
+import scaleway.iam.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -44,6 +43,9 @@ object GroupsApi:
     GroupsApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): GroupsApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -69,16 +71,16 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param addGroupMemberRequest 
    */
   def addGroupMember(groupId: String, addGroupMemberRequest: AddGroupMemberRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}/add-member"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam, "add-member")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(addGroupMemberRequest))
-      .response(asJson[Group])
+      .body(jsonBody(addGroupMemberRequest))
+      .response(asJsonBody[Group])
 
   /**
    * Add multiple users and applications to a group in a single call. You can specify an array of `user_id`s and `application_id`s. Note that any existing users and applications in the group will remain. To add new users/applications and delete pre-existing ones, use the [Overwrite users and applications of a group](#path-groups-overwrite-users-and-applications-of-a-group) method.
@@ -93,16 +95,16 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param addGroupMembersRequest 
    */
   def addGroupMembers(groupId: String, addGroupMembersRequest: AddGroupMembersRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}/add-members"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam, "add-members")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(addGroupMembersRequest))
-      .response(asJson[Group])
+      .body(jsonBody(addGroupMembersRequest))
+      .response(asJsonBody[Group])
 
   /**
    * Create a new group. You must define the `name` and `organization_id` parameters in the request.
@@ -117,14 +119,14 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    */
   def createGroup(createGroupRequest: CreateGroupRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createGroupRequest))
-      .response(asJson[Group])
+      .body(jsonBody(createGroupRequest))
+      .response(asJsonBody[Group])
 
   /**
    * Delete a group. Note that this action is irreversible and could delete permissions for group members. Policies attached to users and applications via this group will no longer apply.
@@ -138,13 +140,12 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param groupId ID of the group to delete.
    */
   def deleteGroup(groupId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -160,15 +161,14 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param groupId ID of the group.
    */
   def getGroup(groupId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Group])
+      .response(asJsonBody[Group])
 
   /**
    * List groups. By default, the groups listed are ordered by creation date in ascending order. This can be modified via the `order_by` field. You can define additional parameters to filter your query. Use `user_ids` or `application_ids` to list all groups certain users or applications belong to.
@@ -189,24 +189,23 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param groupIds Filter by a list of group IDs.
    * @param tag Filter by tags containing a given string.
    */
-  def listGroups(orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, applicationIds: Seq[String], userIds: Seq[String], groupIds: Seq[String], tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGroupsResponse]] =
+  def listGroups(orderBy: Option[ListGroupsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, applicationIds: Seq[String] = Seq.empty, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGroupsResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("application_ids", applicationIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("user_ids", userIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("group_ids", groupIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tag", tag, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("application_ids", applicationIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("user_ids", userIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("group_ids", groupIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tag", tag, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListGroupsResponse])
+      .response(asJsonBody[ListGroupsResponse])
 
   /**
    * Remove a user or an application from a group. You can specify a `user_id` and `application_id` in the body of your request. Note that you can only remove one of each per request. Removing a user from a group means that any permissions given to them via the group (i.e. from an attached policy) will no longer apply. Be sure you want to remove these permissions from the user before proceeding.
@@ -221,16 +220,16 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param removeGroupMemberRequest 
    */
   def removeGroupMember(groupId: String, removeGroupMemberRequest: RemoveGroupMemberRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}/remove-member"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam, "remove-member")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(removeGroupMemberRequest))
-      .response(asJson[Group])
+      .body(jsonBody(removeGroupMemberRequest))
+      .response(asJsonBody[Group])
 
   /**
    * Overwrite users and applications configuration in a group. Any information that you add using this command will overwrite the previous configuration.
@@ -245,16 +244,16 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param setGroupMembersRequest 
    */
   def setGroupMembers(groupId: String, setGroupMembersRequest: SetGroupMembersRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}/members"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam, "members")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setGroupMembersRequest))
-      .response(asJson[Group])
+      .body(jsonBody(setGroupMembersRequest))
+      .response(asJsonBody[Group])
 
   /**
    * Update the parameters of group, including `name` and `description`.
@@ -269,15 +268,30 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param updateGroupRequest 
    */
   def updateGroup(groupId: String, updateGroupRequest: UpdateGroupRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Group]] =
-    val groupIdPathParam = PathSerializable.serialize("group_id", groupId, PathStyleFormat.SIMPLE, false)
+    val groupIdPathParam = ParamEncoding.path("group_id", groupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/groups/${groupIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups", groupIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateGroupRequest))
-      .response(asJson[Group])
+      .body(jsonBody(updateGroupRequest))
+      .response(asJsonBody[Group])
 
 end GroupsApi
+
+/** Inline enum parameters of listGroups. */
+object ListGroupsEnums:
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

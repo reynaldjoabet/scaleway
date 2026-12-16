@@ -16,14 +16,13 @@ import scaleway.containers.models.ListNamespacesResponse
 import scaleway.containers.models.Namespace
 import scaleway.containers.models.UpdateNamespaceRequest
 import scaleway.containers.JsonSupport.{*, given}
-import scaleway.containers.FormSerializable
-import scaleway.containers.FormStyleFormat
-import scaleway.containers.HeaderSerializable
+import scaleway.containers.ParamEncoding
+import scaleway.containers.ParamSerializer
 import scaleway.containers.ApiKeyLocation
-import scaleway.containers.PathStyleFormat
-import scaleway.containers.PathSerializable
-import scaleway.containers.CookieSerializable
+import scaleway.containers.ParamStyle
 import scaleway.containers.Helpers.*
+import scaleway.containers.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object NamespacesApi:
     NamespacesApi(baseUrl, scaleway.containers.Authorization.BearerToken(token))
 
 case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): NamespacesApi[scaleway.containers.Authorization.BasicAuth] =
     copy(authConfig = scaleway.containers.Authorization.BasicAuth(username, password))
 
@@ -64,17 +66,17 @@ case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param createNamespaceRequest 
    */
-  def createNamespace(region: String, createNamespaceRequest: CreateNamespaceRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createNamespace(region: CreateNamespaceEnums.Region, createNamespaceRequest: CreateNamespaceRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/namespaces"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "namespaces")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createNamespaceRequest))
-      .response(asJson[Namespace])
+      .body(jsonBody(createNamespaceRequest))
+      .response(asJsonBody[Namespace])
 
   /**
    * Delete the namespace associated with the specified ID.
@@ -88,17 +90,16 @@ case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param namespaceId UUID of the namespace to delete.
    */
-  def deleteNamespace(region: String, namespaceId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val namespaceIdPathParam = PathSerializable.serialize("namespace_id", namespaceId, PathStyleFormat.SIMPLE, false)
+  def deleteNamespace(region: DeleteNamespaceEnums.Region, namespaceId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val namespaceIdPathParam = ParamEncoding.path("namespace_id", namespaceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/namespaces/${namespaceIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "namespaces", namespaceIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Namespace])
+      .response(asJsonBody[Namespace])
 
   /**
    * Get the namespace associated with the specified ID.
@@ -112,17 +113,16 @@ case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param namespaceId UUID of the namespace to get.
    */
-  def getNamespace(region: String, namespaceId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val namespaceIdPathParam = PathSerializable.serialize("namespace_id", namespaceId, PathStyleFormat.SIMPLE, false)
+  def getNamespace(region: GetNamespaceEnums.Region, namespaceId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val namespaceIdPathParam = ParamEncoding.path("namespace_id", namespaceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/namespaces/${namespaceIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "namespaces", namespaceIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Namespace])
+      .response(asJsonBody[Namespace])
 
   /**
    * List all namespaces in a specified region.
@@ -141,22 +141,21 @@ case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param organizationId UUID of the Organization the namespace belongs to.
    * @param projectId UUID of the Project the namespace belongs to.
    */
-  def listNamespaces(region: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[String] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNamespacesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listNamespaces(region: ListNamespacesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListNamespacesEnums.OrderBy] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNamespacesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/namespaces"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "namespaces")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListNamespacesResponse])
+      .response(asJsonBody[ListNamespacesResponse])
 
   /**
    * Update the space associated with the specified ID.
@@ -171,17 +170,87 @@ case class NamespacesApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param namespaceId UUID of the namespace to update.
    * @param updateNamespaceRequest 
    */
-  def updateNamespace(region: String, namespaceId: String, updateNamespaceRequest: UpdateNamespaceRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val namespaceIdPathParam = PathSerializable.serialize("namespace_id", namespaceId, PathStyleFormat.SIMPLE, false)
+  def updateNamespace(region: UpdateNamespaceEnums.Region, namespaceId: String, updateNamespaceRequest: UpdateNamespaceRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Namespace]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val namespaceIdPathParam = ParamEncoding.path("namespace_id", namespaceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/namespaces/${namespaceIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "namespaces", namespaceIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateNamespaceRequest))
-      .response(asJson[Namespace])
+      .body(jsonBody(updateNamespaceRequest))
+      .response(asJsonBody[Namespace])
 
 end NamespacesApi
+
+/** Inline enum parameters of createNamespace. */
+object CreateNamespaceEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteNamespace. */
+object DeleteNamespaceEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getNamespace. */
+object GetNamespaceEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listNamespaces. */
+object ListNamespacesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateNamespace. */
+object UpdateNamespaceEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

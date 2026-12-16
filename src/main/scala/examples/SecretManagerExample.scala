@@ -17,7 +17,6 @@ import scaleway.secretmanager.api.ListSecretsEnums
 import scaleway.secretmanager.api.SecretVersionsApi
 import scaleway.secretmanager.api.SecretsApi
 import scaleway.secretmanager.models.CreateSecretRequest
-import scaleway.secretmanager.models.CreateSecretRequestEnums
 import scaleway.secretmanager.models.CreateSecretVersionRequest
 import scaleway.secretmanager.models.Secret
 
@@ -81,7 +80,7 @@ object SecretManagerExample extends IOApp.Simple {
                 // Paths are folders in the console; they are part of the secret's identity, not just a label.
                 path = Some("/examples"),
                 description = Some("Created by SecretManagerExample -- safe to delete"),
-                `type` = Some(CreateSecretRequestEnums.Type.`opaque`),
+                `type` = Some(CreateSecretRequest.Type.`opaque`),
                 tags = Some(Seq("example", "scaleway-scala")),
                 // `protected` secrets refuse deletion until unprotected -- the opposite of what a throwaway wants.
                 `protected` = Some(false)

@@ -12,6 +12,8 @@
 package scaleway.serverlessdatabases.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.serverlessdatabases.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Database(
@@ -20,7 +22,7 @@ case class Database(
   /* Name of the database. */
   @named("name") name: Option[String] = scala.None,
   /* Status of the Serverless SQL Ddatabase. One of `unknown_status` | `ready` | `creating` | `deleting` | `error` | `restoring` | `locked`. */
-  @named("status") status: Option[DatabaseEnums.Status] = scala.None,
+  @named("status") status: Option[Database.Status] = scala.None,
   /* Endpoint of the database. */
   @named("endpoint") endpoint: Option[String] = scala.None,
   /* The ID of your Scaleway organization. */
@@ -43,7 +45,7 @@ case class Database(
   @named("engine_major_version") engineMajorVersion: Option[Int] = scala.None
 )
 
-object DatabaseEnums:
+object Database:
   enum Status:
     case `unknown_status`
     case `error`
@@ -52,22 +54,10 @@ object DatabaseEnums:
     case `deleting`
     case `restoring`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "error" => "error"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "restoring" => "restoring"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end DatabaseEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Database

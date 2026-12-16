@@ -12,6 +12,8 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Snapshot(
@@ -22,7 +24,7 @@ case class Snapshot(
   /* Name of the snapshot. */
   @named("name") name: Option[String] = scala.None,
   /* Status of the snapshot. */
-  @named("status") status: Option[SnapshotEnums.Status] = scala.None,
+  @named("status") status: Option[Snapshot.Status] = scala.None,
   /* Size of the snapshot. (in bytes) */
   @named("size_bytes") sizeBytes: Option[Int] = scala.None,
   /* Expiration date (must follow the ISO 8601 format). (RFC 3339 format) */
@@ -36,12 +38,12 @@ case class Snapshot(
   /* Source node type. */
   @named("node_type") nodeType: Option[String] = scala.None,
   /* Type of volume where data is stored - sbs_5k or sbs_15k. */
-  @named("volume_type") volumeType: Option[SnapshotEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[Snapshot.VolumeType] = scala.None,
   /* Region of the snapshot. */
   @named("region") region: Option[String] = scala.None
 )
 
-object SnapshotEnums:
+object Snapshot:
   enum Status:
     case `unknown_status`
     case `creating`
@@ -50,40 +52,20 @@ object SnapshotEnums:
     case `deleting`
     case `error`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "restoring" => "restoring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum VolumeType:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SnapshotEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Snapshot

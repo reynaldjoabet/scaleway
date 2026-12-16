@@ -12,6 +12,8 @@
 package scaleway.vpcgw.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpcgw.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class PatRule(
@@ -30,30 +32,21 @@ case class PatRule(
   /* Private port to translate to. */
   @named("private_port") privatePort: Option[Int] = scala.None,
   /* Protocol the rule applies to. */
-  @named("protocol") protocol: Option[PatRuleEnums.Protocol] = scala.None,
+  @named("protocol") protocol: Option[PatRule.Protocol] = scala.None,
   /* Zone of the PAT rule. */
   @named("zone") zone: Option[String] = scala.None
 )
 
-object PatRuleEnums:
+object PatRule:
   enum Protocol:
     case `unknown_protocol`
     case `both`
     case `tcp`
     case `udp`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_protocol" => "unknown_protocol"
-            case "both" => "both"
-            case "tcp" => "tcp"
-            case "udp" => "udp"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PatRuleEnums
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end PatRule

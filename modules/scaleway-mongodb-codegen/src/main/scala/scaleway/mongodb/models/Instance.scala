@@ -12,6 +12,8 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Instance(
@@ -24,7 +26,7 @@ case class Instance(
   /* Organization ID the Database Instance belongs to. (UUID format) */
   @named("organization_id") organizationId: Option[String] = scala.None,
   /* Status of the Database Instance. */
-  @named("status") status: Option[InstanceEnums.Status] = scala.None,
+  @named("status") status: Option[Instance.Status] = scala.None,
   /* MongoDB® major engine version of the Database Instance. */
   @named("version") version: Option[String] = scala.None,
   /* List of tags applied to the Database Instance. */
@@ -49,7 +51,7 @@ case class Instance(
   @named("upgradable_versions") upgradableVersions: Option[Seq[String]] = scala.None
 )
 
-object InstanceEnums:
+object Instance:
   enum Status:
     case `unknown_status`
     case `ready`
@@ -60,24 +62,10 @@ object InstanceEnums:
     case `initializing`
     case `locked`
     case `snapshotting`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "ready" => "ready"
-            case "provisioning" => "provisioning"
-            case "configuring" => "configuring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "initializing" => "initializing"
-            case "locked" => "locked"
-            case "snapshotting" => "snapshotting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstanceEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Instance

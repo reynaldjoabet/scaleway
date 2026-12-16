@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpgradeInstanceRequest(
@@ -21,7 +23,7 @@ case class UpgradeInstanceRequest(
   /* Increase your block storage volume size. */
   @named("volume_size") volumeSize: Option[Int] = scala.None,
   /* Change your Database Instance storage type. */
-  @named("volume_type") volumeType: Option[UpgradeInstanceRequestEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[UpgradeInstanceRequest.VolumeType] = scala.None,
   /* Update your database engine to a newer version. This will create a new Database Instance with same specifications as the current one and perform a Database Engine upgrade. (UUID format) */
   @named("upgradable_version_id") upgradableVersionId: Option[String] = scala.None,
   @named("major_upgrade_workflow") majorUpgradeWorkflow: Option[UpgradeInstanceRequestMajorUpgradeWorkflow] = scala.None,
@@ -29,25 +31,16 @@ case class UpgradeInstanceRequest(
   @named("enable_encryption") enableEncryption: Option[Boolean] = scala.None
 )
 
-object UpgradeInstanceRequestEnums:
+object UpgradeInstanceRequest:
   enum VolumeType:
     case `lssd`
     case `bssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "lssd" => "lssd"
-            case "bssd" => "bssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpgradeInstanceRequestEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpgradeInstanceRequest

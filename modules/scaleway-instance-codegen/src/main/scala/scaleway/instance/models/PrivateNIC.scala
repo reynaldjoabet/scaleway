@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class PrivateNIC(
@@ -24,7 +26,7 @@ case class PrivateNIC(
   /* Private NIC MAC address. */
   @named("mac_address") macAddress: Option[String] = scala.None,
   /* Private NIC state. */
-  @named("state") state: Option[PrivateNICEnums.State] = scala.None,
+  @named("state") state: Option[PrivateNIC.State] = scala.None,
   /* Private NIC tags. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Private NIC creation date. (RFC 3339 format) */
@@ -35,23 +37,15 @@ case class PrivateNIC(
   @named("ipam_ip_ids") ipamIpIds: Option[Seq[String]] = scala.None
 )
 
-object PrivateNICEnums:
+object PrivateNIC:
   enum State:
     case `available`
     case `syncing`
     case `syncing_error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "syncing" => "syncing"
-            case "syncing_error" => "syncing_error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PrivateNICEnums
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end PrivateNIC

@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.VolumeType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AttachServerVolumeRequest(
@@ -20,5 +19,5 @@ case class AttachServerVolumeRequest(
   @named("boot") boot: Option[Boolean] = scala.None
 )
 
-object AttachServerVolumeRequestEnums:
-end AttachServerVolumeRequestEnums
+object AttachServerVolumeRequest:
+end AttachServerVolumeRequest

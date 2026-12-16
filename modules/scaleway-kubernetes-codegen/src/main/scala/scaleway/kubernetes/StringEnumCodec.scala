@@ -13,34 +13,45 @@ package scaleway.kubernetes
 
 import com.github.plokhotnyuk.jsoniter_scala.core.*
 
-/** The JSON codec of a string enum: its cases and their wire values, both in declaration order.
-  * One shared class, rather than a codec written out per enum, keeps the generated code small,
-  * which is what most of an API's compile time goes on.
+/** The reading half of a string enum's JSON codec. A case's wire value is its toString: its name,
+  * or "" for the case Empty. Each enum's codec extends it with its own encodeValue: written here,
+  * the value is reached through the generic enum type, which made writes slower. One shared reader,
+  * rather than one written out per enum, keeps the generated code small.
+  *
+  * As jsoniter's derived codecs do, a value is read without making a String of it: it is looked
+  * up in jsoniter's own buffer by its hash code, then compared.
+  *
+  * With withUnknownCase (enumUnknownDefaultCase), a value the spec does not list reads as the last
+  * case, `unknown_default_open_api`, instead of failing.
   */
-final class EnumCodec[A <: scala.reflect.Enum] private (values: Array[A], unknown: A | Null, wireValues: Seq[String])
+abstract class StringEnumCodec[A <: scala.reflect.Enum](values: Array[A], withUnknownCase: Boolean = false)
     extends JsonValueCodec[A]:
-  require(values.length == wireValues.length, s"${values.length} cases, ${wireValues.length} wire values")
+  // by ordinal, the order of the cases
+  private val wireValues: Array[String] = values.map(_.toString)
+  private val hashes: Array[Int] = wireValues.map(_.hashCode)
+  // open addressing, at most half full: a hash code's slot holds its ordinal + 1, 0 if empty
+  private val mask: Int = Integer.highestOneBit(values.length * 2 + 1) * 2 - 1
+  private val table: Array[Int] =
+    val t = new Array[Int](mask + 1)
+    var i = 0
+    while i < wireValues.length do
+      var slot = hashes(i) & mask
+      while t(slot) != 0 do slot = (slot + 1) & mask
+      t(slot) = i + 1
+      i += 1
+    t
 
-  private val byWireValue = new java.util.HashMap[String, A](values.length * 2)
-  values.foreach(v => byWireValue.put(wireValues(v.ordinal), v))
+  final def nullValue: A = null.asInstanceOf[A]
 
-  def nullValue: A = null.asInstanceOf[A]
-
-  def decodeValue(in: JsonReader, default: A): A =
-    val s = in.readString(null)
-    if s eq null then default
-    else
-      val v = byWireValue.get(s)
-      if v != null then v
-      else if unknown != null then unknown.asInstanceOf[A]
-      else in.enumValueError(s)
-
-  def encodeValue(x: A, out: JsonWriter): Unit = out.writeVal(wireValues(x.ordinal))
-
-object EnumCodec:
-  def apply[A <: scala.reflect.Enum](values: Array[A], wireValues: String*): EnumCodec[A] =
-    new EnumCodec(values, null, wireValues)
-
-  /** With enumUnknownDefaultCase: a value the spec does not list reads as `unknown` instead of failing. */
-  def withUnknownCase[A <: scala.reflect.Enum](values: Array[A], unknown: A, wireValues: String*): EnumCodec[A] =
-    new EnumCodec(values, unknown, wireValues)
+  final def decodeValue(in: JsonReader, default: A): A =
+    // anything but a string, null included, fails with "expected '\"'"
+    val len  = in.readStringAsCharBuf()
+    val hash = in.charBufToHashCode(len) // String.hashCode of the value
+    var slot = hash & mask
+    var i    = table(slot) - 1
+    while i >= 0 && !(hashes(i) == hash && in.isCharBufEqualsTo(len, wireValues(i))) do
+      slot = (slot + 1) & mask
+      i = table(slot) - 1
+    if i >= 0 then values(i)
+    else if withUnknownCase then values(values.length - 1)
+    else in.enumValueError(len)

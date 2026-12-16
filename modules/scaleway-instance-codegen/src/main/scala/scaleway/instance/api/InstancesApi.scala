@@ -29,14 +29,13 @@ import scaleway.instance.models.ServerCompatibleTypes
 import scaleway.instance.models.UpdateServerRequest
 import scaleway.instance.models.UpdateServerResponse
 import scaleway.instance.JsonSupport.{*, given}
-import scaleway.instance.FormSerializable
-import scaleway.instance.FormStyleFormat
-import scaleway.instance.HeaderSerializable
+import scaleway.instance.ParamEncoding
+import scaleway.instance.ParamSerializer
 import scaleway.instance.ApiKeyLocation
-import scaleway.instance.PathStyleFormat
-import scaleway.instance.PathSerializable
-import scaleway.instance.CookieSerializable
+import scaleway.instance.ParamStyle
 import scaleway.instance.Helpers.*
+import scaleway.instance.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -53,6 +52,9 @@ object InstancesApi:
     InstancesApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
 
 case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): InstancesApi[scaleway.instance.Authorization.BasicAuth] =
     copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
@@ -76,18 +78,18 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId 
    * @param attachServerFileSystemRequest 
    */
-  def attachServerFileSystem(zone: String, serverId: String, attachServerFileSystemRequest: AttachServerFileSystemRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AttachServerFileSystemResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def attachServerFileSystem(zone: AttachServerFileSystemEnums.Zone, serverId: String, attachServerFileSystemRequest: AttachServerFileSystemRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AttachServerFileSystemResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/attach-filesystem"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "attach-filesystem")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(attachServerFileSystemRequest))
-      .response(asJson[AttachServerFileSystemResponse])
+      .body(jsonBody(attachServerFileSystemRequest))
+      .response(asJsonBody[AttachServerFileSystemResponse])
 
   /**
    * Expected answers:
@@ -100,18 +102,18 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId 
    * @param attachServerVolumeRequest 
    */
-  def attachServerVolume(zone: String, serverId: String, attachServerVolumeRequest: AttachServerVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AttachServerVolumeResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def attachServerVolume(zone: AttachServerVolumeEnums.Zone, serverId: String, attachServerVolumeRequest: AttachServerVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AttachServerVolumeResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/attach-volume"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "attach-volume")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(attachServerVolumeRequest))
-      .response(asJson[AttachServerVolumeResponse])
+      .body(jsonBody(attachServerVolumeRequest))
+      .response(asJsonBody[AttachServerVolumeResponse])
 
   /**
    * Create a new Instance of the specified commercial type in the specified zone. Pay attention to the volumes parameter, which takes an object which can be used in different ways to achieve different behaviors. Get more information in the [Technical Information](#technical-information) section of the introduction.
@@ -125,17 +127,17 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param createServerRequest 
    */
-  def createServer(zone: String, createServerRequest: CreateServerRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateServerResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createServer(zone: CreateServerEnums.Zone, createServerRequest: CreateServerRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateServerResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createServerRequest))
-      .response(asJson[CreateServerResponse])
+      .body(jsonBody(createServerRequest))
+      .response(asJsonBody[CreateServerResponse])
 
   /**
    * Delete the Instance with the specified ID.
@@ -149,15 +151,14 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param serverId 
    */
-  def deleteServer(zone: String, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def deleteServer(zone: DeleteServerEnums.Zone, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -172,18 +173,18 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId 
    * @param attachServerFileSystemRequest 
    */
-  def detachServerFileSystem(zone: String, serverId: String, attachServerFileSystemRequest: AttachServerFileSystemRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DetachServerFileSystemResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def detachServerFileSystem(zone: DetachServerFileSystemEnums.Zone, serverId: String, attachServerFileSystemRequest: AttachServerFileSystemRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DetachServerFileSystemResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/detach-filesystem"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "detach-filesystem")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(attachServerFileSystemRequest))
-      .response(asJson[DetachServerFileSystemResponse])
+      .body(jsonBody(attachServerFileSystemRequest))
+      .response(asJsonBody[DetachServerFileSystemResponse])
 
   /**
    * Expected answers:
@@ -196,18 +197,18 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId 
    * @param detachServerVolumeRequest 
    */
-  def detachServerVolume(zone: String, serverId: String, detachServerVolumeRequest: DetachServerVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DetachServerVolumeResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def detachServerVolume(zone: DetachServerVolumeEnums.Zone, serverId: String, detachServerVolumeRequest: DetachServerVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DetachServerVolumeResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/detach-volume"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "detach-volume")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(detachServerVolumeRequest))
-      .response(asJson[DetachServerVolumeResponse])
+      .body(jsonBody(detachServerVolumeRequest))
+      .response(asJsonBody[DetachServerVolumeResponse])
 
   /**
    * Get the details of a specified Instance.
@@ -221,17 +222,16 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param serverId UUID of the Instance you want to get.
    */
-  def getServer(zone: String, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetServerResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def getServer(zone: GetServerEnums.Zone, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetServerResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[GetServerResponse])
+      .response(asJsonBody[GetServerResponse])
 
   /**
    * Get compatible commercial types that can be used to update the Instance. The compatibility of an Instance offer is based on: * the CPU architecture * the OS type * the required l_ssd storage size * the required scratch storage size If the specified Instance offer is flagged as end of service, the best compatible offer is the first returned.
@@ -245,17 +245,16 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param serverId UUID of the Instance you want to get.
    */
-  def getServerCompatibleTypes(zone: String, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ServerCompatibleTypes]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def getServerCompatibleTypes(zone: GetServerCompatibleTypesEnums.Zone, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ServerCompatibleTypes]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/compatible-types"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "compatible-types")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ServerCompatibleTypes])
+      .response(asJsonBody[ServerCompatibleTypes])
 
   /**
    * List all actions (e.g. power on, power off, reboot) that can currently be performed on an Instance.
@@ -269,17 +268,16 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param serverId 
    */
-  def listServerActions(zone: String, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListServerActionsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def listServerActions(zone: ListServerActionsEnums.Zone, serverId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListServerActionsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/action"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "action")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListServerActionsResponse])
+      .response(asJsonBody[ListServerActionsResponse])
 
   /**
    * List all Instances in a specified Availability Zone, e.g. `fr-par-1`.
@@ -308,32 +306,31 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param privateNicMacAddress List Instances associated with the given private NIC MAC address.
    * @param servers List Instances from these server ids (use commas to separate them).
    */
-  def listServers(zone: String, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, name: Option[String] = scala.None, privateIp: Option[String] = scala.None, withoutIp: Option[Boolean] = scala.None, withIp: Option[String] = scala.None, commercialType: Option[String] = scala.None, state: Option[String] = scala.None, tags: Option[String] = scala.None, privateNetwork: Option[String] = scala.None, order: Option[String] = scala.None, privateNetworks: Option[String] = scala.None, privateNicMacAddress: Option[String] = scala.None, servers: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListServersResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listServers(zone: ListServersEnums.Zone, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, name: Option[String] = scala.None, privateIp: Option[String] = scala.None, withoutIp: Option[Boolean] = scala.None, withIp: Option[String] = scala.None, commercialType: Option[String] = scala.None, state: Option[ListServersEnums.State] = scala.None, tags: Option[String] = scala.None, privateNetwork: Option[String] = scala.None, order: Option[ListServersEnums.Order] = scala.None, privateNetworks: Option[String] = scala.None, privateNicMacAddress: Option[String] = scala.None, servers: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListServersResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers"
-        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization", organization, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project", project, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_ip", privateIp, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("without_ip", withoutIp, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("with_ip", withIp, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("commercial_type", commercialType, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("state", state, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_network", privateNetwork, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order", order, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_networks", privateNetworks, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_nic_mac_address", privateNicMacAddress, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("servers", servers, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers")
+        .addQuerySegments(ParamEncoding.query("per_page", perPage, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization", organization, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project", project, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_ip", privateIp, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("without_ip", withoutIp, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("with_ip", withIp, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("commercial_type", commercialType, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("state", state, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_network", privateNetwork, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order", order, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_networks", privateNetworks, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_nic_mac_address", privateNicMacAddress, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("servers", servers, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListServersResponse])
+      .response(asJsonBody[ListServersResponse])
 
   /**
    * Perform an action on an Instance. Available actions are: * `poweron`: Start a stopped Instance. * `poweroff`: Fully stop the Instance and release the hypervisor slot. * `stop_in_place`: Stop the Instance, but keep the slot on the hypervisor. * `reboot`: Stop the instance and restart it. * `backup`: Create an image with all the volumes of an Instance. * `terminate`: Delete the Instance along with its attached local volumes. * `enable_routed_ip`: Migrate the Instance to the new network stack.  The `terminate` action will result in the deletion of `l_ssd` and `scratch` volumes types, `sbs_volume` volumes will only be detached. If you want to preserve your `l_ssd` volumes, you should stop your Instance, detach the volumes to be preserved, then delete your Instance.  The `backup` action can be done with: * No `volumes` key in the body: an image is created with snapshots of all the server volumes, except for the `scratch` volumes types. * `volumes` key in the body with a dictionary as value, in this dictionary volumes UUID as keys and empty dictionaries as values : an image is created with the snapshots of the volumes in `volumes` key. `scratch` volumes types can't be shapshotted.
@@ -348,18 +345,18 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId UUID of the Instance.
    * @param serverActionRequest 
    */
-  def serverAction(zone: String, serverId: String, serverActionRequest: ServerActionRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ServerActionResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def serverAction(zone: ServerActionEnums.Zone, serverId: String, serverActionRequest: ServerActionRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ServerActionResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/action"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "action")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(serverActionRequest))
-      .response(asJson[ServerActionResponse])
+      .body(jsonBody(serverActionRequest))
+      .response(asJsonBody[ServerActionResponse])
 
   /**
    * Update the Instance information, such as name, boot mode, or tags.
@@ -374,17 +371,267 @@ case class InstancesApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param serverId UUID of the Instance.
    * @param updateServerRequest 
    */
-  def updateServer(zone: String, serverId: String, updateServerRequest: UpdateServerRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateServerResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def updateServer(zone: UpdateServerEnums.Zone, serverId: String, updateServerRequest: UpdateServerRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateServerResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateServerRequest))
-      .response(asJson[UpdateServerResponse])
+      .body(jsonBody(updateServerRequest))
+      .response(asJsonBody[UpdateServerResponse])
 
 end InstancesApi
+
+/** Inline enum parameters of attachServerFileSystem. */
+object AttachServerFileSystemEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of attachServerVolume. */
+object AttachServerVolumeEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of createServer. */
+object CreateServerEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteServer. */
+object DeleteServerEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of detachServerFileSystem. */
+object DetachServerFileSystemEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of detachServerVolume. */
+object DetachServerVolumeEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getServer. */
+object GetServerEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getServerCompatibleTypes. */
+object GetServerCompatibleTypesEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listServerActions. */
+object ListServerActionsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listServers. */
+object ListServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum State:
+    case `running`
+    case `stopped`
+    case `stopped in place`
+    case `starting`
+    case `stopping`
+    case `locked`
+
+  object State:
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum Order:
+    case `creation_date_desc`
+    case `creation_date_asc`
+    case `modification_date_desc`
+    case `modification_date_asc`
+
+  object Order:
+    given orderCodec: JsonValueCodec[Order] =
+      new StringEnumCodec[Order](Order.values):
+        def encodeValue(x: Order, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of serverAction. */
+object ServerActionEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateServer. */
+object UpdateServerEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -11,9 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.Action.*
-import scaleway.instance.models.Direction.*
-import scaleway.instance.models.Protocol.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetSecurityGroupRuleRequest(
@@ -29,5 +26,5 @@ case class SetSecurityGroupRuleRequest(
   @named("editable") editable: Option[Boolean] = scala.None
 )
 
-object SetSecurityGroupRuleRequestEnums:
-end SetSecurityGroupRuleRequestEnums
+object SetSecurityGroupRuleRequest:
+end SetSecurityGroupRuleRequest

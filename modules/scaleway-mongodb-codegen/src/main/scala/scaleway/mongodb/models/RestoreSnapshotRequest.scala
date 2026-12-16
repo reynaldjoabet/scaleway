@@ -11,6 +11,8 @@
  */
 package scaleway.mongodb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class RestoreSnapshotRequest(
@@ -21,26 +23,18 @@ case class RestoreSnapshotRequest(
   /* Number of nodes to use for the new Database Instance. */
   @named("node_amount") nodeAmount: Int,
   /* Instance volume type. */
-  @named("volume_type") volumeType: RestoreSnapshotRequestEnums.VolumeType
+  @named("volume_type") volumeType: RestoreSnapshotRequest.VolumeType
 )
 
-object RestoreSnapshotRequestEnums:
+object RestoreSnapshotRequest:
   enum VolumeType:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end RestoreSnapshotRequestEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end RestoreSnapshotRequest

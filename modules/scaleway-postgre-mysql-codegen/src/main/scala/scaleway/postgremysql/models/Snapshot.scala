@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Snapshot(
@@ -22,7 +24,7 @@ case class Snapshot(
   /* Name of the snapshot. */
   @named("name") name: Option[String] = scala.None,
   /* Status of the snapshot. */
-  @named("status") status: Option[SnapshotEnums.Status] = scala.None,
+  @named("status") status: Option[Snapshot.Status] = scala.None,
   /* Size of the snapshot. (in bytes) */
   @named("size") size: Option[Int] = scala.None,
   /* Expiration date (must follow the ISO 8601 format). (RFC 3339 format) */
@@ -40,7 +42,7 @@ case class Snapshot(
   @named("region") region: Option[String] = scala.None
 )
 
-object SnapshotEnums:
+object Snapshot:
   enum Status:
     case `unknown`
     case `creating`
@@ -49,22 +51,10 @@ object SnapshotEnums:
     case `deleting`
     case `error`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "restoring" => "restoring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SnapshotEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Snapshot

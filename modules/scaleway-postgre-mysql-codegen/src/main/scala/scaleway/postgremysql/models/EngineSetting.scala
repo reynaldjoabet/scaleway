@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class EngineSetting(
@@ -23,7 +25,7 @@ case class EngineSetting(
   /* Setting description. */
   @named("description") description: Option[String] = scala.None,
   /* Setting type. */
-  @named("property_type") propertyType: Option[EngineSettingEnums.PropertyType] = scala.None,
+  @named("property_type") propertyType: Option[EngineSetting.PropertyType] = scala.None,
   /* Setting base unit. */
   @named("unit") unit: Option[String] = scala.None,
   /* Validation regex for string type settings. */
@@ -36,25 +38,16 @@ case class EngineSetting(
   @named("float_max") floatMax: Option[ScalewayRdbV1EngineSettingFloatMax] = scala.None
 )
 
-object EngineSettingEnums:
+object EngineSetting:
   enum PropertyType:
     case `BOOLEAN`
     case `INT`
     case `STRING`
     case `FLOAT`
+    case `unknown_default_open_api`
 
   object PropertyType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given propertyTypeCodec: JsonValueCodec[PropertyType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "BOOLEAN" => "BOOLEAN"
-            case "INT" => "INT"
-            case "STRING" => "STRING"
-            case "FLOAT" => "FLOAT"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end EngineSettingEnums
+    given propertyTypeCodec: JsonValueCodec[PropertyType] =
+      new StringEnumCodec[PropertyType](PropertyType.values, withUnknownCase = true):
+        def encodeValue(x: PropertyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end EngineSetting

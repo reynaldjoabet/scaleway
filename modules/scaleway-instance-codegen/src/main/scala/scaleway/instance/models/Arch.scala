@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum Arch:
@@ -19,20 +20,11 @@ enum Arch:
   case `x86_64`
   case `arm`
   case `arm64`
+  case `unknown_default_open_api`
 
 object Arch:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_arch" => "unknown_arch"
-          case "x86_64" => "x86_64"
-          case "arm" => "arm"
-          case "arm64" => "arm64"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given archCodec: JsonValueCodec[Arch] =
+    new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+      def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Arch
 

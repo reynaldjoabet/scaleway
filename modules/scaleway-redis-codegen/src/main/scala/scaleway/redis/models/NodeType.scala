@@ -11,13 +11,15 @@
  */
 package scaleway.redis.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.redis.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class NodeType(
   /* Node type name. */
   @named("name") name: Option[String] = scala.None,
   /* Current stock status of the node type. */
-  @named("stock_status") stockStatus: Option[NodeTypeEnums.StockStatus] = scala.None,
+  @named("stock_status") stockStatus: Option[NodeType.StockStatus] = scala.None,
   /* Current specifications of the offer. */
   @named("description") description: Option[String] = scala.None,
   /* Number of virtual CPUs. */
@@ -32,25 +34,16 @@ case class NodeType(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object NodeTypeEnums:
+object NodeType:
   enum StockStatus:
     case `unknown`
     case `low_stock`
     case `out_of_stock`
     case `available`
+    case `unknown_default_open_api`
 
   object StockStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stockStatusCodec: JsonValueCodec[StockStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "low_stock" => "low_stock"
-            case "out_of_stock" => "out_of_stock"
-            case "available" => "available"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end NodeTypeEnums
+    given stockStatusCodec: JsonValueCodec[StockStatus] =
+      new StringEnumCodec[StockStatus](StockStatus.values, withUnknownCase = true):
+        def encodeValue(x: StockStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end NodeType

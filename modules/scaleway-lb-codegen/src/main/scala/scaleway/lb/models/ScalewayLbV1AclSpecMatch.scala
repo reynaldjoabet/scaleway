@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -22,7 +24,7 @@ case class ScalewayLbV1AclSpecMatch(
   /* Defines whether Edge Services IPs should be matched. */
   @named("ips_edge_services") ipsEdgeServices: Option[Boolean] = scala.None,
   /* Type of HTTP filter to match. Extracts the request's URL path, which starts at the first slash and ends before the question mark (without the host part). Defines where to filter for the http_filter_value. Only supported for HTTP backends. */
-  @named("http_filter") httpFilter: Option[ScalewayLbV1AclSpecMatchEnums.HttpFilter] = scala.None,
+  @named("http_filter") httpFilter: Option[ScalewayLbV1AclSpecMatch.HttpFilter] = scala.None,
   /* List of values to filter for. */
   @named("http_filter_value") httpFilterValue: Option[Seq[String]] = scala.None,
   /* Name of the HTTP header to filter on if `http_header_match` was selected in `http_filter`. */
@@ -31,27 +33,17 @@ case class ScalewayLbV1AclSpecMatch(
   @named("invert") invert: Option[Boolean] = scala.None
 )
 
-object ScalewayLbV1AclSpecMatchEnums:
+object ScalewayLbV1AclSpecMatch:
   enum HttpFilter:
     case `acl_http_filter_none`
     case `path_begin`
     case `path_end`
     case `regex`
     case `http_header_match`
+    case `unknown_default_open_api`
 
   object HttpFilter:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given httpFilterCodec: JsonValueCodec[HttpFilter] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "acl_http_filter_none" => "acl_http_filter_none"
-            case "path_begin" => "path_begin"
-            case "path_end" => "path_end"
-            case "regex" => "regex"
-            case "http_header_match" => "http_header_match"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayLbV1AclSpecMatchEnums
+    given httpFilterCodec: JsonValueCodec[HttpFilter] =
+      new StringEnumCodec[HttpFilter](HttpFilter.values, withUnknownCase = true):
+        def encodeValue(x: HttpFilter, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayLbV1AclSpecMatch

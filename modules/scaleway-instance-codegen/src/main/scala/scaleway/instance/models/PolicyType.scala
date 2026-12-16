@@ -11,24 +11,18 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum PolicyType:
   case `max_availability`
   case `low_latency`
+  case `unknown_default_open_api`
 
 object PolicyType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given policyTypeCodec: JsonValueCodec[PolicyType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "max_availability" => "max_availability"
-          case "low_latency" => "low_latency"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given policyTypeCodec: JsonValueCodec[PolicyType] =
+    new StringEnumCodec[PolicyType](PolicyType.values, withUnknownCase = true):
+      def encodeValue(x: PolicyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end PolicyType
 

@@ -11,7 +11,6 @@
  */
 package scaleway.iam.models
 
-import scaleway.iam.models.ModelType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -23,5 +22,5 @@ case class ScalewayIamV1alpha1ConnectionUser(
   @named("type") `type`: Option[ModelType] = scala.None
 )
 
-object ScalewayIamV1alpha1ConnectionUserEnums:
-end ScalewayIamV1alpha1ConnectionUserEnums
+object ScalewayIamV1alpha1ConnectionUser:
+end ScalewayIamV1alpha1ConnectionUser

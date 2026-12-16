@@ -11,6 +11,8 @@
  */
 package scaleway.secretmanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateSecretRequest(
@@ -23,7 +25,7 @@ case class CreateSecretRequest(
   /* Description of the secret. */
   @named("description") description: Option[String] = scala.None,
   /* Type of the secret. (Optional.) See the `Secret.Type` enum for a description of values. If not specified, the type is `Opaque`. */
-  @named("type") `type`: Option[CreateSecretRequestEnums.Type] = scala.None,
+  @named("type") `type`: Option[CreateSecretRequest.Type] = scala.None,
   /* Path of the secret. (Optional.) Location of the secret in the directory structure. If not specified, the path is `/`. */
   @named("path") path: Option[String] = scala.None,
   @named("ephemeral_policy") ephemeralPolicy: Option[CreateSecretRequestEphemeralPolicy] = scala.None,
@@ -33,7 +35,7 @@ case class CreateSecretRequest(
   @named("key_id") keyId: Option[String] = scala.None
 )
 
-object CreateSecretRequestEnums:
+object CreateSecretRequest:
   enum Type:
     case `unknown_type`
     case `opaque`
@@ -42,22 +44,10 @@ object CreateSecretRequestEnums:
     case `basic_credentials`
     case `database_credentials`
     case `ssh_key`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "opaque" => "opaque"
-            case "certificate" => "certificate"
-            case "key_value" => "key_value"
-            case "basic_credentials" => "basic_credentials"
-            case "database_credentials" => "database_credentials"
-            case "ssh_key" => "ssh_key"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateSecretRequestEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateSecretRequest

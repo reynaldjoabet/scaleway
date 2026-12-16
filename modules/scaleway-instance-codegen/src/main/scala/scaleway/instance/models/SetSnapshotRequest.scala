@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.State.*
-import scaleway.instance.models.VolumeType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetSnapshotRequest(
@@ -33,5 +31,5 @@ case class SetSnapshotRequest(
   @named("tags") tags: Option[Seq[String]] = scala.None
 )
 
-object SetSnapshotRequestEnums:
-end SetSnapshotRequestEnums
+object SetSnapshotRequest:
+end SetSnapshotRequest

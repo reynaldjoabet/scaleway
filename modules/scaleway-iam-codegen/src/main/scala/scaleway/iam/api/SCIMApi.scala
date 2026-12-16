@@ -16,14 +16,13 @@ import scaleway.iam.models.ListScimTokensResponse
 import scaleway.iam.models.Scim
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
+import scaleway.iam.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object SCIMApi:
     SCIMApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): SCIMApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -62,15 +64,14 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param scimId ID of the SCIM configuration.
    */
   def createScimToken(scimId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateScimTokenResponse]] =
-    val scimIdPathParam = PathSerializable.serialize("scim_id", scimId, PathStyleFormat.SIMPLE, false)
+    val scimIdPathParam = ParamEncoding.path("scim_id", scimId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/scim/${scimIdPathParam}/tokens"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "scim", scimIdPathParam, "tokens")
 
     basicRequest
       .method(Method.POST, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[CreateScimTokenResponse])
+      .response(asJsonBody[CreateScimTokenResponse])
 
   /**
    * Expected answers:
@@ -82,13 +83,12 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param scimId ID of the SCIM configuration.
    */
   def deleteScim(scimId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val scimIdPathParam = PathSerializable.serialize("scim_id", scimId, PathStyleFormat.SIMPLE, false)
+    val scimIdPathParam = ParamEncoding.path("scim_id", scimId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/scim/${scimIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "scim", scimIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -102,13 +102,12 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param tokenId The SCIM token ID.
    */
   def deleteScimToken(tokenId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val tokenIdPathParam = PathSerializable.serialize("token_id", tokenId, PathStyleFormat.SIMPLE, false)
+    val tokenIdPathParam = ParamEncoding.path("token_id", tokenId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/scim-tokens/${tokenIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "scim-tokens", tokenIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -123,16 +122,16 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param body 
    */
   def enableOrganizationScim(organizationId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Scim]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/scim"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "organizations", organizationIdPathParam, "scim")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[Scim])
+      .body(jsonBody(body))
+      .response(asJsonBody[Scim])
 
   /**
    * Expected answers:
@@ -144,15 +143,14 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param organizationId 
    */
   def getOrganizationScim(organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Scim]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/scim"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "organizations", organizationIdPathParam, "scim")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Scim])
+      .response(asJsonBody[Scim])
 
   /**
    * Expected answers:
@@ -166,18 +164,28 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param page Requested page number. Value must be greater or equal to 1.
    * @param pageSize Number of items per page. Value must be between 1 and 100.
    */
-  def listScimTokens(scimId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListScimTokensResponse]] =
-    val scimIdPathParam = PathSerializable.serialize("scim_id", scimId, PathStyleFormat.SIMPLE, false)
+  def listScimTokens(scimId: String, orderBy: Option[ListScimTokensEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListScimTokensResponse]] =
+    val scimIdPathParam = ParamEncoding.path("scim_id", scimId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/scim/${scimIdPathParam}/tokens"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "scim", scimIdPathParam, "tokens")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListScimTokensResponse])
+      .response(asJsonBody[ListScimTokensResponse])
 
 end SCIMApi
+
+/** Inline enum parameters of listScimTokens. */
+object ListScimTokensEnums:
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.Arch.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Bootscript(
@@ -30,5 +29,5 @@ case class Bootscript(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object BootscriptEnums:
-end BootscriptEnums
+object Bootscript:
+end Bootscript

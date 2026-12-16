@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -18,27 +20,19 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class UpdateAclRequestAction(
   /* Action to take when incoming traffic matches an ACL filter. */
-  @named("type") `type`: Option[UpdateAclRequestActionEnums.Type] = scala.None,
+  @named("type") `type`: Option[UpdateAclRequestAction.Type] = scala.None,
   @named("redirect") redirect: Option[UpdateAclRequestActionRedirect] = scala.None
 )
 
-object UpdateAclRequestActionEnums:
+object UpdateAclRequestAction:
   enum Type:
     case `allow`
     case `deny`
     case `redirect`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "allow" => "allow"
-            case "deny" => "deny"
-            case "redirect" => "redirect"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateAclRequestActionEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateAclRequestAction

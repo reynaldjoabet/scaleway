@@ -12,6 +12,8 @@
 package scaleway.vpc.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpc.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Route(
@@ -38,12 +40,12 @@ case class Route(
   /* Defines whether the route can be modified or deleted by the user. */
   @named("is_read_only") isReadOnly: Option[Boolean] = scala.None,
   /* Type of the Route. */
-  @named("type") `type`: Option[RouteEnums.Type] = scala.None,
+  @named("type") `type`: Option[Route.Type] = scala.None,
   /* Region of the Route. */
   @named("region") region: Option[String] = scala.None
 )
 
-object RouteEnums:
+object Route:
   enum Type:
     case `unknown_route_type`
     case `subnet`
@@ -51,21 +53,10 @@ object RouteEnums:
     case `custom`
     case `interlink`
     case `s2s_vpn`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_route_type" => "unknown_route_type"
-            case "subnet" => "subnet"
-            case "default" => "default"
-            case "custom" => "custom"
-            case "interlink" => "interlink"
-            case "s2s_vpn" => "s2s_vpn"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end RouteEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Route

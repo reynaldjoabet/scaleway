@@ -13,14 +13,13 @@ package scaleway.mongodb.api
 
 import scaleway.mongodb.models.ListDatabasesResponse
 import scaleway.mongodb.JsonSupport.{*, given}
-import scaleway.mongodb.FormSerializable
-import scaleway.mongodb.FormStyleFormat
-import scaleway.mongodb.HeaderSerializable
+import scaleway.mongodb.ParamEncoding
+import scaleway.mongodb.ParamSerializer
 import scaleway.mongodb.ApiKeyLocation
-import scaleway.mongodb.PathStyleFormat
-import scaleway.mongodb.PathSerializable
-import scaleway.mongodb.CookieSerializable
+import scaleway.mongodb.ParamStyle
 import scaleway.mongodb.Helpers.*
+import scaleway.mongodb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object Databases:
     Databases(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
 
 case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): Databases[scaleway.mongodb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
@@ -64,19 +66,36 @@ case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param page 
    * @param pageSize 
    */
-  def listDatabases(region: String, instanceId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listDatabases(region: ListDatabasesEnums.Region, instanceId: String, orderBy: Option[ListDatabasesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/databases"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "databases")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListDatabasesResponse])
+      .response(asJsonBody[ListDatabasesResponse])
 
 end Databases
+
+/** Inline enum parameters of listDatabases. */
+object ListDatabasesEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

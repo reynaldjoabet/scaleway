@@ -13,14 +13,13 @@ package scaleway.s2svpn.api
 
 import scaleway.s2svpn.models.ListVpnGatewayTypesResponse
 import scaleway.s2svpn.JsonSupport.{*, given}
-import scaleway.s2svpn.FormSerializable
-import scaleway.s2svpn.FormStyleFormat
-import scaleway.s2svpn.HeaderSerializable
+import scaleway.s2svpn.ParamEncoding
+import scaleway.s2svpn.ParamSerializer
 import scaleway.s2svpn.ApiKeyLocation
-import scaleway.s2svpn.PathStyleFormat
-import scaleway.s2svpn.PathSerializable
-import scaleway.s2svpn.CookieSerializable
+import scaleway.s2svpn.ParamStyle
 import scaleway.s2svpn.Helpers.*
+import scaleway.s2svpn.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object VPNGatewayTypesApi:
     VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.BearerToken(token))
 
 case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.BasicAuth] =
     copy(authConfig = scaleway.s2svpn.Authorization.BasicAuth(username, password))
 
@@ -62,17 +64,29 @@ case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param page Page number to return.
    * @param pageSize Maximum number of VPN gateway types to return per page.
    */
-  def listVpnGatewayTypes(region: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewayTypesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listVpnGatewayTypes(region: ListVpnGatewayTypesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewayTypesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/s2s-vpn/v1alpha1/regions/${regionPathParam}/vpn-gateway-types"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateway-types")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.s2svpn.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListVpnGatewayTypesResponse])
+      .response(asJsonBody[ListVpnGatewayTypesResponse])
 
 end VPNGatewayTypesApi
+
+/** Inline enum parameters of listVpnGatewayTypes. */
+object ListVpnGatewayTypesEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.Arch.*
-import scaleway.instance.models.State.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -40,5 +38,5 @@ case class ScalewayInstanceV1ServerImage(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object ScalewayInstanceV1ServerImageEnums:
-end ScalewayInstanceV1ServerImageEnums
+object ScalewayInstanceV1ServerImage:
+end ScalewayInstanceV1ServerImage

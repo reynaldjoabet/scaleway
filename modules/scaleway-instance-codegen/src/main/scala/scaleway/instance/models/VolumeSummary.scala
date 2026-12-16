@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.VolumeType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VolumeSummary(
@@ -22,5 +21,5 @@ case class VolumeSummary(
   @named("volume_type") volumeType: Option[VolumeType] = scala.None
 )
 
-object VolumeSummaryEnums:
-end VolumeSummaryEnums
+object VolumeSummary:
+end VolumeSummary

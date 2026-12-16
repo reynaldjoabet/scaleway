@@ -22,14 +22,13 @@ import scaleway.kubernetes.models.UpdateClusterRequest
 import scaleway.kubernetes.models.UpgradeClusterRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.kubernetes.JsonSupport.{*, given}
-import scaleway.kubernetes.FormSerializable
-import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.HeaderSerializable
+import scaleway.kubernetes.ParamEncoding
+import scaleway.kubernetes.ParamSerializer
 import scaleway.kubernetes.ApiKeyLocation
-import scaleway.kubernetes.PathStyleFormat
-import scaleway.kubernetes.PathSerializable
-import scaleway.kubernetes.CookieSerializable
+import scaleway.kubernetes.ParamStyle
 import scaleway.kubernetes.Helpers.*
+import scaleway.kubernetes.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -46,6 +45,9 @@ object ClustersApi:
     ClustersApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
 
 case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): ClustersApi[scaleway.kubernetes.Authorization.BasicAuth] =
     copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
@@ -70,17 +72,17 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param createClusterRequest 
    */
-  def createCluster(region: String, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createCluster(region: CreateClusterEnums.Region, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createClusterRequest))
-      .response(asJson[Cluster])
+      .body(jsonBody(createClusterRequest))
+      .response(asJsonBody[Cluster])
 
   /**
    * Delete a specific Kubernetes cluster and all its associated pools and nodes, and possibly its associated Load Balancers or Block Volumes.
@@ -95,18 +97,17 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId ID of the cluster to delete.
    * @param withAdditionalResources Defines whether all volumes (including retain volume type), empty Private Networks and Load Balancers with a name starting with the cluster ID will also be deleted.
    */
-  def deleteCluster(region: String, clusterId: String, withAdditionalResources: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def deleteCluster(region: DeleteClusterEnums.Region, clusterId: String, withAdditionalResources: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
-        .addParams(FormSerializable.serialize("with_additional_resources", withAdditionalResources, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam)
+        .addQuerySegments(ParamEncoding.query("with_additional_resources", withAdditionalResources, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Cluster])
+      .response(asJsonBody[Cluster])
 
   /**
    * Retrieve information about a specific Kubernetes cluster.
@@ -120,17 +121,16 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId ID of the requested cluster.
    */
-  def getCluster(region: String, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def getCluster(region: GetClusterEnums.Region, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Cluster])
+      .response(asJsonBody[Cluster])
 
   /**
    * Download the Kubernetes cluster config file (also known as `kubeconfig`) for a specific cluster to use it with `kubectl`. Tip: add `?dl=1` at the end of the URL to directly retrieve the base64 decoded kubeconfig. If you choose not to, the kubeconfig will be base64 encoded.
@@ -145,18 +145,17 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId Cluster ID for which to download the kubeconfig.
    * @param redacted Hide the legacy token from the kubeconfig.
    */
-  def getClusterKubeConfig(region: String, clusterId: String, redacted: Option[Boolean] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def getClusterKubeConfig(region: GetClusterKubeConfigEnums.Region, clusterId: String, redacted: Option[Boolean] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/kubeconfig"
-        .addParams(FormSerializable.serialize("redacted", redacted, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "kubeconfig")
+        .addQuerySegments(ParamEncoding.query("redacted", redacted, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asFile(File.createTempFile("download", ".tmp")).mapWithMetadata((result, metadata) => result.left.map(errStr => ResponseException.DeserializationException(errStr, new Exception(errStr), metadata))))
+      .response(asFile(temporaryDownloadFile()).mapWithMetadata((result, metadata) => result.left.map(body => ResponseException.UnexpectedStatusCode(body, metadata))))
 
   /**
    * List the cluster types that a specific Kubernetes cluster is allowed to switch to.
@@ -170,17 +169,16 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId Cluster ID for which the available Kubernetes types will be listed.
    */
-  def listClusterAvailableTypes(region: String, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterAvailableTypesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def listClusterAvailableTypes(region: ListClusterAvailableTypesEnums.Region, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterAvailableTypesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/available-types"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "available-types")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClusterAvailableTypesResponse])
+      .response(asJsonBody[ListClusterAvailableTypesResponse])
 
   /**
    * List the versions that a specific Kubernetes cluster is allowed to upgrade to. Results will include every patch version greater than the current patch, as well as one minor version ahead of the current version. Any upgrade skipping a minor version will not work.
@@ -194,17 +192,16 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param clusterId Cluster ID for which the available Kubernetes versions will be listed.
    */
-  def listClusterAvailableVersions(region: String, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterAvailableVersionsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def listClusterAvailableVersions(region: ListClusterAvailableVersionsEnums.Region, clusterId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterAvailableVersionsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/available-versions"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "available-versions")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClusterAvailableVersionsResponse])
+      .response(asJsonBody[ListClusterAvailableVersionsResponse])
 
   /**
    * List all existing Kubernetes clusters in a specific region.
@@ -227,26 +224,25 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param privateNetworkId Private Network ID to filter on, only clusters within this Private Network will be returned.
    * @param version Version to filter on, only cluster matching this prefix version will be returned.
    */
-  def listClusters(region: String, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[String] = scala.None, `type`: Option[String] = scala.None, privateNetworkId: Option[String] = scala.None, version: Option[String] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listClusters(region: ListClustersEnums.Region, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[ListClustersEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[ListClustersEnums.Status] = scala.None, `type`: Option[String] = scala.None, privateNetworkId: Option[String] = scala.None, version: Option[String] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters"
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("type", `type`, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_network_id", privateNetworkId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("version", version, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters")
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("type", `type`, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_network_id", privateNetworkId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("version", version, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClustersResponse])
+      .response(asJsonBody[ListClustersResponse])
 
   /**
    * Reset the admin token for a specific Kubernetes cluster. This will revoke the old admin token (which will not be usable afterwards) and create a new one. Note that you will need to download the kubeconfig again to keep interacting with the cluster.
@@ -261,17 +257,17 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId Cluster ID on which the admin token will be renewed.
    * @param body 
    */
-  def resetClusterAdminToken(region: String, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def resetClusterAdminToken(region: ResetClusterAdminTokenEnums.Region, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/reset-admin-token"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "reset-admin-token")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
+      .body(jsonBody(body))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -287,18 +283,18 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId ID of the cluster to migrate from one type to another.
    * @param setClusterTypeRequest 
    */
-  def setClusterType(region: String, clusterId: String, setClusterTypeRequest: SetClusterTypeRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def setClusterType(region: SetClusterTypeEnums.Region, clusterId: String, setClusterTypeRequest: SetClusterTypeRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/set-type"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "set-type")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setClusterTypeRequest))
-      .response(asJson[Cluster])
+      .body(jsonBody(setClusterTypeRequest))
+      .response(asJsonBody[Cluster])
 
   /**
    * Update information on a specific Kubernetes cluster. You can update details such as its name, description, tags and configuration. To upgrade a cluster, you will need to use the dedicated endpoint.
@@ -313,18 +309,18 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId ID of the cluster to update.
    * @param updateClusterRequest 
    */
-  def updateCluster(region: String, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def updateCluster(region: UpdateClusterEnums.Region, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateClusterRequest))
-      .response(asJson[Cluster])
+      .body(jsonBody(updateClusterRequest))
+      .response(asJsonBody[Cluster])
 
   /**
    * Upgrade a specific Kubernetes cluster and possibly its associated pools to a specific and supported Kubernetes version.
@@ -339,17 +335,190 @@ case class ClustersApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param clusterId ID of the cluster to upgrade.
    * @param upgradeClusterRequest 
    */
-  def upgradeCluster(region: String, clusterId: String, upgradeClusterRequest: UpgradeClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def upgradeCluster(region: UpgradeClusterEnums.Region, clusterId: String, upgradeClusterRequest: UpgradeClusterRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/upgrade"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "upgrade")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(upgradeClusterRequest))
-      .response(asJson[Cluster])
+      .body(jsonBody(upgradeClusterRequest))
+      .response(asJsonBody[Cluster])
 
 end ClustersApi
+
+/** Inline enum parameters of createCluster. */
+object CreateClusterEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteCluster. */
+object DeleteClusterEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getCluster. */
+object GetClusterEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getClusterKubeConfig. */
+object GetClusterKubeConfigEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listClusterAvailableTypes. */
+object ListClusterAvailableTypesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listClusterAvailableVersions. */
+object ListClusterAvailableVersionsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listClusters. */
+object ListClustersEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+    case `version_asc`
+    case `version_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum Status:
+    case `unknown`
+    case `creating`
+    case `ready`
+    case `deleting`
+    case `deleted`
+    case `updating`
+    case `locked`
+    case `pool_required`
+
+  object Status:
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of resetClusterAdminToken. */
+object ResetClusterAdminTokenEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setClusterType. */
+object SetClusterTypeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateCluster. */
+object UpdateClusterEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of upgradeCluster. */
+object UpgradeClusterEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

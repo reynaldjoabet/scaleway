@@ -15,14 +15,13 @@ import scaleway.mongodb.models.ListMaintenancesResponse
 import scaleway.mongodb.models.Maintenance
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.mongodb.JsonSupport.{*, given}
-import scaleway.mongodb.FormSerializable
-import scaleway.mongodb.FormStyleFormat
-import scaleway.mongodb.HeaderSerializable
+import scaleway.mongodb.ParamEncoding
+import scaleway.mongodb.ParamSerializer
 import scaleway.mongodb.ApiKeyLocation
-import scaleway.mongodb.PathStyleFormat
-import scaleway.mongodb.PathSerializable
-import scaleway.mongodb.CookieSerializable
+import scaleway.mongodb.ParamStyle
 import scaleway.mongodb.Helpers.*
+import scaleway.mongodb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object MaintenanceOperations:
     MaintenanceOperations(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
 
 case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): MaintenanceOperations[scaleway.mongodb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
@@ -62,18 +64,18 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param maintenanceId (UUID format)
    * @param body 
    */
-  def applyMaintenance(region: String, maintenanceId: String, body: io.circe.Json)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val maintenanceIdPathParam = PathSerializable.serialize("maintenance_id", maintenanceId, PathStyleFormat.SIMPLE, false)
+  def applyMaintenance(region: ApplyMaintenanceEnums.Region, maintenanceId: String, body: io.circe.Json)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val maintenanceIdPathParam = ParamEncoding.path("maintenance_id", maintenanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/maintenances/${maintenanceIdPathParam}/apply"
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "maintenances", maintenanceIdPathParam, "apply")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[Maintenance])
+      .body(jsonBody(body))
+      .response(asJsonBody[Maintenance])
 
   /**
    * Expected answers:
@@ -85,17 +87,16 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param region The region you want to target
    * @param maintenanceId ID of the maintenance. (UUID format)
    */
-  def getMaintenance(region: String, maintenanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val maintenanceIdPathParam = PathSerializable.serialize("maintenance_id", maintenanceId, PathStyleFormat.SIMPLE, false)
+  def getMaintenance(region: GetMaintenanceEnums.Region, maintenanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val maintenanceIdPathParam = ParamEncoding.path("maintenance_id", maintenanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/maintenances/${maintenanceIdPathParam}"
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "maintenances", maintenanceIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Maintenance])
+      .response(asJsonBody[Maintenance])
 
   /**
    * Expected answers:
@@ -110,19 +111,60 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param page 
    * @param pageSize 
    */
-  def listMaintenances(region: String, instanceId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListMaintenancesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listMaintenances(region: ListMaintenancesEnums.Region, instanceId: String, orderBy: Option[ListMaintenancesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListMaintenancesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/maintenances"
-        .addParams(FormSerializable.serialize("instance_id", instanceId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "maintenances")
+        .addQuerySegments(ParamEncoding.query("instance_id", instanceId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListMaintenancesResponse])
+      .response(asJsonBody[ListMaintenancesResponse])
 
 end MaintenanceOperations
+
+/** Inline enum parameters of applyMaintenance. */
+object ApplyMaintenanceEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getMaintenance. */
+object GetMaintenanceEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listMaintenances. */
+object ListMaintenancesEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `starts_at_asc`
+    case `starts_at_desc`
+    case `stops_at_asc`
+    case `stops_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

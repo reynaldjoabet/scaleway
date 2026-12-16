@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateServerRequest(
@@ -32,7 +34,7 @@ case class CreateServerRequest(
   /* A list of reserved IP IDs to attach to the Instance. */
   @named("public_ips") publicIps: Option[Seq[String]] = scala.None,
   /* Boot type to use. */
-  @named("boot_type") bootType: Option[CreateServerRequestEnums.BootType] = scala.None,
+  @named("boot_type") bootType: Option[CreateServerRequest.BootType] = scala.None,
   /* Instance Organization ID. */
   @named("organization") organization: Option[String] = scala.None,
   /* Instance Project ID. */
@@ -49,23 +51,15 @@ case class CreateServerRequest(
   @named("protected") `protected`: Option[Boolean] = scala.None
 )
 
-object CreateServerRequestEnums:
+object CreateServerRequest:
   enum BootType:
     case `local`
     case `bootscript`
     case `rescue`
+    case `unknown_default_open_api`
 
   object BootType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bootTypeCodec: JsonValueCodec[BootType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "local" => "local"
-            case "bootscript" => "bootscript"
-            case "rescue" => "rescue"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateServerRequestEnums
+    given bootTypeCodec: JsonValueCodec[BootType] =
+      new StringEnumCodec[BootType](BootType.values, withUnknownCase = true):
+        def encodeValue(x: BootType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateServerRequest

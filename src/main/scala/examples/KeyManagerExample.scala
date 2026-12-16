@@ -19,13 +19,11 @@ import scaleway.keymanager.api.ListKeysEnums
 import scaleway.keymanager.api.RotateKeyEnums
 import scaleway.keymanager.models.CreateKeyRequest
 import scaleway.keymanager.models.CreateKeyRequestUsage
-import scaleway.keymanager.models.CreateKeyRequestUsageEnums
 import scaleway.keymanager.models.DecryptRequest
 import scaleway.keymanager.models.DecryptRequestAssociatedData
 import scaleway.keymanager.models.EncryptRequest
 import scaleway.keymanager.models.EncryptRequestAssociatedData
 import scaleway.keymanager.models.GenerateDataKeyRequest
-import scaleway.keymanager.models.GenerateDataKeyRequestEnums
 import scaleway.keymanager.models.Key
 
 /**
@@ -94,7 +92,7 @@ object KeyManagerExample extends IOApp.Simple {
                 usage = Some(
                   CreateKeyRequestUsage(
                     symmetricEncryption =
-                      Some(CreateKeyRequestUsageEnums.SymmetricEncryption.`aes_256_gcm`)
+                      Some(CreateKeyRequestUsage.SymmetricEncryption.`aes_256_gcm`)
                   )
                 ),
                 description = Some("Created by KeyManagerExample -- safe to delete"),
@@ -150,7 +148,7 @@ object KeyManagerExample extends IOApp.Simple {
                            GenerateDataKeyEnums.Region.valueOf(region),
                            keyId,
                            GenerateDataKeyRequest(
-                             algorithm = Some(GenerateDataKeyRequestEnums.Algorithm.`aes_256_gcm`),
+                             algorithm = Some(GenerateDataKeyRequest.Algorithm.`aes_256_gcm`),
                              withoutPlaintext = Some(false)
                            )
                          )

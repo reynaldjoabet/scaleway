@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateInstanceRequest(
@@ -37,7 +39,7 @@ case class CreateInstanceRequest(
   /* List of engine settings to be set upon Database Instance initialization. */
   @named("init_settings") initSettings: Option[Seq[InstanceSetting]] = scala.None,
   /* Type of volume where data is stored (lssd, bssd, ...). */
-  @named("volume_type") volumeType: Option[CreateInstanceRequestEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[CreateInstanceRequest.VolumeType] = scala.None,
   /* Volume size when volume_type is not lssd. (in bytes) */
   @named("volume_size") volumeSize: Option[Int] = scala.None,
   /* One or multiple EndpointSpec used to expose your Database Instance. A load_balancer public endpoint is systematically created. */
@@ -47,25 +49,16 @@ case class CreateInstanceRequest(
   @named("encryption") encryption: Option[CreateInstanceRequestEncryption] = scala.None
 )
 
-object CreateInstanceRequestEnums:
+object CreateInstanceRequest:
   enum VolumeType:
     case `lssd`
     case `bssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "lssd" => "lssd"
-            case "bssd" => "bssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateInstanceRequestEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateInstanceRequest

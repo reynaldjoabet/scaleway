@@ -16,14 +16,13 @@ import scaleway.lb.models.CreateCertificateRequest
 import scaleway.lb.models.ListCertificatesResponse
 import scaleway.lb.models.UpdateCertificateRequest
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
-import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
-import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
+import scaleway.lb.ParamStyle
 import scaleway.lb.Helpers.*
+import scaleway.lb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object CertificateApi:
     CertificateApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
 
 case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): CertificateApi[scaleway.lb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
@@ -65,18 +67,18 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param lbId Load Balancer ID.
    * @param createCertificateRequest 
    */
-  def createCertificate(zone: String, lbId: String, createCertificateRequest: CreateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def createCertificate(zone: CreateCertificateEnums.Zone, lbId: String, createCertificateRequest: CreateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/certificates"
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "certificates")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createCertificateRequest))
-      .response(asJson[Certificate])
+      .body(jsonBody(createCertificateRequest))
+      .response(asJsonBody[Certificate])
 
   /**
    * Delete an SSL/TLS certificate, specified by its certificate ID. Deleting a certificate is irreversible and cannot be undone.
@@ -90,15 +92,14 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param certificateId Certificate ID.
    */
-  def deleteCertificate(zone: String, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val certificateIdPathParam = PathSerializable.serialize("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
+  def deleteCertificate(zone: DeleteCertificateEnums.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/certificates/${certificateIdPathParam}"
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "certificates", certificateIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -114,17 +115,16 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param certificateId Certificate ID.
    */
-  def getCertificate(zone: String, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val certificateIdPathParam = PathSerializable.serialize("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
+  def getCertificate(zone: GetCertificateEnums.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/certificates/${certificateIdPathParam}"
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "certificates", certificateIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Certificate])
+      .response(asJsonBody[Certificate])
 
   /**
    * List all the SSL/TLS certificates on a given Load Balancer. The response is an array of certificate objects, which are by default listed in ascending order of creation date.
@@ -142,21 +142,20 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param pageSize Number of certificates to return.
    * @param name Certificate name to filter for, only certificates of this name will be returned.
    */
-  def listCertificates(zone: String, lbId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCertificatesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val lbIdPathParam = PathSerializable.serialize("lb_id", lbId, PathStyleFormat.SIMPLE, false)
+  def listCertificates(zone: ListCertificatesEnums.Zone, lbId: String, orderBy: Option[ListCertificatesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCertificatesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lbs/${lbIdPathParam}/certificates"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "lbs", lbIdPathParam, "certificates")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListCertificatesResponse])
+      .response(asJsonBody[ListCertificatesResponse])
 
   /**
    * Update the name of a particular SSL/TLS certificate, specified by its certificate ID.
@@ -171,17 +170,112 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param certificateId Certificate ID.
    * @param updateCertificateRequest 
    */
-  def updateCertificate(zone: String, certificateId: String, updateCertificateRequest: UpdateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val certificateIdPathParam = PathSerializable.serialize("certificate_id", certificateId, PathStyleFormat.SIMPLE, false)
+  def updateCertificate(zone: UpdateCertificateEnums.Zone, certificateId: String, updateCertificateRequest: UpdateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/certificates/${certificateIdPathParam}"
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "certificates", certificateIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateCertificateRequest))
-      .response(asJson[Certificate])
+      .body(jsonBody(updateCertificateRequest))
+      .response(asJsonBody[Certificate])
 
 end CertificateApi
+
+/** Inline enum parameters of createCertificate. */
+object CreateCertificateEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteCertificate. */
+object DeleteCertificateEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getCertificate. */
+object GetCertificateEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listCertificates. */
+object ListCertificatesEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateCertificate. */
+object UpdateCertificateEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

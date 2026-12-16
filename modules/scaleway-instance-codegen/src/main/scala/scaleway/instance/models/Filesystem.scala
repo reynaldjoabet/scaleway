@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.State.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Filesystem(
@@ -20,5 +19,5 @@ case class Filesystem(
   @named("state") state: Option[State] = scala.None
 )
 
-object FilesystemEnums:
-end FilesystemEnums
+object Filesystem:
+end Filesystem

@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum VolumeType:
@@ -19,20 +20,11 @@ enum VolumeType:
   case `b_ssd`
   case `sbs_volume`
   case `scratch`
+  case `unknown_default_open_api`
 
 object VolumeType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "l_ssd" => "l_ssd"
-          case "b_ssd" => "b_ssd"
-          case "sbs_volume" => "sbs_volume"
-          case "scratch" => "scratch"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given volumeTypeCodec: JsonValueCodec[VolumeType] =
+    new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+      def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end VolumeType
 

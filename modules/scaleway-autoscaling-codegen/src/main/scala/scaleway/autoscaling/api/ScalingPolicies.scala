@@ -16,14 +16,13 @@ import scaleway.autoscaling.models.InstancePolicy
 import scaleway.autoscaling.models.ListInstancePoliciesResponse
 import scaleway.autoscaling.models.UpdateInstancePolicyRequest
 import scaleway.autoscaling.JsonSupport.{*, given}
-import scaleway.autoscaling.FormSerializable
-import scaleway.autoscaling.FormStyleFormat
-import scaleway.autoscaling.HeaderSerializable
+import scaleway.autoscaling.ParamEncoding
+import scaleway.autoscaling.ParamSerializer
 import scaleway.autoscaling.ApiKeyLocation
-import scaleway.autoscaling.PathStyleFormat
-import scaleway.autoscaling.PathSerializable
-import scaleway.autoscaling.CookieSerializable
+import scaleway.autoscaling.ParamStyle
 import scaleway.autoscaling.Helpers.*
+import scaleway.autoscaling.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object ScalingPolicies:
     ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.BearerToken(token))
 
 case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): ScalingPolicies[scaleway.autoscaling.Authorization.BasicAuth] =
     copy(authConfig = scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
@@ -65,16 +67,16 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param createInstancePolicyRequest 
    */
   def createInstancePolicy(zone: String, createInstancePolicyRequest: CreateInstancePolicyRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createInstancePolicyRequest))
-      .response(asJson[InstancePolicy])
+      .body(jsonBody(createInstancePolicyRequest))
+      .response(asJsonBody[InstancePolicy])
 
   /**
    * Delete an existing scaling policy, specified by its `policy_id`. Deleting a scaling policy is permanent, and cannot be undone.
@@ -89,14 +91,13 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param policyId ID of the policy to delete.
    */
   def deleteInstancePolicy(zone: String, policyId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -113,16 +114,15 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param policyId Policy ID.
    */
   def getInstancePolicy(zone: String, policyId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[InstancePolicy])
+      .response(asJsonBody[InstancePolicy])
 
   /**
    * List all scaling policies, for a Scaleway Organization or Scaleway Project. By default, the policies returned in the list are ordered by creation date in ascending order, though this can be modified via the `order_by` field.
@@ -139,20 +139,19 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of scaling policies to return per page.
    */
-  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[ListInstancePoliciesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("instance_group_id", instanceGroupId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("instance_group_id", instanceGroupId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListInstancePoliciesResponse])
+      .response(asJsonBody[ListInstancePoliciesResponse])
 
   /**
    * Update the parameters of an existing scaling policy, specified by its `policy_id`.
@@ -168,16 +167,27 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param updateInstancePolicyRequest 
    */
   def updateInstancePolicy(zone: String, policyId: String, updateInstancePolicyRequest: UpdateInstancePolicyRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstancePolicy]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val policyIdPathParam = PathSerializable.serialize("policy_id", policyId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val policyIdPathParam = ParamEncoding.path("policy_id", policyId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-policies/${policyIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies", policyIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateInstancePolicyRequest))
-      .response(asJson[InstancePolicy])
+      .body(jsonBody(updateInstancePolicyRequest))
+      .response(asJsonBody[InstancePolicy])
 
 end ScalingPolicies
+
+/** Inline enum parameters of listInstancePolicies. */
+object ListInstancePoliciesEnums:
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

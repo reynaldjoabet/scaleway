@@ -16,10 +16,8 @@ import scaleway.instance.api.ServerActionEnums
 import scaleway.instance.models.CreateServerRequest
 import scaleway.instance.models.Server
 import scaleway.instance.models.ServerActionRequest
-import scaleway.instance.models.ServerActionRequestEnums
-import scaleway.instance.models.ServerEnums
 
-given serverStateEq: CanEqual[ServerEnums.State, ServerEnums.State] = CanEqual.derived
+given serverStateEq: CanEqual[Server.State, Server.State] = CanEqual.derived
 
 /**
   * Instances: boot a VM, wait for it, tear it down.
@@ -94,8 +92,8 @@ object InstanceExample extends IOApp.Simple {
           .flatMap { response =>
             val server = response.server
             server.flatMap(_.state) match {
-              case Some(ServerEnums.State.`running`) => server.orFail("server")
-              case other if attemptsLeft > 0         =>
+              case Some(Server.State.`running`) => server.orFail("server")
+              case other if attemptsLeft > 0    =>
                 IO.println(s"  state=${other.fold("?")(_.toString)}, waiting...") *>
                   IO.sleep(5.seconds) *>
                   awaitRunning(serverId, attemptsLeft - 1)
@@ -106,7 +104,7 @@ object InstanceExample extends IOApp.Simple {
             }
           }
 
-      def action(serverId: String, what: ServerActionRequestEnums.Action): IO[Unit] =
+      def action(serverId: String, what: ServerActionRequest.Action): IO[Unit] =
         scw
           .run(
             instances.serverAction(
@@ -138,7 +136,7 @@ object InstanceExample extends IOApp.Simple {
                      )
           serverId <- created.server.flatMap(_.id).orFail("server.id")
           _        <- IO.println(s"created Instance $serverId (stopped)")
-          _        <- action(serverId, ServerActionRequestEnums.Action.`poweron`)
+          _        <- action(serverId, ServerActionRequest.Action.`poweron`)
           running  <- awaitRunning(serverId, attemptsLeft = 60)
           _        <- IO.println(
                  s"running at ${running.publicIp.flatMap(_.address).getOrElse("<no public IP>")}"
@@ -146,7 +144,7 @@ object InstanceExample extends IOApp.Simple {
           // `terminate` powers off, deletes the server *and* releases its volumes and dynamic IP; `deleteServer` would
           // leave the volumes behind, still billed.
           _ <- IO.println("terminating...")
-          _ <- action(serverId, ServerActionRequestEnums.Action.`terminate`)
+          _ <- action(serverId, ServerActionRequest.Action.`terminate`)
         } yield ()
 
       listExisting *> provision

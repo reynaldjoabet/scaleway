@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetSecurityGroupRequest(
@@ -28,9 +30,9 @@ case class SetSecurityGroupRequest(
   /* True to block SMTP on IPv4 and IPv6. This feature is read only, please open a support ticket if you need to make it configurable. */
   @named("enable_default_security") enableDefaultSecurity: Option[Boolean] = scala.None,
   /* Default inbound policy. */
-  @named("inbound_default_policy") inboundDefaultPolicy: Option[SetSecurityGroupRequestEnums.InboundDefaultPolicy] = scala.None,
+  @named("inbound_default_policy") inboundDefaultPolicy: Option[SetSecurityGroupRequest.InboundDefaultPolicy] = scala.None,
   /* Default outbound policy. */
-  @named("outbound_default_policy") outboundDefaultPolicy: Option[SetSecurityGroupRequestEnums.OutboundDefaultPolicy] = scala.None,
+  @named("outbound_default_policy") outboundDefaultPolicy: Option[SetSecurityGroupRequest.OutboundDefaultPolicy] = scala.None,
   /* Security groups Organization ID. */
   @named("organization") organization: Option[String] = scala.None,
   /* Security group Project ID. */
@@ -45,41 +47,25 @@ case class SetSecurityGroupRequest(
   @named("stateful") stateful: Option[Boolean] = scala.None
 )
 
-object SetSecurityGroupRequestEnums:
+object SetSecurityGroupRequest:
   enum InboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object InboundDefaultPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_policy" => "unknown_policy"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] =
+      new StringEnumCodec[InboundDefaultPolicy](InboundDefaultPolicy.values, withUnknownCase = true):
+        def encodeValue(x: InboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OutboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object OutboundDefaultPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_policy" => "unknown_policy"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SetSecurityGroupRequestEnums
+    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] =
+      new StringEnumCodec[OutboundDefaultPolicy](OutboundDefaultPolicy.values, withUnknownCase = true):
+        def encodeValue(x: OutboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SetSecurityGroupRequest

@@ -11,6 +11,8 @@
  */
 package scaleway.keymanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.keymanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateKeyRequest(
@@ -27,26 +29,18 @@ case class CreateKeyRequest(
   /* (Optional) Defines whether key protection is applied to a key. Protected keys can be used but not deleted. Default value is `false`. */
   @named("unprotected") unprotected: Option[Boolean] = scala.None,
   /* Key origin. Refer to the `Key.Origin` enum for a description of values. */
-  @named("origin") origin: Option[CreateKeyRequestEnums.Origin] = scala.None
+  @named("origin") origin: Option[CreateKeyRequest.Origin] = scala.None
 )
 
-object CreateKeyRequestEnums:
+object CreateKeyRequest:
   enum Origin:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
+    case `unknown_default_open_api`
 
   object Origin:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_origin" => "unknown_origin"
-            case "scaleway_kms" => "scaleway_kms"
-            case "external" => "external"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateKeyRequestEnums
+    given originCodec: JsonValueCodec[Origin] =
+      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+        def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateKeyRequest

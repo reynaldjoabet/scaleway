@@ -11,6 +11,8 @@
  */
 package scaleway.vpcgw.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpcgw.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Rule(
@@ -21,28 +23,19 @@ case class Rule(
   /* Private port to translate to. */
   @named("private_port") privatePort: Option[Int] = scala.None,
   /* Protocol the rule should apply to. */
-  @named("protocol") protocol: Option[RuleEnums.Protocol] = scala.None
+  @named("protocol") protocol: Option[Rule.Protocol] = scala.None
 )
 
-object RuleEnums:
+object Rule:
   enum Protocol:
     case `unknown_protocol`
     case `both`
     case `tcp`
     case `udp`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_protocol" => "unknown_protocol"
-            case "both" => "both"
-            case "tcp" => "tcp"
-            case "udp" => "udp"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end RuleEnums
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Rule

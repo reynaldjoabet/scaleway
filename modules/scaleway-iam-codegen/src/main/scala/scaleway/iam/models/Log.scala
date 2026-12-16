@@ -12,6 +12,8 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Log(
@@ -24,38 +26,29 @@ case class Log(
   /* User-Agent of the HTTP request linked to the log. */
   @named("user_agent") userAgent: Option[String] = scala.None,
   /* Action linked to the log. */
-  @named("action") action: Option[LogEnums.Action] = scala.None,
+  @named("action") action: Option[Log.Action] = scala.None,
   /* ID of the principal at the origin of the log. (UUID format) */
   @named("bearer_id") bearerId: Option[String] = scala.None,
   /* ID of Organization linked to the log. (UUID format) */
   @named("organization_id") organizationId: Option[String] = scala.None,
   /* Type of the resource linked to the log. */
-  @named("resource_type") resourceType: Option[LogEnums.ResourceType] = scala.None,
+  @named("resource_type") resourceType: Option[Log.ResourceType] = scala.None,
   /* ID of the resource linked to the log. */
   @named("resource_id") resourceId: Option[String] = scala.None
 )
 
-object LogEnums:
+object Log:
   enum Action:
     case `unknown_action`
     case `created`
     case `updated`
     case `deleted`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "created" => "created"
-            case "updated" => "updated"
-            case "deleted" => "deleted"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ResourceType:
     case `unknown_resource_type`
     case `api_key`
@@ -63,21 +56,10 @@ object LogEnums:
     case `application`
     case `group`
     case `policy`
+    case `unknown_default_open_api`
 
   object ResourceType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given resourceTypeCodec: JsonValueCodec[ResourceType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_resource_type" => "unknown_resource_type"
-            case "api_key" => "api_key"
-            case "user" => "user"
-            case "application" => "application"
-            case "group" => "group"
-            case "policy" => "policy"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end LogEnums
+    given resourceTypeCodec: JsonValueCodec[ResourceType] =
+      new StringEnumCodec[ResourceType](ResourceType.values, withUnknownCase = true):
+        def encodeValue(x: ResourceType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Log

@@ -13,14 +13,13 @@ package scaleway.redis.api
 
 import scaleway.redis.models.ListClusterVersionsResponse
 import scaleway.redis.JsonSupport.{*, given}
-import scaleway.redis.FormSerializable
-import scaleway.redis.FormStyleFormat
-import scaleway.redis.HeaderSerializable
+import scaleway.redis.ParamEncoding
+import scaleway.redis.ParamSerializer
 import scaleway.redis.ApiKeyLocation
-import scaleway.redis.PathStyleFormat
-import scaleway.redis.PathSerializable
-import scaleway.redis.CookieSerializable
+import scaleway.redis.ParamStyle
 import scaleway.redis.Helpers.*
+import scaleway.redis.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object RedisEngineVersionsApi:
     RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
 
 case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): RedisEngineVersionsApi[scaleway.redis.Authorization.BasicAuth] =
     copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
@@ -66,21 +68,35 @@ case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private 
    * @param page 
    * @param pageSize 
    */
-  def listClusterVersions(zone: String, includeDisabled: Boolean, includeBeta: Boolean, includeDeprecated: Boolean, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterVersionsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listClusterVersions(zone: ListClusterVersionsEnums.Zone, includeDisabled: Boolean, includeBeta: Boolean, includeDeprecated: Boolean, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterVersionsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/cluster-versions"
-        .addParams(FormSerializable.serialize("include_disabled", includeDisabled, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("include_beta", includeBeta, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("include_deprecated", includeDeprecated, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("version", version, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "cluster-versions")
+        .addQuerySegments(ParamEncoding.query("include_disabled", includeDisabled, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("include_beta", includeBeta, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("include_deprecated", includeDeprecated, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("version", version, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClusterVersionsResponse])
+      .response(asJsonBody[ListClusterVersionsResponse])
 
 end RedisEngineVersionsApi
+
+/** Inline enum parameters of listClusterVersions. */
+object ListClusterVersionsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

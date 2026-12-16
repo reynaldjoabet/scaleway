@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetVolumeRequest(
@@ -24,7 +26,7 @@ case class SetVolumeRequest(
   /* Volume's disk size, must be a multiple of 512. (in bytes) */
   @named("size") size: Option[Int] = scala.None,
   /* Volume type. */
-  @named("volume_type") volumeType: Option[SetVolumeRequestEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[SetVolumeRequest.VolumeType] = scala.None,
   /* Volume creation date. (RFC 3339 format) */
   @named("creation_date") creationDate: Option[OffsetDateTime] = scala.None,
   /* Volume modification date. (RFC 3339 format) */
@@ -35,10 +37,10 @@ case class SetVolumeRequest(
   @named("project") project: Option[String] = scala.None,
   @named("server") server: Option[SetVolumeRequestServer] = scala.None,
   /* Volume state. */
-  @named("state") state: Option[SetVolumeRequestEnums.State] = scala.None
+  @named("state") state: Option[SetVolumeRequest.State] = scala.None
 )
 
-object SetVolumeRequestEnums:
+object SetVolumeRequest:
   enum VolumeType:
     case `l_ssd`
     case `b_ssd`
@@ -46,23 +48,12 @@ object SetVolumeRequestEnums:
     case `scratch`
     case `sbs_volume`
     case `sbs_snapshot`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "unified" => "unified"
-            case "scratch" => "scratch"
-            case "sbs_volume" => "sbs_volume"
-            case "sbs_snapshot" => "sbs_snapshot"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `available`
     case `snapshotting`
@@ -72,23 +63,10 @@ object SetVolumeRequestEnums:
     case `resizing`
     case `hotsyncing`
     case `error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "snapshotting" => "snapshotting"
-            case "fetching" => "fetching"
-            case "saving" => "saving"
-            case "attaching" => "attaching"
-            case "resizing" => "resizing"
-            case "hotsyncing" => "hotsyncing"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SetVolumeRequestEnums
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SetVolumeRequest

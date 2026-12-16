@@ -11,13 +11,15 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Saml(
   /* ID of the SAML configuration. */
   @named("id") id: Option[String] = scala.None,
   /* Status of the SAML configuration. */
-  @named("status") status: Option[SamlEnums.Status] = scala.None,
+  @named("status") status: Option[Saml.Status] = scala.None,
   @named("service_provider") serviceProvider: Option[ScalewayIamV1alpha1SamlServiceProvider] = scala.None,
   /* Entity ID of the SAML Identity Provider. */
   @named("entity_id") entityId: Option[String] = scala.None,
@@ -25,27 +27,17 @@ case class Saml(
   @named("single_sign_on_url") singleSignOnUrl: Option[String] = scala.None
 )
 
-object SamlEnums:
+object Saml:
   enum Status:
     case `unknown_saml_status`
     case `valid`
     case `missing_certificate`
     case `missing_entity_id`
     case `missing_single_sign_on_url`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_saml_status" => "unknown_saml_status"
-            case "valid" => "valid"
-            case "missing_certificate" => "missing_certificate"
-            case "missing_entity_id" => "missing_entity_id"
-            case "missing_single_sign_on_url" => "missing_single_sign_on_url"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SamlEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Saml

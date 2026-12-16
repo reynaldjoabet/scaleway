@@ -13,14 +13,13 @@ package scaleway.lb.api
 
 import scaleway.lb.models.ListLbTypesResponse
 import scaleway.lb.JsonSupport.{*, given}
-import scaleway.lb.FormSerializable
-import scaleway.lb.FormStyleFormat
-import scaleway.lb.HeaderSerializable
+import scaleway.lb.ParamEncoding
+import scaleway.lb.ParamSerializer
 import scaleway.lb.ApiKeyLocation
-import scaleway.lb.PathStyleFormat
-import scaleway.lb.PathSerializable
-import scaleway.lb.CookieSerializable
+import scaleway.lb.ParamStyle
 import scaleway.lb.Helpers.*
+import scaleway.lb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object LoadBalancerTypesApi:
     LoadBalancerTypesApi(baseUrl, scaleway.lb.Authorization.BearerToken(token))
 
 case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): LoadBalancerTypesApi[scaleway.lb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.lb.Authorization.BasicAuth(username, password))
 
@@ -62,17 +64,33 @@ case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (base
    * @param page The page number to return, from the paginated results.
    * @param pageSize The number of items to return.
    */
-  def listLbTypes(zone: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listLbTypes(zone: ListLbTypesEnums.Zone, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/lb/v1/zones/${zonePathParam}/lb-types"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "lb-types")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.lb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListLbTypesResponse])
+      .response(asJsonBody[ListLbTypesResponse])
 
 end LoadBalancerTypesApi
+
+/** Inline enum parameters of listLbTypes. */
+object ListLbTypesEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

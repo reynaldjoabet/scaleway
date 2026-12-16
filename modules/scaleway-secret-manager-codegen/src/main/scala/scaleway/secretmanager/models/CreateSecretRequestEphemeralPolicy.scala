@@ -11,6 +11,8 @@
  */
 package scaleway.secretmanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -22,26 +24,18 @@ case class CreateSecretRequestEphemeralPolicy(
   /* Returns `true` if the version expires after a single user access. */
   @named("expires_once_accessed") expiresOnceAccessed: Option[Boolean] = scala.None,
   /* Action to perform when the version of a secret expires. See the `EphemeralPolicy.Action` enum for a description of values. */
-  @named("action") action: Option[CreateSecretRequestEphemeralPolicyEnums.Action] = scala.None
+  @named("action") action: Option[CreateSecretRequestEphemeralPolicy.Action] = scala.None
 )
 
-object CreateSecretRequestEphemeralPolicyEnums:
+object CreateSecretRequestEphemeralPolicy:
   enum Action:
     case `unknown_action`
     case `delete`
     case `disable`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "delete" => "delete"
-            case "disable" => "disable"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateSecretRequestEphemeralPolicyEnums
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateSecretRequestEphemeralPolicy

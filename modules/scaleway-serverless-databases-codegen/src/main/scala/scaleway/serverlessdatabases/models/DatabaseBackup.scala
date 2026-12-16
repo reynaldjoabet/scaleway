@@ -12,13 +12,15 @@
 package scaleway.serverlessdatabases.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.serverlessdatabases.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DatabaseBackup(
   /* UUID that uniquely identifies a Serverless SQL Database backup. */
   @named("id") id: Option[String] = scala.None,
   /* Status of the Serverless SQL Database backup. One of `unknown_status` | `error` | `ready` | `locked`. */
-  @named("status") status: Option[DatabaseBackupEnums.Status] = scala.None,
+  @named("status") status: Option[DatabaseBackup.Status] = scala.None,
   /* The ID of your Scaleway organization. */
   @named("organization_id") organizationId: Option[String] = scala.None,
   /* UUID of the Scaleway project. */
@@ -41,25 +43,16 @@ case class DatabaseBackup(
   @named("region") region: Option[String] = scala.None
 )
 
-object DatabaseBackupEnums:
+object DatabaseBackup:
   enum Status:
     case `unknown_status`
     case `error`
     case `ready`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "error" => "error"
-            case "ready" => "ready"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end DatabaseBackupEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end DatabaseBackup

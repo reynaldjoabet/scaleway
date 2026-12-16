@@ -12,6 +12,8 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cluster(
@@ -22,7 +24,7 @@ case class Cluster(
   /* Cluster name. */
   @named("name") name: Option[String] = scala.None,
   /* Status of the cluster. */
-  @named("status") status: Option[ClusterEnums.Status] = scala.None,
+  @named("status") status: Option[Cluster.Status] = scala.None,
   /* Kubernetes version of the cluster. */
   @named("version") version: Option[String] = scala.None,
   /* Region in which the cluster is deployed. */
@@ -34,7 +36,7 @@ case class Cluster(
   /* Tags associated with the cluster. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Container Network Interface (CNI) plugin running in the cluster. */
-  @named("cni") cni: Option[ClusterEnums.Cni] = scala.None,
+  @named("cni") cni: Option[Cluster.Cni] = scala.None,
   /* Cluster description. */
   @named("description") description: Option[String] = scala.None,
   /* Kubernetes API server URL of the cluster. */
@@ -72,7 +74,7 @@ case class Cluster(
   @named("service_dns_ip") serviceDnsIp: Option[String] = scala.None
 )
 
-object ClusterEnums:
+object Cluster:
   enum Status:
     case `unknown`
     case `creating`
@@ -82,25 +84,12 @@ object ClusterEnums:
     case `updating`
     case `locked`
     case `pool_required`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "deleted" => "deleted"
-            case "updating" => "updating"
-            case "locked" => "locked"
-            case "pool_required" => "pool_required"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Cni:
     case `unknown_cni`
     case `cilium`
@@ -110,23 +99,10 @@ object ClusterEnums:
     case `kilo`
     case `none`
     case `cilium_native`
+    case `unknown_default_open_api`
 
   object Cni:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given cniCodec: JsonValueCodec[Cni] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_cni" => "unknown_cni"
-            case "cilium" => "cilium"
-            case "calico" => "calico"
-            case "weave" => "weave"
-            case "flannel" => "flannel"
-            case "kilo" => "kilo"
-            case "none" => "none"
-            case "cilium_native" => "cilium_native"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ClusterEnums
+    given cniCodec: JsonValueCodec[Cni] =
+      new StringEnumCodec[Cni](Cni.values, withUnknownCase = true):
+        def encodeValue(x: Cni, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Cluster

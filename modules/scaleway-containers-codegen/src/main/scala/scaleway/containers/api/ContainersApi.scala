@@ -17,14 +17,13 @@ import scaleway.containers.models.ListContainersResponse
 import scaleway.containers.models.UpdateContainerRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.containers.JsonSupport.{*, given}
-import scaleway.containers.FormSerializable
-import scaleway.containers.FormStyleFormat
-import scaleway.containers.HeaderSerializable
+import scaleway.containers.ParamEncoding
+import scaleway.containers.ParamSerializer
 import scaleway.containers.ApiKeyLocation
-import scaleway.containers.PathStyleFormat
-import scaleway.containers.PathSerializable
-import scaleway.containers.CookieSerializable
+import scaleway.containers.ParamStyle
 import scaleway.containers.Helpers.*
+import scaleway.containers.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -41,6 +40,9 @@ object ContainersApi:
     ContainersApi(baseUrl, scaleway.containers.Authorization.BearerToken(token))
 
 case class ContainersApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): ContainersApi[scaleway.containers.Authorization.BasicAuth] =
     copy(authConfig = scaleway.containers.Authorization.BasicAuth(username, password))
 
@@ -65,17 +67,17 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param createContainerRequest 
    */
-  def createContainer(region: String, createContainerRequest: CreateContainerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createContainer(region: CreateContainerEnums.Region, createContainerRequest: CreateContainerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createContainerRequest))
-      .response(asJson[Container])
+      .body(jsonBody(createContainerRequest))
+      .response(asJsonBody[Container])
 
   /**
    * Delete the container associated with the specified ID.
@@ -89,17 +91,16 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param containerId UUID of the container to delete.
    */
-  def deleteContainer(region: String, containerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val containerIdPathParam = PathSerializable.serialize("container_id", containerId, PathStyleFormat.SIMPLE, false)
+  def deleteContainer(region: DeleteContainerEnums.Region, containerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val containerIdPathParam = ParamEncoding.path("container_id", containerId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers/${containerIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers", containerIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Container])
+      .response(asJsonBody[Container])
 
   /**
    * Deploy a container associated with the specified ID.
@@ -114,18 +115,18 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param containerId UUID of the container to deploy.
    * @param body 
    */
-  def deployContainer(region: String, containerId: String, body: io.circe.Json)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val containerIdPathParam = PathSerializable.serialize("container_id", containerId, PathStyleFormat.SIMPLE, false)
+  def deployContainer(region: DeployContainerEnums.Region, containerId: String, body: io.circe.Json)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val containerIdPathParam = ParamEncoding.path("container_id", containerId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers/${containerIdPathParam}/deploy"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers", containerIdPathParam, "deploy")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[Container])
+      .body(jsonBody(body))
+      .response(asJsonBody[Container])
 
   /**
    * Get the container associated with the specified ID.
@@ -139,17 +140,16 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param region The region you want to target
    * @param containerId UUID of the container to get.
    */
-  def getContainer(region: String, containerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val containerIdPathParam = PathSerializable.serialize("container_id", containerId, PathStyleFormat.SIMPLE, false)
+  def getContainer(region: GetContainerEnums.Region, containerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val containerIdPathParam = ParamEncoding.path("container_id", containerId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers/${containerIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers", containerIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Container])
+      .response(asJsonBody[Container])
 
   /**
    * List all containers for a specified region.
@@ -169,23 +169,22 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param organizationId UUID of the Organization the container belongs to.
    * @param projectId UUID of the Project the container belongs to.
    */
-  def listContainers(region: String, namespaceId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[String] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListContainersResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listContainers(region: ListContainersEnums.Region, namespaceId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListContainersEnums.OrderBy] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListContainersResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("namespace_id", namespaceId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("namespace_id", namespaceId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListContainersResponse])
+      .response(asJsonBody[ListContainersResponse])
 
   /**
    * Update the container associated with the specified ID.  When updating a container, the container is automatically redeployed to apply the changes. This behavior can be changed by setting the `redeploy` field to `false` in the request.
@@ -200,17 +199,99 @@ case class ContainersApi[Auth <: scaleway.containers.Authorization] private (bas
    * @param containerId UUID of the container to update.
    * @param updateContainerRequest 
    */
-  def updateContainer(region: String, containerId: String, updateContainerRequest: UpdateContainerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val containerIdPathParam = PathSerializable.serialize("container_id", containerId, PathStyleFormat.SIMPLE, false)
+  def updateContainer(region: UpdateContainerEnums.Region, containerId: String, updateContainerRequest: UpdateContainerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Container]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val containerIdPathParam = ParamEncoding.path("container_id", containerId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/containers/${containerIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "containers", containerIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateContainerRequest))
-      .response(asJson[Container])
+      .body(jsonBody(updateContainerRequest))
+      .response(asJsonBody[Container])
 
 end ContainersApi
+
+/** Inline enum parameters of createContainer. */
+object CreateContainerEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteContainer. */
+object DeleteContainerEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deployContainer. */
+object DeployContainerEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getContainer. */
+object GetContainerEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listContainers. */
+object ListContainersEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateContainer. */
+object UpdateContainerEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

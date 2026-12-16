@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -24,14 +26,14 @@ case class CreateImageRequestExtraVolumesExtraVolumeKey(
   /* Disk size of the volume, must be a multiple of 512. (in bytes) */
   @named("size") size: Option[Int] = scala.None,
   /* Type of the volume. */
-  @named("volume_type") volumeType: Option[CreateImageRequestExtraVolumesExtraVolumeKeyEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[CreateImageRequestExtraVolumesExtraVolumeKey.VolumeType] = scala.None,
   /* Organization ID of the volume. */
   @named("organization") organization: Option[String] = scala.None,
   /* Project ID of the volume. */
   @named("project") project: Option[String] = scala.None
 )
 
-object CreateImageRequestExtraVolumesExtraVolumeKeyEnums:
+object CreateImageRequestExtraVolumesExtraVolumeKey:
   enum VolumeType:
     case `l_ssd`
     case `b_ssd`
@@ -39,21 +41,10 @@ object CreateImageRequestExtraVolumesExtraVolumeKeyEnums:
     case `scratch`
     case `sbs_volume`
     case `sbs_snapshot`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "unified" => "unified"
-            case "scratch" => "scratch"
-            case "sbs_volume" => "sbs_volume"
-            case "sbs_snapshot" => "sbs_snapshot"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateImageRequestExtraVolumesExtraVolumeKeyEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateImageRequestExtraVolumesExtraVolumeKey

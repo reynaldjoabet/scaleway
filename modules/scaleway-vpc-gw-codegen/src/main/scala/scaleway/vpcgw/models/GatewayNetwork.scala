@@ -12,6 +12,8 @@
 package scaleway.vpcgw.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpcgw.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class GatewayNetwork(
@@ -30,7 +32,7 @@ case class GatewayNetwork(
   /* Defines whether the gateway masquerades traffic for this Private Network (Dynamic NAT). */
   @named("masquerade_enabled") masqueradeEnabled: Option[Boolean] = scala.None,
   /* Current status of the Public Gateway's connection to the Private Network. */
-  @named("status") status: Option[GatewayNetworkEnums.Status] = scala.None,
+  @named("status") status: Option[GatewayNetwork.Status] = scala.None,
   /* Enabling the default route also enables masquerading. */
   @named("push_default_route") pushDefaultRoute: Option[Boolean] = scala.None,
   /* Use this IPAM-booked IP ID as the Gateway's IP in this Private Network. (UUID format) */
@@ -39,7 +41,7 @@ case class GatewayNetwork(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object GatewayNetworkEnums:
+object GatewayNetwork:
   enum Status:
     case `unknown_status`
     case `created`
@@ -47,21 +49,10 @@ object GatewayNetworkEnums:
     case `configuring`
     case `ready`
     case `detaching`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "created" => "created"
-            case "attaching" => "attaching"
-            case "configuring" => "configuring"
-            case "ready" => "ready"
-            case "detaching" => "detaching"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end GatewayNetworkEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end GatewayNetwork

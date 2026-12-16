@@ -14,20 +14,18 @@ package scaleway.vpcgw.api
 import scaleway.vpcgw.models.CreateGatewayRequest
 import scaleway.vpcgw.models.Gateway
 import scaleway.vpcgw.models.ListGatewaysResponse
-import scaleway.vpcgw.models.Status.*
 import scaleway.vpcgw.models.Status
 import scaleway.vpcgw.models.UpdateGatewayRequest
 import scaleway.vpcgw.models.UpgradeGatewayRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.vpcgw.JsonSupport.{*, given}
-import scaleway.vpcgw.FormSerializable
-import scaleway.vpcgw.FormStyleFormat
-import scaleway.vpcgw.HeaderSerializable
+import scaleway.vpcgw.ParamEncoding
+import scaleway.vpcgw.ParamSerializer
 import scaleway.vpcgw.ApiKeyLocation
-import scaleway.vpcgw.PathStyleFormat
-import scaleway.vpcgw.PathSerializable
-import scaleway.vpcgw.CookieSerializable
+import scaleway.vpcgw.ParamStyle
 import scaleway.vpcgw.Helpers.*
+import scaleway.vpcgw.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -44,6 +42,9 @@ object GatewaysApi:
     GatewaysApi(baseUrl, scaleway.vpcgw.Authorization.BearerToken(token))
 
 case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): GatewaysApi[scaleway.vpcgw.Authorization.BasicAuth] =
     copy(authConfig = scaleway.vpcgw.Authorization.BasicAuth(username, password))
 
@@ -68,17 +69,17 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param createGatewayRequest 
    */
-  def createGateway(zone: String, createGatewayRequest: CreateGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createGateway(zone: CreateGatewayEnums.Zone, createGatewayRequest: CreateGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createGatewayRequest))
-      .response(asJson[Gateway])
+      .body(jsonBody(createGatewayRequest))
+      .response(asJsonBody[Gateway])
 
   /**
    * Delete an existing Public Gateway, specified by its gateway ID. This action is irreversible.
@@ -93,18 +94,17 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param gatewayId ID of the gateway to delete. (UUID format)
    * @param deleteIp Defines whether the PGW's IP should be deleted.
    */
-  def deleteGateway(zone: String, gatewayId: String, deleteIp: Boolean)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def deleteGateway(zone: DeleteGatewayEnums.Zone, gatewayId: String, deleteIp: Boolean)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}"
-        .addParams(FormSerializable.serialize("delete_ip", deleteIp, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam)
+        .addQuerySegments(ParamEncoding.query("delete_ip", deleteIp, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Gateway])
+      .response(asJsonBody[Gateway])
 
   /**
    * Get details of a Public Gateway, specified by its gateway ID. The response object contains full details of the gateway, including its **name**, **type**, **status** and more.
@@ -118,17 +118,16 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param gatewayId ID of the gateway to fetch. (UUID format)
    */
-  def getGateway(zone: String, gatewayId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def getGateway(zone: GetGatewayEnums.Zone, gatewayId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Gateway])
+      .response(asJsonBody[Gateway])
 
   /**
    * List Public Gateways in a given Scaleway Organization or Project. By default, results are displayed in ascending order of creation date.
@@ -152,27 +151,26 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param privateNetworkIds Filter for gateways attached to these Private Networks.
    * @param includeLegacy Include also legacy gateways.
    */
-  def listGateways(zone: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String], types: Seq[String], status: Seq[Status], privateNetworkIds: Seq[String], includeLegacy: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGatewaysResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listGateways(zone: ListGatewaysEnums.Zone, orderBy: Option[ListGatewaysEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, types: Seq[String] = Seq.empty, status: Seq[Status] = Seq.empty, privateNetworkIds: Seq[String] = Seq.empty, includeLegacy: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGatewaysResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("types", types, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_network_ids", privateNetworkIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("include_legacy", includeLegacy, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("types", types, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_network_ids", privateNetworkIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("include_legacy", includeLegacy, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListGatewaysResponse])
+      .response(asJsonBody[ListGatewaysResponse])
 
   /**
    * Refresh the SSH keys of a given Public Gateway, specified by its gateway ID. This adds any new SSH keys in the gateway's Scaleway Project to the gateway itself.
@@ -187,18 +185,18 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param gatewayId ID of the gateway to refresh SSH keys on. (UUID format)
    * @param body 
    */
-  def refreshSSHKeys(zone: String, gatewayId: String, body: io.circe.Json)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def refreshSSHKeys(zone: RefreshSSHKeysEnums.Zone, gatewayId: String, body: io.circe.Json)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}/refresh-ssh-keys"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam, "refresh-ssh-keys")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[Gateway])
+      .body(jsonBody(body))
+      .response(asJsonBody[Gateway])
 
   /**
    * Update the parameters of an existing Public Gateway, for example, its **name**, **tags**, **SSH bastion configuration**, and **DNS servers**.
@@ -213,18 +211,18 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param gatewayId ID of the gateway to update. (UUID format)
    * @param updateGatewayRequest 
    */
-  def updateGateway(zone: String, gatewayId: String, updateGatewayRequest: UpdateGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def updateGateway(zone: UpdateGatewayEnums.Zone, gatewayId: String, updateGatewayRequest: UpdateGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateGatewayRequest))
-      .response(asJson[Gateway])
+      .body(jsonBody(updateGatewayRequest))
+      .response(asJsonBody[Gateway])
 
   /**
    * Upgrade a given Public Gateway to the newest software version or to a different commercial offer type. This applies the latest bugfixes and features to your Public Gateway. Note that gateway service will be interrupted during the update.
@@ -239,17 +237,157 @@ case class GatewaysApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param gatewayId ID of the gateway to upgrade. (UUID format)
    * @param upgradeGatewayRequest 
    */
-  def upgradeGateway(zone: String, gatewayId: String, upgradeGatewayRequest: UpgradeGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val gatewayIdPathParam = PathSerializable.serialize("gateway_id", gatewayId, PathStyleFormat.SIMPLE, false)
+  def upgradeGateway(zone: UpgradeGatewayEnums.Zone, gatewayId: String, upgradeGatewayRequest: UpgradeGatewayRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Gateway]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc-gw/v2/zones/${zonePathParam}/gateways/${gatewayIdPathParam}/upgrade"
+      ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "gateways", gatewayIdPathParam, "upgrade")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpcgw.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(upgradeGatewayRequest))
-      .response(asJson[Gateway])
+      .body(jsonBody(upgradeGatewayRequest))
+      .response(asJsonBody[Gateway])
 
 end GatewaysApi
+
+/** Inline enum parameters of createGateway. */
+object CreateGatewayEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteGateway. */
+object DeleteGatewayEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getGateway. */
+object GetGatewayEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listGateways. */
+object ListGatewaysEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `type_asc`
+    case `type_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of refreshSSHKeys. */
+object RefreshSSHKeysEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateGateway. */
+object UpdateGatewayEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of upgradeGateway. */
+object UpgradeGatewayEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

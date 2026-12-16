@@ -11,13 +11,15 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ClusterType(
   /* Cluster type name. */
   @named("name") name: Option[String] = scala.None,
   /* Cluster type availability. */
-  @named("availability") availability: Option[ClusterTypeEnums.Availability] = scala.None,
+  @named("availability") availability: Option[ClusterType.Availability] = scala.None,
   /* Maximum number of nodes supported by the offer. */
   @named("max_nodes") maxNodes: Option[Int] = scala.None,
   /* Time period during which you can no longer switch to a lower offer. (in seconds) */
@@ -25,7 +27,7 @@ case class ClusterType(
   /* Value of the Service Level Agreement of the offer. */
   @named("sla") sla: Option[Float] = scala.None,
   /* Resiliency offered by the offer. */
-  @named("resiliency") resiliency: Option[ClusterTypeEnums.Resiliency] = scala.None,
+  @named("resiliency") resiliency: Option[ClusterType.Resiliency] = scala.None,
   /* Max RAM allowed for the control plane. (in bytes) */
   @named("memory") memory: Option[Int] = scala.None,
   /* Returns information if this offer uses dedicated resources. */
@@ -36,41 +38,25 @@ case class ClusterType(
   @named("region") region: Option[String] = scala.None
 )
 
-object ClusterTypeEnums:
+object ClusterType:
   enum Availability:
     case `available`
     case `scarce`
     case `shortage`
+    case `unknown_default_open_api`
 
   object Availability:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given availabilityCodec: JsonValueCodec[Availability] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "scarce" => "scarce"
-            case "shortage" => "shortage"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given availabilityCodec: JsonValueCodec[Availability] =
+      new StringEnumCodec[Availability](Availability.values, withUnknownCase = true):
+        def encodeValue(x: Availability, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Resiliency:
     case `unknown_resiliency`
     case `standard`
     case `high_availability`
+    case `unknown_default_open_api`
 
   object Resiliency:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given resiliencyCodec: JsonValueCodec[Resiliency] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_resiliency" => "unknown_resiliency"
-            case "standard" => "standard"
-            case "high_availability" => "high_availability"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ClusterTypeEnums
+    given resiliencyCodec: JsonValueCodec[Resiliency] =
+      new StringEnumCodec[Resiliency](Resiliency.values, withUnknownCase = true):
+        def encodeValue(x: Resiliency, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ClusterType

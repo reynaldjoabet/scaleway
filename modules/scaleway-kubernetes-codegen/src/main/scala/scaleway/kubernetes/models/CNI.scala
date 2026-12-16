@@ -11,7 +11,8 @@
  */
 package scaleway.kubernetes.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 
 
 enum CNI:
@@ -23,24 +24,11 @@ enum CNI:
   case `kilo`
   case `none`
   case `cilium_native`
+  case `unknown_default_open_api`
 
 object CNI:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given cNICodec: JsonValueCodec[CNI] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_cni" => "unknown_cni"
-          case "cilium" => "cilium"
-          case "calico" => "calico"
-          case "weave" => "weave"
-          case "flannel" => "flannel"
-          case "kilo" => "kilo"
-          case "none" => "none"
-          case "cilium_native" => "cilium_native"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given cNICodec: JsonValueCodec[CNI] =
+    new StringEnumCodec[CNI](CNI.values, withUnknownCase = true):
+      def encodeValue(x: CNI, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CNI
 

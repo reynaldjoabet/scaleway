@@ -11,6 +11,8 @@
  */
 package scaleway.s2svpn.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateConnectionRequest(
@@ -19,7 +21,7 @@ case class CreateConnectionRequest(
   /* Name of the connection. */
   @named("name") name: String,
   /* Who initiates the IPsec tunnel. */
-  @named("initiation_policy") initiationPolicy: CreateConnectionRequestEnums.InitiationPolicy,
+  @named("initiation_policy") initiationPolicy: CreateConnectionRequest.InitiationPolicy,
   /* List of IKE v2 ciphers proposed for the IPsec tunnel. */
   @named("ikev2_ciphers") ikev2Ciphers: Seq[Cipher],
   /* List of ESP ciphers proposed for the IPsec tunnel. */
@@ -39,23 +41,15 @@ case class CreateConnectionRequest(
   @named("bgp_config_ipv6") bgpConfigIpv6: Option[CreateConnectionRequestBgpConfigIpv6] = scala.None
 )
 
-object CreateConnectionRequestEnums:
+object CreateConnectionRequest:
   enum InitiationPolicy:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
+    case `unknown_default_open_api`
 
   object InitiationPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_initiation_policy" => "unknown_initiation_policy"
-            case "vpn_gateway" => "vpn_gateway"
-            case "customer_gateway" => "customer_gateway"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateConnectionRequestEnums
+    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] =
+      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values, withUnknownCase = true):
+        def encodeValue(x: InitiationPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateConnectionRequest

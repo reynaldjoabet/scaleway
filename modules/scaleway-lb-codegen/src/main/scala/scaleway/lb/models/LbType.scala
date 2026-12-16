@@ -11,13 +11,15 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class LbType(
   /* Load Balancer commercial offer type name. */
   @named("name") name: Option[String] = scala.None,
   /* Current stock status for a given Load Balancer type. */
-  @named("stock_status") stockStatus: Option[LbTypeEnums.StockStatus] = scala.None,
+  @named("stock_status") stockStatus: Option[LbType.StockStatus] = scala.None,
   /* Maximum bandwidth for a given Load Balancer type. */
   @named("bandwidth") bandwidth: Option[Int] = scala.None,
   /* Ability to handle backend servers outside Scaleway for a given Load Balancer type. */
@@ -30,25 +32,16 @@ case class LbType(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object LbTypeEnums:
+object LbType:
   enum StockStatus:
     case `unknown`
     case `low_stock`
     case `out_of_stock`
     case `available`
+    case `unknown_default_open_api`
 
   object StockStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stockStatusCodec: JsonValueCodec[StockStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "low_stock" => "low_stock"
-            case "out_of_stock" => "out_of_stock"
-            case "available" => "available"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end LbTypeEnums
+    given stockStatusCodec: JsonValueCodec[StockStatus] =
+      new StringEnumCodec[StockStatus](StockStatus.values, withUnknownCase = true):
+        def encodeValue(x: StockStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end LbType

@@ -12,6 +12,8 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -25,7 +27,7 @@ case class ScalewayLbV1AclFrontendBackendLb(
   /* Load Balancer description. */
   @named("description") description: Option[String] = scala.None,
   /* Load Balancer status. */
-  @named("status") status: Option[ScalewayLbV1AclFrontendBackendLbEnums.Status] = scala.None,
+  @named("status") status: Option[ScalewayLbV1AclFrontendBackendLb.Status] = scala.None,
   /* List of underlying Instances. */
   @named("instances") instances: Option[Seq[Instance]] = scala.None,
   /* Scaleway Organization ID. */
@@ -44,7 +46,7 @@ case class ScalewayLbV1AclFrontendBackendLb(
   @named("type") `type`: Option[String] = scala.None,
   @named("subscriber") subscriber: Option[ScalewayLbV1AclFrontendBackendLbSubscriber] = scala.None,
   /* Determines the minimal SSL version which needs to be supported on client side. */
-  @named("ssl_compatibility_level") sslCompatibilityLevel: Option[ScalewayLbV1AclFrontendBackendLbEnums.SslCompatibilityLevel] = scala.None,
+  @named("ssl_compatibility_level") sslCompatibilityLevel: Option[ScalewayLbV1AclFrontendBackendLb.SslCompatibilityLevel] = scala.None,
   /* Date on which the Load Balancer was created. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Date on which the Load Balancer was last updated. (RFC 3339 format) */
@@ -59,7 +61,7 @@ case class ScalewayLbV1AclFrontendBackendLb(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object ScalewayLbV1AclFrontendBackendLbEnums:
+object ScalewayLbV1AclFrontendBackendLb:
   enum Status:
     case `unknown`
     case `ready`
@@ -72,46 +74,21 @@ object ScalewayLbV1AclFrontendBackendLbEnums:
     case `creating`
     case `to_delete`
     case `deleting`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "pending" => "pending"
-            case "stopped" => "stopped"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "migrating" => "migrating"
-            case "to_create" => "to_create"
-            case "creating" => "creating"
-            case "to_delete" => "to_delete"
-            case "deleting" => "deleting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum SslCompatibilityLevel:
     case `ssl_compatibility_level_unknown`
     case `ssl_compatibility_level_intermediate`
     case `ssl_compatibility_level_modern`
     case `ssl_compatibility_level_old`
+    case `unknown_default_open_api`
 
   object SslCompatibilityLevel:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "ssl_compatibility_level_unknown" => "ssl_compatibility_level_unknown"
-            case "ssl_compatibility_level_intermediate" => "ssl_compatibility_level_intermediate"
-            case "ssl_compatibility_level_modern" => "ssl_compatibility_level_modern"
-            case "ssl_compatibility_level_old" => "ssl_compatibility_level_old"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayLbV1AclFrontendBackendLbEnums
+    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] =
+      new StringEnumCodec[SslCompatibilityLevel](SslCompatibilityLevel.values, withUnknownCase = true):
+        def encodeValue(x: SslCompatibilityLevel, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayLbV1AclFrontendBackendLb

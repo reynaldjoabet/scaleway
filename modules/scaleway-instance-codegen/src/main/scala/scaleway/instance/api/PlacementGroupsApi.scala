@@ -24,14 +24,13 @@ import scaleway.instance.models.UpdatePlacementGroupRequest
 import scaleway.instance.models.UpdatePlacementGroupResponse
 import scaleway.instance.models.UpdatePlacementGroupServersResponse
 import scaleway.instance.JsonSupport.{*, given}
-import scaleway.instance.FormSerializable
-import scaleway.instance.FormStyleFormat
-import scaleway.instance.HeaderSerializable
+import scaleway.instance.ParamEncoding
+import scaleway.instance.ParamSerializer
 import scaleway.instance.ApiKeyLocation
-import scaleway.instance.PathStyleFormat
-import scaleway.instance.PathSerializable
-import scaleway.instance.CookieSerializable
+import scaleway.instance.ParamStyle
 import scaleway.instance.Helpers.*
+import scaleway.instance.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -48,6 +47,9 @@ object PlacementGroupsApi:
     PlacementGroupsApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
 
 case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PlacementGroupsApi[scaleway.instance.Authorization.BasicAuth] =
     copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
@@ -72,17 +74,17 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param zone The zone you want to target
    * @param createPlacementGroupRequest 
    */
-  def createPlacementGroup(zone: String, createPlacementGroupRequest: CreatePlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreatePlacementGroupResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def createPlacementGroup(zone: CreatePlacementGroupEnums.Zone, createPlacementGroupRequest: CreatePlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreatePlacementGroupResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createPlacementGroupRequest))
-      .response(asJson[CreatePlacementGroupResponse])
+      .body(jsonBody(createPlacementGroupRequest))
+      .response(asJsonBody[CreatePlacementGroupResponse])
 
   /**
    * Expected answers:
@@ -94,15 +96,14 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param zone The zone you want to target
    * @param placementGroupId UUID of the placement group you want to delete.
    */
-  def deletePlacementGroup(zone: String, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def deletePlacementGroup(zone: DeletePlacementGroupEnums.Zone, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -118,17 +119,16 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param zone The zone you want to target
    * @param placementGroupId UUID of the placement group you want to get.
    */
-  def getPlacementGroup(zone: String, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPlacementGroupResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def getPlacementGroup(zone: GetPlacementGroupEnums.Zone, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPlacementGroupResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[GetPlacementGroupResponse])
+      .response(asJsonBody[GetPlacementGroupResponse])
 
   /**
    * Get all Instances belonging to the specified placement group.
@@ -142,17 +142,16 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param zone The zone you want to target
    * @param placementGroupId UUID of the placement group you want to get.
    */
-  def getPlacementGroupServers(zone: String, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPlacementGroupServersResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def getPlacementGroupServers(zone: GetPlacementGroupServersEnums.Zone, placementGroupId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPlacementGroupServersResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}/servers"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam, "servers")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[GetPlacementGroupServersResponse])
+      .response(asJsonBody[GetPlacementGroupServersResponse])
 
   /**
    * List all placement groups in a specified Availability Zone.
@@ -171,22 +170,21 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param tags List placement groups with these exact tags (to filter with several tags, use commas to separate them).
    * @param name Filter placement groups by name (for eg. \"cluster1\" will return \"cluster100\" and \"cluster1\" but not \"foo\").
    */
-  def listPlacementGroups(zone: String, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPlacementGroupsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listPlacementGroups(zone: ListPlacementGroupsEnums.Zone, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPlacementGroupsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups"
-        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization", organization, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project", project, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups")
+        .addQuerySegments(ParamEncoding.query("per_page", perPage, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization", organization, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project", project, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListPlacementGroupsResponse])
+      .response(asJsonBody[ListPlacementGroupsResponse])
 
   /**
    * Set all parameters of the specified placement group.
@@ -201,18 +199,18 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param placementGroupId 
    * @param setPlacementGroupRequest 
    */
-  def setPlacementGroup(zone: String, placementGroupId: String, setPlacementGroupRequest: SetPlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPlacementGroupResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def setPlacementGroup(zone: SetPlacementGroupEnums.Zone, placementGroupId: String, setPlacementGroupRequest: SetPlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPlacementGroupResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam)
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPlacementGroupRequest))
-      .response(asJson[SetPlacementGroupResponse])
+      .body(jsonBody(setPlacementGroupRequest))
+      .response(asJsonBody[SetPlacementGroupResponse])
 
   /**
    * Set all Instances belonging to the specified placement group.
@@ -227,18 +225,18 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param placementGroupId UUID of the placement group you want to set.
    * @param setPlacementGroupServersRequest 
    */
-  def setPlacementGroupServers(zone: String, placementGroupId: String, setPlacementGroupServersRequest: SetPlacementGroupServersRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPlacementGroupServersResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def setPlacementGroupServers(zone: SetPlacementGroupServersEnums.Zone, placementGroupId: String, setPlacementGroupServersRequest: SetPlacementGroupServersRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPlacementGroupServersResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}/servers"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam, "servers")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPlacementGroupServersRequest))
-      .response(asJson[SetPlacementGroupServersResponse])
+      .body(jsonBody(setPlacementGroupServersRequest))
+      .response(asJsonBody[SetPlacementGroupServersResponse])
 
   /**
    * Update one or more parameter of the specified placement group.
@@ -253,18 +251,18 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param placementGroupId UUID of the placement group.
    * @param updatePlacementGroupRequest 
    */
-  def updatePlacementGroup(zone: String, placementGroupId: String, updatePlacementGroupRequest: UpdatePlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdatePlacementGroupResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def updatePlacementGroup(zone: UpdatePlacementGroupEnums.Zone, placementGroupId: String, updatePlacementGroupRequest: UpdatePlacementGroupRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdatePlacementGroupResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updatePlacementGroupRequest))
-      .response(asJson[UpdatePlacementGroupResponse])
+      .body(jsonBody(updatePlacementGroupRequest))
+      .response(asJsonBody[UpdatePlacementGroupResponse])
 
   /**
    * Update all Instances belonging to the specified placement group.
@@ -279,17 +277,188 @@ case class PlacementGroupsApi[Auth <: scaleway.instance.Authorization] private (
    * @param placementGroupId UUID of the placement group you want to update.
    * @param setPlacementGroupServersRequest 
    */
-  def updatePlacementGroupServers(zone: String, placementGroupId: String, setPlacementGroupServersRequest: SetPlacementGroupServersRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdatePlacementGroupServersResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val placementGroupIdPathParam = PathSerializable.serialize("placement_group_id", placementGroupId, PathStyleFormat.SIMPLE, false)
+  def updatePlacementGroupServers(zone: UpdatePlacementGroupServersEnums.Zone, placementGroupId: String, setPlacementGroupServersRequest: SetPlacementGroupServersRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdatePlacementGroupServersResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val placementGroupIdPathParam = ParamEncoding.path("placement_group_id", placementGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/placement_groups/${placementGroupIdPathParam}/servers"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "placement_groups", placementGroupIdPathParam, "servers")
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPlacementGroupServersRequest))
-      .response(asJson[UpdatePlacementGroupServersResponse])
+      .body(jsonBody(setPlacementGroupServersRequest))
+      .response(asJsonBody[UpdatePlacementGroupServersResponse])
 
 end PlacementGroupsApi
+
+/** Inline enum parameters of createPlacementGroup. */
+object CreatePlacementGroupEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deletePlacementGroup. */
+object DeletePlacementGroupEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getPlacementGroup. */
+object GetPlacementGroupEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getPlacementGroupServers. */
+object GetPlacementGroupServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listPlacementGroups. */
+object ListPlacementGroupsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPlacementGroup. */
+object SetPlacementGroupEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPlacementGroupServers. */
+object SetPlacementGroupServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updatePlacementGroup. */
+object UpdatePlacementGroupEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updatePlacementGroupServers. */
+object UpdatePlacementGroupServersEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

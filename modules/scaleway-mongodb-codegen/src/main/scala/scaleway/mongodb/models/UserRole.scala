@@ -11,38 +11,30 @@
  */
 package scaleway.mongodb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UserRole(
   /* Name of the preset role. */
-  @named("role") role: Option[UserRoleEnums.Role] = scala.None,
+  @named("role") role: Option[UserRole.Role] = scala.None,
   /* Name of the database on which the preset role will be used. */
   @named("database_name") databaseName: Option[String] = scala.None,
   /* Flag to enable the preset role in all databases. */
   @named("any_database") anyDatabase: Option[Boolean] = scala.None
 )
 
-object UserRoleEnums:
+object UserRole:
   enum Role:
     case `unknown_role`
     case `read`
     case `read_write`
     case `db_admin`
     case `sync`
+    case `unknown_default_open_api`
 
   object Role:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given roleCodec: JsonValueCodec[Role] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_role" => "unknown_role"
-            case "read" => "read"
-            case "read_write" => "read_write"
-            case "db_admin" => "db_admin"
-            case "sync" => "sync"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UserRoleEnums
+    given roleCodec: JsonValueCodec[Role] =
+      new StringEnumCodec[Role](Role.values, withUnknownCase = true):
+        def encodeValue(x: Role, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UserRole

@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateLbRequest(
@@ -21,28 +23,19 @@ case class UpdateLbRequest(
   /* List of tags for the Load Balancer. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Determines the minimal SSL version which needs to be supported on the client side, in an SSL/TLS offloading context. Intermediate is suitable for general-purpose servers with a variety of clients, recommended for almost all systems (>= TLS1.2). Modern is suitable for services with clients that support TLS 1.3 and do not need backward compatibility (= TLS1.3). Old is compatible with a small number of very old clients and should be used only as a last resort (>= TLS1.0). */
-  @named("ssl_compatibility_level") sslCompatibilityLevel: Option[UpdateLbRequestEnums.SslCompatibilityLevel] = scala.None
+  @named("ssl_compatibility_level") sslCompatibilityLevel: Option[UpdateLbRequest.SslCompatibilityLevel] = scala.None
 )
 
-object UpdateLbRequestEnums:
+object UpdateLbRequest:
   enum SslCompatibilityLevel:
     case `ssl_compatibility_level_unknown`
     case `ssl_compatibility_level_intermediate`
     case `ssl_compatibility_level_modern`
     case `ssl_compatibility_level_old`
+    case `unknown_default_open_api`
 
   object SslCompatibilityLevel:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "ssl_compatibility_level_unknown" => "ssl_compatibility_level_unknown"
-            case "ssl_compatibility_level_intermediate" => "ssl_compatibility_level_intermediate"
-            case "ssl_compatibility_level_modern" => "ssl_compatibility_level_modern"
-            case "ssl_compatibility_level_old" => "ssl_compatibility_level_old"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateLbRequestEnums
+    given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] =
+      new StringEnumCodec[SslCompatibilityLevel](SslCompatibilityLevel.values, withUnknownCase = true):
+        def encodeValue(x: SslCompatibilityLevel, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateLbRequest

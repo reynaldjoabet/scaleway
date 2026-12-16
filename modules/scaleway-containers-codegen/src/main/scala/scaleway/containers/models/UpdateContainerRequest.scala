@@ -11,6 +11,8 @@
  */
 package scaleway.containers.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateContainerRequest(
@@ -28,7 +30,7 @@ case class UpdateContainerRequest(
   /* Defines whether to redeploy failed containers. Deprecated: future versions of this API will systematically redeploy containers when needed. As such, passing `redeploy: false` will be ignored. Relying on this field is discouraged.  To force the redeployment of a container, even if no configuration has changed, use the `DeployContainer` method instead. */
   @named("redeploy") redeploy: Option[Boolean] = scala.None,
   /* Privacy settings of the container. */
-  @named("privacy") privacy: Option[UpdateContainerRequestEnums.Privacy] = scala.None,
+  @named("privacy") privacy: Option[UpdateContainerRequest.Privacy] = scala.None,
   /* Description of the container. */
   @named("description") description: Option[String] = scala.None,
   /* Name of the registry image (e.g. \"rg.fr-par.scw.cloud/something/image:tag\"). */
@@ -36,15 +38,15 @@ case class UpdateContainerRequest(
   /* Number of maximum concurrent executions of the container. */
   @named("max_concurrency") maxConcurrency: Option[Int] = scala.None,
   /* Protocol the container uses. */
-  @named("protocol") protocol: Option[UpdateContainerRequestEnums.Protocol] = scala.None,
+  @named("protocol") protocol: Option[UpdateContainerRequest.Protocol] = scala.None,
   /* Port the container listens on. */
   @named("port") port: Option[Int] = scala.None,
   /* Secret environment variables of the container. During an update, secret environment variables that are not specified in this field will be kept unchanged.  In order to delete a specific secret environment variable, you must reference its key, but not provide any value for it. For example, the following payload will delete the `TO_DELETE` secret environment variable:  ```json {   \"secret_environment_variables\":[     {\"key\":\"TO_DELETE\"}   ] } ```. */
   @named("secret_environment_variables") secretEnvironmentVariables: Option[Seq[Secret]] = scala.None,
   /* Configure how HTTP and HTTPS requests are handled. Possible values:  - redirected: Responds to HTTP request with a 301 redirect to ask the clients to use HTTPS.  - enabled: Serve both HTTP and HTTPS traffic. */
-  @named("http_option") httpOption: Option[UpdateContainerRequestEnums.HttpOption] = scala.None,
+  @named("http_option") httpOption: Option[UpdateContainerRequest.HttpOption] = scala.None,
   /* Execution environment of the container. */
-  @named("sandbox") sandbox: Option[UpdateContainerRequestEnums.Sandbox] = scala.None,
+  @named("sandbox") sandbox: Option[UpdateContainerRequest.Sandbox] = scala.None,
   /* Local storage limit of the container (in MB). */
   @named("local_storage_limit") localStorageLimit: Option[Int] = scala.None,
   @named("scaling_option") scalingOption: Option[CreateContainerRequestScalingOption] = scala.None,
@@ -59,77 +61,45 @@ case class UpdateContainerRequest(
   @named("args") args: Option[Seq[String]] = scala.None
 )
 
-object UpdateContainerRequestEnums:
+object UpdateContainerRequest:
   enum Privacy:
     case `unknown_privacy`
     case `public`
     case `private`
+    case `unknown_default_open_api`
 
   object Privacy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given privacyCodec: JsonValueCodec[Privacy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_privacy" => "unknown_privacy"
-            case "public" => "public"
-            case "private" => "private"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given privacyCodec: JsonValueCodec[Privacy] =
+      new StringEnumCodec[Privacy](Privacy.values, withUnknownCase = true):
+        def encodeValue(x: Privacy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Protocol:
     case `unknown_protocol`
     case `http1`
     case `h2c`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_protocol" => "unknown_protocol"
-            case "http1" => "http1"
-            case "h2c" => "h2c"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum HttpOption:
     case `unknown_http_option`
     case `enabled`
     case `redirected`
+    case `unknown_default_open_api`
 
   object HttpOption:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given httpOptionCodec: JsonValueCodec[HttpOption] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_http_option" => "unknown_http_option"
-            case "enabled" => "enabled"
-            case "redirected" => "redirected"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given httpOptionCodec: JsonValueCodec[HttpOption] =
+      new StringEnumCodec[HttpOption](HttpOption.values, withUnknownCase = true):
+        def encodeValue(x: HttpOption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Sandbox:
     case `unknown_sandbox`
     case `v1`
     case `v2`
+    case `unknown_default_open_api`
 
   object Sandbox:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sandboxCodec: JsonValueCodec[Sandbox] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_sandbox" => "unknown_sandbox"
-            case "v1" => "v1"
-            case "v2" => "v2"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateContainerRequestEnums
+    given sandboxCodec: JsonValueCodec[Sandbox] =
+      new StringEnumCodec[Sandbox](Sandbox.values, withUnknownCase = true):
+        def encodeValue(x: Sandbox, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateContainerRequest

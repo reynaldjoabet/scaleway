@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SecurityGroup(
@@ -24,9 +26,9 @@ case class SecurityGroup(
   /* True if SMTP is blocked on IPv4 and IPv6. This feature is read only, please open a support ticket if you need to make it configurable. */
   @named("enable_default_security") enableDefaultSecurity: Option[Boolean] = scala.None,
   /* Default inbound policy. */
-  @named("inbound_default_policy") inboundDefaultPolicy: Option[SecurityGroupEnums.InboundDefaultPolicy] = scala.None,
+  @named("inbound_default_policy") inboundDefaultPolicy: Option[SecurityGroup.InboundDefaultPolicy] = scala.None,
   /* Default outbound policy. */
-  @named("outbound_default_policy") outboundDefaultPolicy: Option[SecurityGroupEnums.OutboundDefaultPolicy] = scala.None,
+  @named("outbound_default_policy") outboundDefaultPolicy: Option[SecurityGroup.OutboundDefaultPolicy] = scala.None,
   /* Security group Organization ID. */
   @named("organization") organization: Option[String] = scala.None,
   /* Security group Project ID. */
@@ -46,64 +48,40 @@ case class SecurityGroup(
   /* Defines whether the security group is stateful. */
   @named("stateful") stateful: Option[Boolean] = scala.None,
   /* Security group state. */
-  @named("state") state: Option[SecurityGroupEnums.State] = scala.None,
+  @named("state") state: Option[SecurityGroup.State] = scala.None,
   /* Zone in which the security group is located. */
   @named("zone") zone: Option[String] = scala.None
 )
 
-object SecurityGroupEnums:
+object SecurityGroup:
   enum InboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object InboundDefaultPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_policy" => "unknown_policy"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] =
+      new StringEnumCodec[InboundDefaultPolicy](InboundDefaultPolicy.values, withUnknownCase = true):
+        def encodeValue(x: InboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OutboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object OutboundDefaultPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_policy" => "unknown_policy"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] =
+      new StringEnumCodec[OutboundDefaultPolicy](OutboundDefaultPolicy.values, withUnknownCase = true):
+        def encodeValue(x: OutboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `available`
     case `syncing`
     case `syncing_error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "syncing" => "syncing"
-            case "syncing_error" => "syncing_error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SecurityGroupEnums
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SecurityGroup

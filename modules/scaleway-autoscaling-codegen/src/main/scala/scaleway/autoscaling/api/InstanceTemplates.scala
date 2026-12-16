@@ -16,14 +16,13 @@ import scaleway.autoscaling.models.InstanceTemplate
 import scaleway.autoscaling.models.ListInstanceTemplatesResponse
 import scaleway.autoscaling.models.UpdateInstanceTemplateRequest
 import scaleway.autoscaling.JsonSupport.{*, given}
-import scaleway.autoscaling.FormSerializable
-import scaleway.autoscaling.FormStyleFormat
-import scaleway.autoscaling.HeaderSerializable
+import scaleway.autoscaling.ParamEncoding
+import scaleway.autoscaling.ParamSerializer
 import scaleway.autoscaling.ApiKeyLocation
-import scaleway.autoscaling.PathStyleFormat
-import scaleway.autoscaling.PathSerializable
-import scaleway.autoscaling.CookieSerializable
+import scaleway.autoscaling.ParamStyle
 import scaleway.autoscaling.Helpers.*
+import scaleway.autoscaling.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object InstanceTemplates:
     InstanceTemplates(baseUrl, scaleway.autoscaling.Authorization.BearerToken(token))
 
 case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): InstanceTemplates[scaleway.autoscaling.Authorization.BasicAuth] =
     copy(authConfig = scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
@@ -65,16 +67,16 @@ case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private
    * @param createInstanceTemplateRequest 
    */
   def createInstanceTemplate(zone: String, createInstanceTemplateRequest: CreateInstanceTemplateRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceTemplate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-templates"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-templates")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createInstanceTemplateRequest))
-      .response(asJson[InstanceTemplate])
+      .body(jsonBody(createInstanceTemplateRequest))
+      .response(asJsonBody[InstanceTemplate])
 
   /**
    * Delete an existing Instance template. This action is permanent and cannot be undone.
@@ -89,14 +91,13 @@ case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private
    * @param templateId ID of the template to delete.
    */
   def deleteInstanceTemplate(zone: String, templateId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val templateIdPathParam = PathSerializable.serialize("template_id", templateId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val templateIdPathParam = ParamEncoding.path("template_id", templateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-templates/${templateIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-templates", templateIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -113,16 +114,15 @@ case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private
    * @param templateId Template ID of the resource.
    */
   def getInstanceTemplate(zone: String, templateId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceTemplate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val templateIdPathParam = PathSerializable.serialize("template_id", templateId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val templateIdPathParam = ParamEncoding.path("template_id", templateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-templates/${templateIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-templates", templateIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[InstanceTemplate])
+      .response(asJsonBody[InstanceTemplate])
 
   /**
    * List all Instance templates, for a Scaleway Organization or Scaleway Project. By default, the Instance templates returned in the list are ordered by creation date in ascending order, though this can be modified via the `order_by` field.
@@ -138,19 +138,18 @@ case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of Instance groups to return per page.
    */
-  def listInstanceTemplates(zone: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceTemplatesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listInstanceTemplates(zone: String, orderBy: Option[ListInstanceTemplatesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceTemplatesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-templates"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-templates")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListInstanceTemplatesResponse])
+      .response(asJsonBody[ListInstanceTemplatesResponse])
 
   /**
    * Update an Instance template, such as its commercial offer type, image or volume template.
@@ -166,16 +165,27 @@ case class InstanceTemplates[Auth <: scaleway.autoscaling.Authorization] private
    * @param updateInstanceTemplateRequest 
    */
   def updateInstanceTemplate(zone: String, templateId: String, updateInstanceTemplateRequest: UpdateInstanceTemplateRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceTemplate]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val templateIdPathParam = PathSerializable.serialize("template_id", templateId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val templateIdPathParam = ParamEncoding.path("template_id", templateId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-templates/${templateIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-templates", templateIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateInstanceTemplateRequest))
-      .response(asJson[InstanceTemplate])
+      .body(jsonBody(updateInstanceTemplateRequest))
+      .response(asJsonBody[InstanceTemplate])
 
 end InstanceTemplates
+
+/** Inline enum parameters of listInstanceTemplates. */
+object ListInstanceTemplatesEnums:
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -11,7 +11,8 @@
  */
 package scaleway.s2svpn.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 
 
 enum DhGroup:
@@ -23,24 +24,11 @@ enum DhGroup:
   case `ecp384`
   case `ecp521`
   case `curve25519`
+  case `unknown_default_open_api`
 
 object DhGroup:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given dhGroupCodec: JsonValueCodec[DhGroup] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_dhgroup" => "unknown_dhgroup"
-          case "modp2048" => "modp2048"
-          case "modp3072" => "modp3072"
-          case "modp4096" => "modp4096"
-          case "ecp256" => "ecp256"
-          case "ecp384" => "ecp384"
-          case "ecp521" => "ecp521"
-          case "curve25519" => "curve25519"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given dhGroupCodec: JsonValueCodec[DhGroup] =
+    new StringEnumCodec[DhGroup](DhGroup.values, withUnknownCase = true):
+      def encodeValue(x: DhGroup, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end DhGroup
 

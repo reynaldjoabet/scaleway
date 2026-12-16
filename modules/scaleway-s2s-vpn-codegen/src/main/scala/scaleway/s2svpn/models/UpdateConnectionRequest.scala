@@ -11,6 +11,8 @@
  */
 package scaleway.s2svpn.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateConnectionRequest(
@@ -19,30 +21,22 @@ case class UpdateConnectionRequest(
   /* List of tags to apply to the connection. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Who initiates the IPsec tunnel. */
-  @named("initiation_policy") initiationPolicy: Option[UpdateConnectionRequestEnums.InitiationPolicy] = scala.None,
+  @named("initiation_policy") initiationPolicy: Option[UpdateConnectionRequest.InitiationPolicy] = scala.None,
   /* List of IKE v2 ciphers proposed for the IPsec tunnel. */
   @named("ikev2_ciphers") ikev2Ciphers: Option[Seq[Cipher]] = scala.None,
   /* List of ESP ciphers proposed for the IPsec tunnel. */
   @named("esp_ciphers") espCiphers: Option[Seq[Cipher]] = scala.None
 )
 
-object UpdateConnectionRequestEnums:
+object UpdateConnectionRequest:
   enum InitiationPolicy:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
+    case `unknown_default_open_api`
 
   object InitiationPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_initiation_policy" => "unknown_initiation_policy"
-            case "vpn_gateway" => "vpn_gateway"
-            case "customer_gateway" => "customer_gateway"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateConnectionRequestEnums
+    given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] =
+      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values, withUnknownCase = true):
+        def encodeValue(x: InitiationPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateConnectionRequest

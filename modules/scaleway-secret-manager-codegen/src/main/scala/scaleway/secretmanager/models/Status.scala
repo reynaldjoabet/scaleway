@@ -11,7 +11,8 @@
  */
 package scaleway.secretmanager.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 
 
 enum Status:
@@ -20,21 +21,11 @@ enum Status:
   case `disabled`
   case `deleted`
   case `scheduled_for_deletion`
+  case `unknown_default_open_api`
 
 object Status:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_status" => "unknown_status"
-          case "enabled" => "enabled"
-          case "disabled" => "disabled"
-          case "deleted" => "deleted"
-          case "scheduled_for_deletion" => "scheduled_for_deletion"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given statusCodec: JsonValueCodec[Status] =
+    new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Status
 

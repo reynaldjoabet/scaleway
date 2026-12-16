@@ -11,11 +11,13 @@
  */
 package scaleway.vpc.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpc.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AclRule(
   /* Protocol to which this rule applies. */
-  @named("protocol") protocol: AclRuleEnums.Protocol,
+  @named("protocol") protocol: AclRule.Protocol,
   /* Source IP range to which this rule applies (CIDR notation with subnet mask). (IP network) */
   @named("source") source: String,
   /* Starting port of the source port range to which this rule applies (inclusive). */
@@ -29,48 +31,31 @@ case class AclRule(
   /* Ending port of the destination port range to which this rule applies (inclusive). */
   @named("dst_port_high") dstPortHigh: Int,
   /* Policy to apply to the packet. */
-  @named("action") action: AclRuleEnums.Action,
+  @named("action") action: AclRule.Action,
   /* Rule description. */
   @named("description") description: String
 )
 
-object AclRuleEnums:
+object AclRule:
   enum Protocol:
     case `ANY`
     case `TCP`
     case `UDP`
     case `ICMP`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "ANY" => "ANY"
-            case "TCP" => "TCP"
-            case "UDP" => "UDP"
-            case "ICMP" => "ICMP"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Action:
     case `unknown_action`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end AclRuleEnums
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end AclRule

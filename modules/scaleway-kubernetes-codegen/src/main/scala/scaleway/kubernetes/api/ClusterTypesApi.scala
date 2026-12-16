@@ -13,14 +13,13 @@ package scaleway.kubernetes.api
 
 import scaleway.kubernetes.models.ListClusterTypesResponse
 import scaleway.kubernetes.JsonSupport.{*, given}
-import scaleway.kubernetes.FormSerializable
-import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.HeaderSerializable
+import scaleway.kubernetes.ParamEncoding
+import scaleway.kubernetes.ParamSerializer
 import scaleway.kubernetes.ApiKeyLocation
-import scaleway.kubernetes.PathStyleFormat
-import scaleway.kubernetes.PathSerializable
-import scaleway.kubernetes.CookieSerializable
+import scaleway.kubernetes.ParamStyle
 import scaleway.kubernetes.Helpers.*
+import scaleway.kubernetes.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object ClusterTypesApi:
     ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
 
 case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): ClusterTypesApi[scaleway.kubernetes.Authorization.BasicAuth] =
     copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
@@ -62,17 +64,29 @@ case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (b
    * @param page Page number, from the paginated results, to return for cluster-types.
    * @param pageSize Maximum number of clusters per page.
    */
-  def listClusterTypes(region: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listClusterTypes(region: ListClusterTypesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/cluster-types"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "cluster-types")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClusterTypesResponse])
+      .response(asJsonBody[ListClusterTypesResponse])
 
 end ClusterTypesApi
+
+/** Inline enum parameters of listClusterTypes. */
+object ListClusterTypesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

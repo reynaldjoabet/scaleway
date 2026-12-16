@@ -11,6 +11,8 @@
  */
 package scaleway.redis.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.redis.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AvailableClusterSetting(
@@ -19,7 +21,7 @@ case class AvailableClusterSetting(
   /* Default value of the setting. */
   @named("default_value") defaultValue: Option[String] = scala.None,
   /* Type of setting. */
-  @named("type") `type`: Option[AvailableClusterSettingEnums.Type] = scala.None,
+  @named("type") `type`: Option[AvailableClusterSetting.Type] = scala.None,
   /* Description of the setting. */
   @named("description") description: Option[String] = scala.None,
   /* Optional maximum value of the setting. */
@@ -32,25 +34,16 @@ case class AvailableClusterSetting(
   @named("deprecated") deprecated: Option[Boolean] = scala.None
 )
 
-object AvailableClusterSettingEnums:
+object AvailableClusterSetting:
   enum Type:
     case `UNKNOWN`
     case `BOOLEAN`
     case `INT`
     case `STRING`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "UNKNOWN" => "UNKNOWN"
-            case "BOOLEAN" => "BOOLEAN"
-            case "INT" => "INT"
-            case "STRING" => "STRING"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end AvailableClusterSettingEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end AvailableClusterSetting

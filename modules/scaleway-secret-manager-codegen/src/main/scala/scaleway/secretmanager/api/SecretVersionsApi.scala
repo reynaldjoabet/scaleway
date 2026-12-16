@@ -15,19 +15,17 @@ import scaleway.secretmanager.models.AccessSecretVersionResponse
 import scaleway.secretmanager.models.CreateSecretVersionRequest
 import scaleway.secretmanager.models.ListSecretVersionsResponse
 import scaleway.secretmanager.models.SecretVersion
-import scaleway.secretmanager.models.Status.*
 import scaleway.secretmanager.models.Status
 import scaleway.secretmanager.models.UpdateSecretVersionRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.secretmanager.JsonSupport.{*, given}
-import scaleway.secretmanager.FormSerializable
-import scaleway.secretmanager.FormStyleFormat
-import scaleway.secretmanager.HeaderSerializable
+import scaleway.secretmanager.ParamEncoding
+import scaleway.secretmanager.ParamSerializer
 import scaleway.secretmanager.ApiKeyLocation
-import scaleway.secretmanager.PathStyleFormat
-import scaleway.secretmanager.PathSerializable
-import scaleway.secretmanager.CookieSerializable
+import scaleway.secretmanager.ParamStyle
 import scaleway.secretmanager.Helpers.*
+import scaleway.secretmanager.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -44,6 +42,9 @@ object SecretVersionsApi:
     SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.BearerToken(token))
 
 case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] private (baseUrl: String, authConfig: scaleway.secretmanager.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): SecretVersionsApi[scaleway.secretmanager.Authorization.BasicAuth] =
     copy(authConfig = scaleway.secretmanager.Authorization.BasicAuth(username, password))
 
@@ -69,18 +70,17 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def accessSecretVersion(region: String, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def accessSecretVersion(region: AccessSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}/access"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam, "access")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[AccessSecretVersionResponse])
+      .response(asJsonBody[AccessSecretVersionResponse])
 
   /**
    * Access sensitive data in a secret's version specified by the `region`, `secret_name`, `secret_path` and `revision` parameters.
@@ -97,20 +97,19 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretName Secret's name.
    * @param projectId ID of the Project to target. (UUID format)
    */
-  def accessSecretVersionByPath(region: String, revision: String, secretPath: String, secretName: String, projectId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def accessSecretVersionByPath(region: AccessSecretVersionByPathEnums.Region, revision: String, secretPath: String, secretName: String, projectId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets-by-path/versions/${revisionPathParam}/access"
-        .addParams(FormSerializable.serialize("secret_path", secretPath, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("secret_name", secretName, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets-by-path", "versions", revisionPathParam, "access")
+        .addQuerySegments(ParamEncoding.query("secret_path", secretPath, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("secret_name", secretName, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[AccessSecretVersionResponse])
+      .response(asJsonBody[AccessSecretVersionResponse])
 
   /**
    * Create a version of a given secret specified by the `region` and `secret_id` parameters.
@@ -125,18 +124,18 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param createSecretVersionRequest 
    */
-  def createSecretVersion(region: String, secretId: String, createSecretVersionRequest: CreateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
+  def createSecretVersion(region: CreateSecretVersionEnums.Region, secretId: String, createSecretVersionRequest: CreateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createSecretVersionRequest))
-      .response(asJson[SecretVersion])
+      .body(jsonBody(createSecretVersionRequest))
+      .response(asJsonBody[SecretVersion])
 
   /**
    * Delete a secret's version and the sensitive data contained in it. Deleting a version is permanent and cannot be undone.
@@ -151,16 +150,15 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def deleteSecretVersion(region: String, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def deleteSecretVersion(region: DeleteSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -178,19 +176,19 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param body 
    */
-  def disableSecretVersion(region: String, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def disableSecretVersion(region: DisableSecretVersionEnums.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}/disable"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam, "disable")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[SecretVersion])
+      .body(jsonBody(body))
+      .response(asJsonBody[SecretVersion])
 
   /**
    * Make a specific version accessible. You must specify the `region`, `secret_id` and `revision` parameters.
@@ -206,19 +204,19 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param body 
    */
-  def enableSecretVersion(region: String, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def enableSecretVersion(region: EnableSecretVersionEnums.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}/enable"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam, "enable")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[SecretVersion])
+      .body(jsonBody(body))
+      .response(asJsonBody[SecretVersion])
 
   /**
    * Retrieve the metadata of a secret's given version specified by the `region`, `secret_id` and `revision` parameters.
@@ -233,18 +231,17 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def getSecretVersion(region: String, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def getSecretVersion(region: GetSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[SecretVersion])
+      .response(asJsonBody[SecretVersion])
 
   /**
    * Retrieve the list of a given secret's versions specified by the `secret_id` and `region` parameters.
@@ -261,20 +258,19 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param pageSize 
    * @param status Filter results by status.
    */
-  def listSecretVersions(region: String, secretId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, status: Seq[Status])(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretVersionsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
+  def listSecretVersions(region: ListSecretVersionsEnums.Region, secretId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, status: Seq[Status] = Seq.empty)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretVersionsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListSecretVersionsResponse])
+      .response(asJsonBody[ListSecretVersionsResponse])
 
   /**
    * Edit the metadata of a secret's given version, specified by the `region`, `secret_id` and `revision` parameters.
@@ -290,18 +286,126 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param updateSecretVersionRequest 
    */
-  def updateSecretVersion(region: String, secretId: String, revision: String, updateSecretVersionRequest: UpdateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val secretIdPathParam = PathSerializable.serialize("secret_id", secretId, PathStyleFormat.SIMPLE, false)
-    val revisionPathParam = PathSerializable.serialize("revision", revision, PathStyleFormat.SIMPLE, false)
+  def updateSecretVersion(region: UpdateSecretVersionEnums.Region, secretId: String, revision: String, updateSecretVersionRequest: UpdateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
+    val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/secret-manager/v1beta1/regions/${regionPathParam}/secrets/${secretIdPathParam}/versions/${revisionPathParam}"
+      ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets", secretIdPathParam, "versions", revisionPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.secretmanager.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateSecretVersionRequest))
-      .response(asJson[SecretVersion])
+      .body(jsonBody(updateSecretVersionRequest))
+      .response(asJsonBody[SecretVersion])
 
 end SecretVersionsApi
+
+/** Inline enum parameters of accessSecretVersion. */
+object AccessSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of accessSecretVersionByPath. */
+object AccessSecretVersionByPathEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of createSecretVersion. */
+object CreateSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteSecretVersion. */
+object DeleteSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of disableSecretVersion. */
+object DisableSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of enableSecretVersion. */
+object EnableSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getSecretVersion. */
+object GetSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listSecretVersions. */
+object ListSecretVersionsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateSecretVersion. */
+object UpdateSecretVersionEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -15,13 +15,10 @@ import scaleway.iam.models.ListRulesResponse
 import scaleway.iam.models.SetRulesRequest
 import scaleway.iam.models.SetRulesResponse
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -39,6 +36,9 @@ object RulesApi:
     RulesApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): RulesApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -66,16 +66,15 @@ case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def listRules(policyId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRulesResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/rules"
-        .addParams(FormSerializable.serialize("policy_id", policyId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "rules")
+        .addQuerySegments(ParamEncoding.query("policy_id", policyId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListRulesResponse])
+      .response(asJsonBody[ListRulesResponse])
 
   /**
    * Overwrite the rules of a given policy. Any information that you add using this command will overwrite the previous configuration. If you include some of the rules you already had in your previous configuration in your new one, but you change their order, the new order of display will apply. While policy rules are ordered, they have no impact on the access logic of IAM because rules are allow-only.
@@ -90,13 +89,13 @@ case class RulesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def setRules(setRulesRequest: SetRulesRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetRulesResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/rules"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "rules")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setRulesRequest))
-      .response(asJson[SetRulesResponse])
+      .body(jsonBody(setRulesRequest))
+      .response(asJsonBody[SetRulesResponse])
 
 end RulesApi

@@ -11,26 +11,19 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum BootType:
   case `local`
   case `bootscript`
   case `rescue`
+  case `unknown_default_open_api`
 
 object BootType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given bootTypeCodec: JsonValueCodec[BootType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "local" => "local"
-          case "bootscript" => "bootscript"
-          case "rescue" => "rescue"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given bootTypeCodec: JsonValueCodec[BootType] =
+    new StringEnumCodec[BootType](BootType.values, withUnknownCase = true):
+      def encodeValue(x: BootType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end BootType
 

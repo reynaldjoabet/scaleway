@@ -11,7 +11,8 @@
  */
 package scaleway.ipam.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.ipam.StringEnumCodec
 
 
 enum ModelType:
@@ -46,47 +47,11 @@ enum ModelType:
   case `msgq_cluster`
   case `edge_vpc_endpoint`
   case `dviz_cluster`
+  case `unknown_default_open_api`
 
 object ModelType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given modelTypeCodec: JsonValueCodec[ModelType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_type" => "unknown_type"
-          case "custom" => "custom"
-          case "instance_server" => "instance_server"
-          case "instance_ip" => "instance_ip"
-          case "instance_private_nic" => "instance_private_nic"
-          case "lb_server" => "lb_server"
-          case "fip_ip" => "fip_ip"
-          case "vpc_gateway" => "vpc_gateway"
-          case "vpc_gateway_network" => "vpc_gateway_network"
-          case "k8s_node" => "k8s_node"
-          case "k8s_cluster" => "k8s_cluster"
-          case "rdb_instance" => "rdb_instance"
-          case "redis_cluster" => "redis_cluster"
-          case "baremetal_server" => "baremetal_server"
-          case "baremetal_private_nic" => "baremetal_private_nic"
-          case "llm_deployment" => "llm_deployment"
-          case "mgdb_instance" => "mgdb_instance"
-          case "apple_silicon_server" => "apple_silicon_server"
-          case "apple_silicon_private_nic" => "apple_silicon_private_nic"
-          case "serverless_container" => "serverless_container"
-          case "serverless_function" => "serverless_function"
-          case "vpn_gateway" => "vpn_gateway"
-          case "ddl_datalab" => "ddl_datalab"
-          case "kafka_cluster" => "kafka_cluster"
-          case "bgp_endpoint" => "bgp_endpoint"
-          case "scbl_sedb_cluster" => "scbl_sedb_cluster"
-          case "dtwh_deployment" => "dtwh_deployment"
-          case "sedb_cluster" => "sedb_cluster"
-          case "msgq_cluster" => "msgq_cluster"
-          case "edge_vpc_endpoint" => "edge_vpc_endpoint"
-          case "dviz_cluster" => "dviz_cluster"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given modelTypeCodec: JsonValueCodec[ModelType] =
+    new StringEnumCodec[ModelType](ModelType.values, withUnknownCase = true):
+      def encodeValue(x: ModelType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ModelType
 

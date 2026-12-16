@@ -12,6 +12,8 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class User(
@@ -40,11 +42,11 @@ case class User(
   /* Date of the last login. (RFC 3339 format) */
   @named("last_login_at") lastLoginAt: Option[OffsetDateTime] = scala.None,
   /* Type of user. */
-  @named("type") `type`: Option[UserEnums.Type] = scala.None,
+  @named("type") `type`: Option[User.Type] = scala.None,
   /* Deprecated, use \"mfa\" instead. */
   @named("two_factor_enabled") twoFactorEnabled: Option[Boolean] = scala.None,
   /* Status of user invitation. */
-  @named("status") status: Option[UserEnums.Status] = scala.None,
+  @named("status") status: Option[User.Status] = scala.None,
   /* Defines whether MFA is enabled. */
   @named("mfa") mfa: Option[Boolean] = scala.None,
   /* ID of the account root user associated with the user. */
@@ -55,41 +57,25 @@ case class User(
   @named("locked") locked: Option[Boolean] = scala.None
 )
 
-object UserEnums:
+object User:
   enum Type:
     case `unknown_type`
     case `owner`
     case `member`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "owner" => "owner"
-            case "member" => "member"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Status:
     case `unknown_status`
     case `invitation_pending`
     case `activated`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "invitation_pending" => "invitation_pending"
-            case "activated" => "activated"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UserEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end User

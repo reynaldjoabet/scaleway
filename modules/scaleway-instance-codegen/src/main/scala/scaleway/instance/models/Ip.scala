@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Ip(
@@ -23,74 +25,49 @@ case class Ip(
   /* CIDR netmask. */
   @named("netmask") netmask: Option[String] = scala.None,
   /* IP address family (inet or inet6). */
-  @named("family") family: Option[IpEnums.Family] = scala.None,
+  @named("family") family: Option[Ip.Family] = scala.None,
   /* True if the IP address is dynamic. */
   @named("dynamic") dynamic: Option[Boolean] = scala.None,
   /* Information about this address provisioning mode. */
-  @named("provisioning_mode") provisioningMode: Option[IpEnums.ProvisioningMode] = scala.None,
+  @named("provisioning_mode") provisioningMode: Option[Ip.ProvisioningMode] = scala.None,
   /* Tags associated with the IP. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* The ip_id of an IPAM ip if the ip is created from IPAM, null if not. (UUID format) */
   @named("ipam_id") ipamId: Option[String] = scala.None,
   /* IP address state. */
-  @named("state") state: Option[IpEnums.State] = scala.None
+  @named("state") state: Option[Ip.State] = scala.None
 )
 
-object IpEnums:
+object Ip:
   enum Family:
     case `inet`
     case `inet6`
+    case `unknown_default_open_api`
 
   object Family:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given familyCodec: JsonValueCodec[Family] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "inet" => "inet"
-            case "inet6" => "inet6"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given familyCodec: JsonValueCodec[Family] =
+      new StringEnumCodec[Family](Family.values, withUnknownCase = true):
+        def encodeValue(x: Family, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ProvisioningMode:
     case `manual`
     case `dhcp`
     case `slaac`
+    case `unknown_default_open_api`
 
   object ProvisioningMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "manual" => "manual"
-            case "dhcp" => "dhcp"
-            case "slaac" => "slaac"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] =
+      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values, withUnknownCase = true):
+        def encodeValue(x: ProvisioningMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `unknown_state`
     case `detached`
     case `attached`
     case `pending`
     case `error`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_state" => "unknown_state"
-            case "detached" => "detached"
-            case "attached" => "attached"
-            case "pending" => "pending"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end IpEnums
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Ip

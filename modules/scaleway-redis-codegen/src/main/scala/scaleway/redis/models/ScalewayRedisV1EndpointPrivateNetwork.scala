@@ -11,6 +11,8 @@
  */
 package scaleway.redis.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.redis.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -24,24 +26,17 @@ case class ScalewayRedisV1EndpointPrivateNetwork(
   /* Zone of the Private Network. */
   @named("zone") zone: Option[String] = scala.None,
   /* How your endpoint ips are provisioned. */
-  @named("provisioning_mode") provisioningMode: Option[ScalewayRedisV1EndpointPrivateNetworkEnums.ProvisioningMode] = scala.None
+  @named("provisioning_mode") provisioningMode: Option[ScalewayRedisV1EndpointPrivateNetwork.ProvisioningMode] = scala.None
 )
 
-object ScalewayRedisV1EndpointPrivateNetworkEnums:
+object ScalewayRedisV1EndpointPrivateNetwork:
   enum ProvisioningMode:
     case `static`
     case `ipam`
+    case `unknown_default_open_api`
 
   object ProvisioningMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "static" => "static"
-            case "ipam" => "ipam"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayRedisV1EndpointPrivateNetworkEnums
+    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] =
+      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values, withUnknownCase = true):
+        def encodeValue(x: ProvisioningMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayRedisV1EndpointPrivateNetwork

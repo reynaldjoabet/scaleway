@@ -15,14 +15,13 @@ import scaleway.containers.models.CreateDomainRequest
 import scaleway.containers.models.Domain
 import scaleway.containers.models.ListDomainsResponse
 import scaleway.containers.JsonSupport.{*, given}
-import scaleway.containers.FormSerializable
-import scaleway.containers.FormStyleFormat
-import scaleway.containers.HeaderSerializable
+import scaleway.containers.ParamEncoding
+import scaleway.containers.ParamSerializer
 import scaleway.containers.ApiKeyLocation
-import scaleway.containers.PathStyleFormat
-import scaleway.containers.PathSerializable
-import scaleway.containers.CookieSerializable
+import scaleway.containers.ParamStyle
 import scaleway.containers.Helpers.*
+import scaleway.containers.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object DomainsApi:
     DomainsApi(baseUrl, scaleway.containers.Authorization.BearerToken(token))
 
 case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): DomainsApi[scaleway.containers.Authorization.BasicAuth] =
     copy(authConfig = scaleway.containers.Authorization.BasicAuth(username, password))
 
@@ -63,17 +65,17 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param createDomainRequest 
    */
-  def createDomain(region: String, createDomainRequest: CreateDomainRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createDomain(region: CreateDomainEnums.Region, createDomainRequest: CreateDomainRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/domains"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createDomainRequest))
-      .response(asJson[Domain])
+      .body(jsonBody(createDomainRequest))
+      .response(asJsonBody[Domain])
 
   /**
    * Delete the custom domain with the specific ID.
@@ -87,17 +89,16 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param domainId UUID of the domain to delete.
    */
-  def deleteDomain(region: String, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val domainIdPathParam = PathSerializable.serialize("domain_id", domainId, PathStyleFormat.SIMPLE, false)
+  def deleteDomain(region: DeleteDomainEnums.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val domainIdPathParam = ParamEncoding.path("domain_id", domainId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/domains/${domainIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains", domainIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Domain])
+      .response(asJsonBody[Domain])
 
   /**
    * Get a custom domain for the container with the specified ID.
@@ -111,17 +112,16 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param domainId UUID of the domain to get.
    */
-  def getDomain(region: String, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val domainIdPathParam = PathSerializable.serialize("domain_id", domainId, PathStyleFormat.SIMPLE, false)
+  def getDomain(region: GetDomainEnums.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val domainIdPathParam = ParamEncoding.path("domain_id", domainId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/domains/${domainIdPathParam}"
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains", domainIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Domain])
+      .response(asJsonBody[Domain])
 
   /**
    * List all custom domains in a specified region.
@@ -138,19 +138,76 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param pageSize Number of domains per page.
    * @param orderBy Order of the domains.
    */
-  def listDomains(region: String, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDomainsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listDomains(region: ListDomainsEnums.Region, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListDomainsEnums.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDomainsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/containers/v1beta1/regions/${regionPathParam}/domains"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("container_id", containerId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("container_id", containerId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.containers.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListDomainsResponse])
+      .response(asJsonBody[ListDomainsResponse])
 
 end DomainsApi
+
+/** Inline enum parameters of createDomain. */
+object CreateDomainEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteDomain. */
+object DeleteDomainEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getDomain. */
+object GetDomainEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listDomains. */
+object ListDomainsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `hostname_asc`
+    case `hostname_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

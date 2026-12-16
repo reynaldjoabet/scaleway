@@ -11,30 +11,25 @@
  */
 package scaleway.keymanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.keymanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class GenerateDataKeyRequest(
   /* Algorithm with which the data encryption key will be used to encrypt and decrypt arbitrary payloads. See the `DataKey.Algorithm.SymmetricEncryption` enum for a description of values. */
-  @named("algorithm") algorithm: Option[GenerateDataKeyRequestEnums.Algorithm] = scala.None,
+  @named("algorithm") algorithm: Option[GenerateDataKeyRequest.Algorithm] = scala.None,
   /* (Optional) Defines whether to return the data encryption key's plaintext in the response object. Default value is `false`, meaning that the plaintext is returned. Set it to `true` if you do not wish the plaintext to be returned in the response object. */
   @named("without_plaintext") withoutPlaintext: Option[Boolean] = scala.None
 )
 
-object GenerateDataKeyRequestEnums:
+object GenerateDataKeyRequest:
   enum Algorithm:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
+    case `unknown_default_open_api`
 
   object Algorithm:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given algorithmCodec: JsonValueCodec[Algorithm] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_symmetric_encryption" => "unknown_symmetric_encryption"
-            case "aes_256_gcm" => "aes_256_gcm"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end GenerateDataKeyRequestEnums
+    given algorithmCodec: JsonValueCodec[Algorithm] =
+      new StringEnumCodec[Algorithm](Algorithm.values, withUnknownCase = true):
+        def encodeValue(x: Algorithm, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end GenerateDataKeyRequest

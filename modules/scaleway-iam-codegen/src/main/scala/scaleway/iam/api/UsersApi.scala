@@ -23,14 +23,13 @@ import scaleway.iam.models.ValidateUserMFAOTPRequest
 import scaleway.iam.models.ValidateUserMFAOTPResponse
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
+import scaleway.iam.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -47,6 +46,9 @@ object UsersApi:
     UsersApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): UsersApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -72,14 +74,14 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def createUser(createUserRequest: CreateUserRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createUserRequest))
-      .response(asJson[User])
+      .body(jsonBody(createUserRequest))
+      .response(asJsonBody[User])
 
   /**
    * Expected answers:
@@ -92,16 +94,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param body 
    */
   def createUserMFAOTP(userId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], MFAOTP]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/mfa-otp"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "mfa-otp")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[MFAOTP])
+      .body(jsonBody(body))
+      .response(asJsonBody[MFAOTP])
 
   /**
    * Remove a user from an Organization in which they are a guest. You must define the `user_id` in your request. Note that removing a user from an Organization automatically deletes their API keys, and any policies directly attached to them become orphaned.
@@ -115,13 +117,12 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param userId ID of the user to delete.
    */
   def deleteUser(userId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -136,15 +137,15 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param body 
    */
   def deleteUserMFAOTP(userId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/mfa-otp"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "mfa-otp")
 
     basicRequest
       .method(Method.DELETE, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
+      .body(jsonBody(body))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
   /**
@@ -159,15 +160,14 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param userId ID of the user to find.
    */
   def getUser(userId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[User])
+      .response(asJsonBody[User])
 
   /**
    * List the grace periods of a member.
@@ -182,14 +182,13 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    */
   def listGracePeriods(userId: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGracePeriodsResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/grace-periods"
-        .addParams(FormSerializable.serialize("user_id", userId, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "grace-periods")
+        .addQuerySegments(ParamEncoding.query("user_id", userId, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListGracePeriodsResponse])
+      .response(asJsonBody[ListGracePeriodsResponse])
 
   /**
    * List the users of an Organization. By default, the users listed are ordered by creation date in ascending order. This can be modified via the `order_by` field. You must define the `organization_id` in the query path of your request. You can also define additional parameters for your query such as `user_ids`.
@@ -209,23 +208,22 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param tag Filter by tags containing a given string.
    * @param `type` Filter by user type.
    */
-  def listUsers(orderBy: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, userIds: Seq[String], mfa: Option[Boolean] = scala.None, tag: Option[String] = scala.None, `type`: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+  def listUsers(orderBy: Option[ListUsersEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, userIds: Seq[String] = Seq.empty, mfa: Option[Boolean] = scala.None, tag: Option[String] = scala.None, `type`: Option[ListUsersEnums.Type] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("user_ids", userIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("mfa", mfa, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tag", tag, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("type", `type`, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("user_ids", userIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("mfa", mfa, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tag", tag, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("type", `type`, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListUsersResponse])
+      .response(asJsonBody[ListUsersResponse])
 
   /**
    * Lock a member. A locked member cannot log in or use API keys until the locked status is removed.
@@ -240,16 +238,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param body 
    */
   def lockUser(userId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/lock"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "lock")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[User])
+      .body(jsonBody(body))
+      .response(asJsonBody[User])
 
   /**
    * Expected answers:
@@ -262,16 +260,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param body 
    */
   def unlockUser(userId: String, body: io.circe.Json)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/unlock"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "unlock")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[User])
+      .body(jsonBody(body))
+      .response(asJsonBody[User])
 
   /**
    * Update the parameters of a user, including `tags`.
@@ -286,16 +284,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param updateUserRequest 
    */
   def updateUser(userId: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateUserRequest))
-      .response(asJson[User])
+      .body(jsonBody(updateUserRequest))
+      .response(asJsonBody[User])
 
   /**
    * Expected answers:
@@ -308,16 +306,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param updateUserPasswordRequest 
    */
   def updateUserPassword(userId: String, updateUserPasswordRequest: UpdateUserPasswordRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/update-password"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "update-password")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateUserPasswordRequest))
-      .response(asJson[User])
+      .body(jsonBody(updateUserPasswordRequest))
+      .response(asJsonBody[User])
 
   /**
    * Expected answers:
@@ -330,16 +328,16 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param updateUserUsernameRequest 
    */
   def updateUserUsername(userId: String, updateUserUsernameRequest: UpdateUserUsernameRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/update-username"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "update-username")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateUserUsernameRequest))
-      .response(asJson[User])
+      .body(jsonBody(updateUserUsernameRequest))
+      .response(asJsonBody[User])
 
   /**
    * Expected answers:
@@ -352,15 +350,43 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param validateUserMFAOTPRequest 
    */
   def validateUserMFAOTP(userId: String, validateUserMFAOTPRequest: ValidateUserMFAOTPRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ValidateUserMFAOTPResponse]] =
-    val userIdPathParam = PathSerializable.serialize("user_id", userId, PathStyleFormat.SIMPLE, false)
+    val userIdPathParam = ParamEncoding.path("user_id", userId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/users/${userIdPathParam}/validate-mfa-otp"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "users", userIdPathParam, "validate-mfa-otp")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(validateUserMFAOTPRequest))
-      .response(asJson[ValidateUserMFAOTPResponse])
+      .body(jsonBody(validateUserMFAOTPRequest))
+      .response(asJsonBody[ValidateUserMFAOTPResponse])
 
 end UsersApi
+
+/** Inline enum parameters of listUsers. */
+object ListUsersEnums:
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `email_asc`
+    case `email_desc`
+    case `last_login_asc`
+    case `last_login_desc`
+    case `username_asc`
+    case `username_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum Type:
+    case `unknown_type`
+    case `owner`
+    case `member`
+
+  object Type:
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

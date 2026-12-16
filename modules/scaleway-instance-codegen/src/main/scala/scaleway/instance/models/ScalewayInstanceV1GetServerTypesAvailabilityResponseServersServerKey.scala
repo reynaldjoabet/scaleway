@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.ServerTypesAvailability.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -21,5 +20,5 @@ case class ScalewayInstanceV1GetServerTypesAvailabilityResponseServersServerKey(
   @named("availability") availability: Option[ServerTypesAvailability] = scala.None
 )
 
-object ScalewayInstanceV1GetServerTypesAvailabilityResponseServersServerKeyEnums:
-end ScalewayInstanceV1GetServerTypesAvailabilityResponseServersServerKeyEnums
+object ScalewayInstanceV1GetServerTypesAvailabilityResponseServersServerKey:
+end ScalewayInstanceV1GetServerTypesAvailabilityResponseServersServerKey

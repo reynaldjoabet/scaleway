@@ -15,14 +15,13 @@ import scaleway.postgremysql.models.CreateDatabaseRequest
 import scaleway.postgremysql.models.Database
 import scaleway.postgremysql.models.ListDatabasesResponse
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
-import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
-import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
+import scaleway.postgremysql.ParamStyle
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object DatabasesApi:
     DatabasesApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
 
 case class DatabasesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): DatabasesApi[scaleway.postgremysql.Authorization.BasicAuth] =
     copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
@@ -64,18 +66,18 @@ case class DatabasesApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param instanceId UUID of the Database Instance where to create the database.
    * @param createDatabaseRequest 
    */
-  def createDatabase(region: String, instanceId: String, createDatabaseRequest: CreateDatabaseRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def createDatabase(region: CreateDatabaseEnums.Region, instanceId: String, createDatabaseRequest: CreateDatabaseRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/databases"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "databases")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createDatabaseRequest))
-      .response(asJson[Database])
+      .body(jsonBody(createDatabaseRequest))
+      .response(asJsonBody[Database])
 
   /**
    * Delete a given database on a Database Instance. You must specify, in the endpoint, the `region`, `instance_id` and `name` parameters of the database you want to delete.
@@ -90,16 +92,15 @@ case class DatabasesApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param instanceId UUID of the Database Instance where to delete the database.
    * @param name Name of the database to delete.
    */
-  def deleteDatabase(region: String, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
-    val namePathParam = PathSerializable.serialize("name", name, PathStyleFormat.SIMPLE, false)
+  def deleteDatabase(region: DeleteDatabaseEnums.Region, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
+    val namePathParam = ParamEncoding.path("name", name, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/databases/${namePathParam}"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "databases", namePathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -122,23 +123,68 @@ case class DatabasesApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param page 
    * @param pageSize 
    */
-  def listDatabases(region: String, instanceId: String, name: Option[String] = scala.None, managed: Option[Boolean] = scala.None, owner: Option[String] = scala.None, orderBy: Option[String] = scala.None, skipSizeRetrieval: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listDatabases(region: ListDatabasesEnums.Region, instanceId: String, name: Option[String] = scala.None, managed: Option[Boolean] = scala.None, owner: Option[String] = scala.None, orderBy: Option[ListDatabasesEnums.OrderBy] = scala.None, skipSizeRetrieval: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/databases"
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("managed", managed, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("owner", owner, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("skip_size_retrieval", skipSizeRetrieval, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "databases")
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("managed", managed, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("owner", owner, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("skip_size_retrieval", skipSizeRetrieval, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListDatabasesResponse])
+      .response(asJsonBody[ListDatabasesResponse])
 
 end DatabasesApi
+
+/** Inline enum parameters of createDatabase. */
+object CreateDatabaseEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteDatabase. */
+object DeleteDatabaseEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listDatabases. */
+object ListDatabasesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+    case `size_asc`
+    case `size_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

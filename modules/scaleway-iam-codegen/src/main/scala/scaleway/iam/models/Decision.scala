@@ -11,24 +11,18 @@
  */
 package scaleway.iam.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 
 
 enum Decision:
   case `deny`
   case `allow`
+  case `unknown_default_open_api`
 
 object Decision:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given decisionCodec: JsonValueCodec[Decision] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "deny" => "deny"
-          case "allow" => "allow"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given decisionCodec: JsonValueCodec[Decision] =
+    new StringEnumCodec[Decision](Decision.values, withUnknownCase = true):
+      def encodeValue(x: Decision, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Decision
 

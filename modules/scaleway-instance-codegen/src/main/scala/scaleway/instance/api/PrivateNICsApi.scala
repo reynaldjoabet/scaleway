@@ -18,14 +18,13 @@ import scaleway.instance.models.ListPrivateNICsResponse
 import scaleway.instance.models.PrivateNIC
 import scaleway.instance.models.UpdatePrivateNICRequest
 import scaleway.instance.JsonSupport.{*, given}
-import scaleway.instance.FormSerializable
-import scaleway.instance.FormStyleFormat
-import scaleway.instance.HeaderSerializable
+import scaleway.instance.ParamEncoding
+import scaleway.instance.ParamSerializer
 import scaleway.instance.ApiKeyLocation
-import scaleway.instance.PathStyleFormat
-import scaleway.instance.PathSerializable
-import scaleway.instance.CookieSerializable
+import scaleway.instance.ParamStyle
 import scaleway.instance.Helpers.*
+import scaleway.instance.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -42,6 +41,9 @@ object PrivateNICsApi:
     PrivateNICsApi(baseUrl, scaleway.instance.Authorization.BearerToken(token))
 
 case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PrivateNICsApi[scaleway.instance.Authorization.BasicAuth] =
     copy(authConfig = scaleway.instance.Authorization.BasicAuth(username, password))
 
@@ -65,18 +67,18 @@ case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (base
    * @param serverId UUID of the Instance the private NIC will be attached to.
    * @param createPrivateNICRequest 
    */
-  def createPrivateNIC(zone: String, serverId: String, createPrivateNICRequest: CreatePrivateNICRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreatePrivateNICResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def createPrivateNIC(zone: CreatePrivateNICEnums.Zone, serverId: String, createPrivateNICRequest: CreatePrivateNICRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreatePrivateNICResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/private_nics"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "private_nics")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createPrivateNICRequest))
-      .response(asJson[CreatePrivateNICResponse])
+      .body(jsonBody(createPrivateNICRequest))
+      .response(asJsonBody[CreatePrivateNICResponse])
 
   /**
    * Expected answers:
@@ -89,16 +91,15 @@ case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (base
    * @param serverId Instance to which the private NIC is attached.
    * @param privateNicId Private NIC unique ID.
    */
-  def deletePrivateNIC(zone: String, serverId: String, privateNicId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
-    val privateNicIdPathParam = PathSerializable.serialize("private_nic_id", privateNicId, PathStyleFormat.SIMPLE, false)
+  def deletePrivateNIC(zone: DeletePrivateNICEnums.Zone, serverId: String, privateNicId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
+    val privateNicIdPathParam = ParamEncoding.path("private_nic_id", privateNicId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/private_nics/${privateNicIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "private_nics", privateNicIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -115,18 +116,17 @@ case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (base
    * @param serverId Instance to which the private NIC is attached.
    * @param privateNicId Private NIC unique ID.
    */
-  def getPrivateNIC(zone: String, serverId: String, privateNicId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPrivateNICResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
-    val privateNicIdPathParam = PathSerializable.serialize("private_nic_id", privateNicId, PathStyleFormat.SIMPLE, false)
+  def getPrivateNIC(zone: GetPrivateNICEnums.Zone, serverId: String, privateNicId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetPrivateNICResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
+    val privateNicIdPathParam = ParamEncoding.path("private_nic_id", privateNicId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/private_nics/${privateNicIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "private_nics", privateNicIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[GetPrivateNICResponse])
+      .response(asJsonBody[GetPrivateNICResponse])
 
   /**
    * List all private NICs of a specified Instance.
@@ -143,20 +143,19 @@ case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (base
    * @param perPage A positive integer lower or equal to 100 to select the number of items to return.
    * @param page A positive integer to choose the page to return.
    */
-  def listPrivateNICs(zone: String, serverId: String, tags: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivateNICsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
+  def listPrivateNICs(zone: ListPrivateNICsEnums.Zone, serverId: String, tags: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivateNICsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/private_nics"
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("per_page", perPage, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "private_nics")
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("per_page", perPage, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListPrivateNICsResponse])
+      .response(asJsonBody[ListPrivateNICsResponse])
 
   /**
    * Update one or more parameter(s) of a specified private NIC.
@@ -172,18 +171,113 @@ case class PrivateNICsApi[Auth <: scaleway.instance.Authorization] private (base
    * @param privateNicId Private NIC unique ID.
    * @param updatePrivateNICRequest 
    */
-  def updatePrivateNIC(zone: String, serverId: String, privateNicId: String, updatePrivateNICRequest: UpdatePrivateNICRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNIC]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val serverIdPathParam = PathSerializable.serialize("server_id", serverId, PathStyleFormat.SIMPLE, false)
-    val privateNicIdPathParam = PathSerializable.serialize("private_nic_id", privateNicId, PathStyleFormat.SIMPLE, false)
+  def updatePrivateNIC(zone: UpdatePrivateNICEnums.Zone, serverId: String, privateNicId: String, updatePrivateNICRequest: UpdatePrivateNICRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNIC]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val serverIdPathParam = ParamEncoding.path("server_id", serverId, ParamStyle.SIMPLE, false)
+    val privateNicIdPathParam = ParamEncoding.path("private_nic_id", privateNicId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/instance/v1/zones/${zonePathParam}/servers/${serverIdPathParam}/private_nics/${privateNicIdPathParam}"
+      ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "servers", serverIdPathParam, "private_nics", privateNicIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.instance.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updatePrivateNICRequest))
-      .response(asJson[PrivateNIC])
+      .body(jsonBody(updatePrivateNICRequest))
+      .response(asJsonBody[PrivateNIC])
 
 end PrivateNICsApi
+
+/** Inline enum parameters of createPrivateNIC. */
+object CreatePrivateNICEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deletePrivateNIC. */
+object DeletePrivateNICEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getPrivateNIC. */
+object GetPrivateNICEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listPrivateNICs. */
+object ListPrivateNICsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updatePrivateNIC. */
+object UpdatePrivateNICEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

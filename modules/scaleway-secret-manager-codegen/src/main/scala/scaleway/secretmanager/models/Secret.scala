@@ -12,7 +12,8 @@
 package scaleway.secretmanager.models
 
 import java.time.OffsetDateTime
-import scaleway.secretmanager.models.Product.*
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Secret(
@@ -23,7 +24,7 @@ case class Secret(
   /* Name of the secret. */
   @named("name") name: Option[String] = scala.None,
   /* Current status of the secret. * `ready`: the secret can be read, modified and deleted. * `locked`: no action can be performed on the secret. This status can only be applied and removed by Scaleway. */
-  @named("status") status: Option[SecretEnums.Status] = scala.None,
+  @named("status") status: Option[Secret.Status] = scala.None,
   /* Date and time of the secret's creation. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Last update of the secret. (RFC 3339 format) */
@@ -39,7 +40,7 @@ case class Secret(
   /* Returns `true` for protected secrets that cannot be deleted. */
   @named("protected") `protected`: Option[Boolean] = scala.None,
   /* Type of the secret. See the `Secret.Type` enum for a description of values. */
-  @named("type") `type`: Option[SecretEnums.Type] = scala.None,
+  @named("type") `type`: Option[Secret.Type] = scala.None,
   /* Path of the secret. Location of the secret in the directory structure. */
   @named("path") path: Option[String] = scala.None,
   @named("ephemeral_policy") ephemeralPolicy: Option[CreateSecretRequestEphemeralPolicy] = scala.None,
@@ -53,25 +54,17 @@ case class Secret(
   @named("region") region: Option[String] = scala.None
 )
 
-object SecretEnums:
+object Secret:
   enum Status:
     case `unknown_status`
     case `ready`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "ready" => "ready"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Type:
     case `unknown_type`
     case `opaque`
@@ -80,22 +73,10 @@ object SecretEnums:
     case `basic_credentials`
     case `database_credentials`
     case `ssh_key`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "opaque" => "opaque"
-            case "certificate" => "certificate"
-            case "key_value" => "key_value"
-            case "basic_credentials" => "basic_credentials"
-            case "database_credentials" => "database_credentials"
-            case "ssh_key" => "ssh_key"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SecretEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Secret

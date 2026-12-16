@@ -11,24 +11,18 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 
 
 enum Action:
   case `allow`
   case `deny`
+  case `unknown_default_open_api`
 
 object Action:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "allow" => "allow"
-          case "deny" => "deny"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given actionCodec: JsonValueCodec[Action] =
+    new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+      def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Action
 

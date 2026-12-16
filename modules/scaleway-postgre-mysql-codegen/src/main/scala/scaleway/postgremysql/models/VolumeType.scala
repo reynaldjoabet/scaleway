@@ -11,11 +11,13 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VolumeType(
   /* Volume Type. */
-  @named("type") `type`: Option[VolumeTypeEnums.Type] = scala.None,
+  @named("type") `type`: Option[VolumeType.Type] = scala.None,
   /* The description of the Volume. */
   @named("description") description: Option[String] = scala.None,
   /* Minimum size required for the Volume. (in bytes) */
@@ -25,48 +27,30 @@ case class VolumeType(
   /* Minimum increment level for a Block Storage volume size. (in bytes) */
   @named("chunk_size") chunkSize: Option[Int] = scala.None,
   /* The storage class of the volume. */
-  @named("class") `class`: Option[VolumeTypeEnums.Class] = scala.None
+  @named("class") `class`: Option[VolumeType.Class] = scala.None
 )
 
-object VolumeTypeEnums:
+object VolumeType:
   enum Type:
     case `lssd`
     case `bssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "lssd" => "lssd"
-            case "bssd" => "bssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Class:
     case `unknown_storage_class`
     case `lssd`
     case `bssd`
     case `sbs`
+    case `unknown_default_open_api`
 
   object Class:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given classCodec: JsonValueCodec[Class] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_storage_class" => "unknown_storage_class"
-            case "lssd" => "lssd"
-            case "bssd" => "bssd"
-            case "sbs" => "sbs"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end VolumeTypeEnums
+    given classCodec: JsonValueCodec[Class] =
+      new StringEnumCodec[Class](Class.values, withUnknownCase = true):
+        def encodeValue(x: Class, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end VolumeType

@@ -12,7 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.Action.*
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Server(
@@ -53,11 +54,11 @@ case class Server(
   /* Instance modification date. (RFC 3339 format) */
   @named("modification_date") modificationDate: Option[OffsetDateTime] = scala.None,
   /* Instance state. */
-  @named("state") state: Option[ServerEnums.State] = scala.None,
+  @named("state") state: Option[Server.State] = scala.None,
   @named("location") location: Option[ScalewayInstanceV1ServerLocation] = scala.None,
   @named("ipv6") ipv6: Option[ScalewayInstanceV1ServerIpv6] = scala.None,
   /* Instance boot type. */
-  @named("boot_type") bootType: Option[ServerEnums.BootType] = scala.None,
+  @named("boot_type") bootType: Option[Server.BootType] = scala.None,
   @named("volumes") volumes: Option[ScalewayInstanceV1ServerVolumes] = scala.None,
   @named("security_group") securityGroup: Option[ScalewayInstanceV1ServerSecurityGroup] = scala.None,
   /* Instance planned maintenance. */
@@ -65,7 +66,7 @@ case class Server(
   /* Detailed information about the Instance state. */
   @named("state_detail") stateDetail: Option[String] = scala.None,
   /* Instance architecture. */
-  @named("arch") arch: Option[ServerEnums.Arch] = scala.None,
+  @named("arch") arch: Option[Server.Arch] = scala.None,
   @named("placement_group") placementGroup: Option[ScalewayInstanceV1ServerPlacementGroup] = scala.None,
   /* Instance private NICs. */
   @named("private_nics") privateNics: Option[Seq[PrivateNIC]] = scala.None,
@@ -83,7 +84,7 @@ case class Server(
   @named("dns") dns: Option[String] = scala.None
 )
 
-object ServerEnums:
+object Server:
   enum State:
     case `running`
     case `stopped`
@@ -91,59 +92,31 @@ object ServerEnums:
     case `starting`
     case `stopping`
     case `locked`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "running" => "running"
-            case "stopped" => "stopped"
-            case "stopped in place" => "stopped in place"
-            case "starting" => "starting"
-            case "stopping" => "stopping"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BootType:
     case `local`
     case `bootscript`
     case `rescue`
+    case `unknown_default_open_api`
 
   object BootType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given bootTypeCodec: JsonValueCodec[BootType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "local" => "local"
-            case "bootscript" => "bootscript"
-            case "rescue" => "rescue"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given bootTypeCodec: JsonValueCodec[BootType] =
+      new StringEnumCodec[BootType](BootType.values, withUnknownCase = true):
+        def encodeValue(x: BootType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Arch:
     case `unknown_arch`
     case `x86_64`
     case `arm`
     case `arm64`
+    case `unknown_default_open_api`
 
   object Arch:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_arch" => "unknown_arch"
-            case "x86_64" => "x86_64"
-            case "arm" => "arm"
-            case "arm64" => "arm64"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ServerEnums
+    given archCodec: JsonValueCodec[Arch] =
+      new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+        def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Server

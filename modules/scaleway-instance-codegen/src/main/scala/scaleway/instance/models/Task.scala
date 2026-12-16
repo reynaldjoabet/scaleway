@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Task(
@@ -26,7 +28,7 @@ case class Task(
   /* Task end date. (RFC 3339 format) */
   @named("terminated_at") terminatedAt: Option[OffsetDateTime] = scala.None,
   /* Task status. */
-  @named("status") status: Option[TaskEnums.Status] = scala.None,
+  @named("status") status: Option[Task.Status] = scala.None,
   @named("href_from") hrefFrom: Option[String] = scala.None,
   /* Location of the resulting resource. */
   @named("href_result") hrefResult: Option[String] = scala.None,
@@ -34,27 +36,17 @@ case class Task(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object TaskEnums:
+object Task:
   enum Status:
     case `pending`
     case `started`
     case `success`
     case `failure`
     case `retry`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "pending" => "pending"
-            case "started" => "started"
-            case "success" => "success"
-            case "failure" => "failure"
-            case "retry" => "retry"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end TaskEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Task

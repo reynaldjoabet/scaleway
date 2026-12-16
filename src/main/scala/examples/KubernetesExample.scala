@@ -20,14 +20,11 @@ import scaleway.kubernetes.api.NodesApi
 import scaleway.kubernetes.api.PoolsApi
 import scaleway.kubernetes.api.VersionsApi
 import scaleway.kubernetes.models.Cluster
-import scaleway.kubernetes.models.ClusterEnums
 import scaleway.kubernetes.models.CreateClusterRequest
-import scaleway.kubernetes.models.CreateClusterRequestEnums
 import scaleway.kubernetes.models.CreatePoolRequest
-import scaleway.kubernetes.models.CreatePoolRequestEnums
 import scaleway.kubernetes.models.PoolConfig
 
-given clusterStatusEq: CanEqual[ClusterEnums.Status, ClusterEnums.Status] = CanEqual.derived
+given clusterStatusEq: CanEqual[Cluster.Status, Cluster.Status] = CanEqual.derived
 
 /**
   * Kapsule: a managed control plane plus the node pools that back it.
@@ -94,7 +91,7 @@ object KubernetesExample extends IOApp.Simple {
                 name = "example-cluster",
                 version = version,
                 // Cilium is the Scaleway default and the only CNI with network-policy support on Kapsule.
-                cni = CreateClusterRequestEnums.Cni.`cilium`,
+                cni = CreateClusterRequest.Cni.`cilium`,
                 projectId = Some(credentials.projectId),
                 description = Some("Created by KubernetesExample -- safe to delete"),
                 tags = Some(Seq("example", "scaleway-scala")),
@@ -136,8 +133,8 @@ object KubernetesExample extends IOApp.Simple {
           .run(clusters.getCluster(GetClusterEnums.Region.valueOf(region), clusterId))
           .flatMap { current =>
             current.status match {
-              case Some(ClusterEnums.Status.`ready`) => IO.pure(current)
-              case other if attemptsLeft > 0         =>
+              case Some(Cluster.Status.`ready`) => IO.pure(current)
+              case other if attemptsLeft > 0    =>
                 IO.println(s"  status=${other.fold("?")(_.toString)}, waiting...") *>
                   IO.sleep(15.seconds) *>
                   awaitReady(clusterId, attemptsLeft - 1)
@@ -162,7 +159,7 @@ object KubernetesExample extends IOApp.Simple {
                 minSize = Some(0),
                 maxSize = Some(3),
                 autohealing = Some(true),
-                containerRuntime = Some(CreatePoolRequestEnums.ContainerRuntime.`containerd`),
+                containerRuntime = Some(CreatePoolRequest.ContainerRuntime.`containerd`),
                 zone = Some(credentials.zone),
                 tags = Some(Seq("example"))
               )

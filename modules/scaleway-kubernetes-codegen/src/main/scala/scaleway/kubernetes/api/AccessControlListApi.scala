@@ -17,14 +17,13 @@ import scaleway.kubernetes.models.ListClusterACLRulesResponse
 import scaleway.kubernetes.models.SetClusterACLRulesRequest
 import scaleway.kubernetes.models.SetClusterACLRulesResponse
 import scaleway.kubernetes.JsonSupport.{*, given}
-import scaleway.kubernetes.FormSerializable
-import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.HeaderSerializable
+import scaleway.kubernetes.ParamEncoding
+import scaleway.kubernetes.ParamSerializer
 import scaleway.kubernetes.ApiKeyLocation
-import scaleway.kubernetes.PathStyleFormat
-import scaleway.kubernetes.PathSerializable
-import scaleway.kubernetes.CookieSerializable
+import scaleway.kubernetes.ParamStyle
 import scaleway.kubernetes.Helpers.*
+import scaleway.kubernetes.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -41,6 +40,9 @@ object AccessControlListApi:
     AccessControlListApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
 
 case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): AccessControlListApi[scaleway.kubernetes.Authorization.BasicAuth] =
     copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
@@ -66,18 +68,18 @@ case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] priva
    * @param clusterId ID of the cluster whose ACLs will be added.
    * @param addClusterACLRulesRequest 
    */
-  def addClusterACLRules(region: String, clusterId: String, addClusterACLRulesRequest: AddClusterACLRulesRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddClusterACLRulesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def addClusterACLRules(region: AddClusterACLRulesEnums.Region, clusterId: String, addClusterACLRulesRequest: AddClusterACLRulesRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddClusterACLRulesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/acls"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "acls")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(addClusterACLRulesRequest))
-      .response(asJson[AddClusterACLRulesResponse])
+      .body(jsonBody(addClusterACLRulesRequest))
+      .response(asJsonBody[AddClusterACLRulesResponse])
 
   /**
    * Expected answers:
@@ -89,15 +91,14 @@ case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] priva
    * @param region The region you want to target
    * @param aclId ID of the ACL rule to delete.
    */
-  def deleteACLRule(region: String, aclId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val aclIdPathParam = PathSerializable.serialize("acl_id", aclId, PathStyleFormat.SIMPLE, false)
+  def deleteACLRule(region: DeleteACLRuleEnums.Region, aclId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/acls/${aclIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "acls", aclIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -115,19 +116,18 @@ case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] priva
    * @param page Page number for the returned ACLs.
    * @param pageSize Maximum number of ACLs per page.
    */
-  def listClusterACLRules(region: String, clusterId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterACLRulesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def listClusterACLRules(region: ListClusterACLRulesEnums.Region, clusterId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterACLRulesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/acls"
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "acls")
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListClusterACLRulesResponse])
+      .response(asJsonBody[ListClusterACLRulesResponse])
 
   /**
    * Set new ACL rules for a specific cluster.
@@ -142,17 +142,69 @@ case class AccessControlListApi[Auth <: scaleway.kubernetes.Authorization] priva
    * @param clusterId ID of the cluster whose ACLs will be set.
    * @param setClusterACLRulesRequest 
    */
-  def setClusterACLRules(region: String, clusterId: String, setClusterACLRulesRequest: SetClusterACLRulesRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetClusterACLRulesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def setClusterACLRules(region: SetClusterACLRulesEnums.Region, clusterId: String, setClusterACLRulesRequest: SetClusterACLRulesRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetClusterACLRulesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/acls"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "acls")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setClusterACLRulesRequest))
-      .response(asJson[SetClusterACLRulesResponse])
+      .body(jsonBody(setClusterACLRulesRequest))
+      .response(asJsonBody[SetClusterACLRulesResponse])
 
 end AccessControlListApi
+
+/** Inline enum parameters of addClusterACLRules. */
+object AddClusterACLRulesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteACLRule. */
+object DeleteACLRuleEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listClusterACLRules. */
+object ListClusterACLRulesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setClusterACLRules. */
+object SetClusterACLRulesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

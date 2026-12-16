@@ -11,6 +11,8 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Rule(
@@ -19,7 +21,7 @@ case class Rule(
   /* Names of permission sets bound to the rule. */
   @named("permission_set_names") permissionSetNames: Option[Seq[String]] = scala.None,
   /* Permission_set_names have the same scope_type. */
-  @named("permission_sets_scope_type") permissionSetsScopeType: Option[RuleEnums.PermissionSetsScopeType] = scala.None,
+  @named("permission_sets_scope_type") permissionSetsScopeType: Option[Rule.PermissionSetsScopeType] = scala.None,
   /* Condition expression to evaluate. */
   @named("condition") condition: Option[String] = scala.None,
   /* List of Project IDs the rule is scoped to. */
@@ -30,25 +32,16 @@ case class Rule(
   @named("account_root_user_id") accountRootUserId: Option[String] = scala.None
 )
 
-object RuleEnums:
+object Rule:
   enum PermissionSetsScopeType:
     case `unknown_scope_type`
     case `projects`
     case `organization`
     case `account_root_user`
+    case `unknown_default_open_api`
 
   object PermissionSetsScopeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given permissionSetsScopeTypeCodec: JsonValueCodec[PermissionSetsScopeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_scope_type" => "unknown_scope_type"
-            case "projects" => "projects"
-            case "organization" => "organization"
-            case "account_root_user" => "account_root_user"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end RuleEnums
+    given permissionSetsScopeTypeCodec: JsonValueCodec[PermissionSetsScopeType] =
+      new StringEnumCodec[PermissionSetsScopeType](PermissionSetsScopeType.values, withUnknownCase = true):
+        def encodeValue(x: PermissionSetsScopeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Rule

@@ -15,14 +15,13 @@ import scaleway.postgremysql.models.CreateEndpointRequest
 import scaleway.postgremysql.models.Endpoint
 import scaleway.postgremysql.models.MigrateEndpointRequest
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
-import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
-import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
+import scaleway.postgremysql.ParamStyle
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object EndpointsApi:
     EndpointsApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
 
 case class EndpointsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): EndpointsApi[scaleway.postgremysql.Authorization.BasicAuth] =
     copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
@@ -64,18 +66,18 @@ case class EndpointsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param instanceId UUID of the Database Instance you to which you want to add an endpoint.
    * @param createEndpointRequest 
    */
-  def createEndpoint(region: String, instanceId: String, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def createEndpoint(region: CreateEndpointEnums.Region, instanceId: String, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/endpoints"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "endpoints")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createEndpointRequest))
-      .response(asJson[Endpoint])
+      .body(jsonBody(createEndpointRequest))
+      .response(asJsonBody[Endpoint])
 
   /**
    * Delete the endpoint of a Database Instance. You must specify the `region` and `endpoint_id` parameters of the endpoint you want to delete. Note that might need to update any environment configurations that point to the deleted endpoint.
@@ -89,15 +91,14 @@ case class EndpointsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param region The region you want to target
    * @param endpointId UUID of the endpoint you want to delete. This endpoint can also be used to delete a Read Replica endpoint.
    */
-  def deleteEndpoint(region: String, endpointId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def deleteEndpoint(region: DeleteEndpointEnums.Region, endpointId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -113,17 +114,16 @@ case class EndpointsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param region The region you want to target
    * @param endpointId UUID of the endpoint you want to get.
    */
-  def getEndpoint(region: String, endpointId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def getEndpoint(region: GetEndpointEnums.Region, endpointId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Endpoint])
+      .response(asJsonBody[Endpoint])
 
   /**
    * Expected answers:
@@ -136,17 +136,65 @@ case class EndpointsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param endpointId UUID of the endpoint you want to migrate.
    * @param migrateEndpointRequest 
    */
-  def migrateEndpoint(region: String, endpointId: String, migrateEndpointRequest: MigrateEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def migrateEndpoint(region: MigrateEndpointEnums.Region, endpointId: String, migrateEndpointRequest: MigrateEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/endpoints/${endpointIdPathParam}/migrate"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "endpoints", endpointIdPathParam, "migrate")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(migrateEndpointRequest))
-      .response(asJson[Endpoint])
+      .body(jsonBody(migrateEndpointRequest))
+      .response(asJsonBody[Endpoint])
 
 end EndpointsApi
+
+/** Inline enum parameters of createEndpoint. */
+object CreateEndpointEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteEndpoint. */
+object DeleteEndpointEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getEndpoint. */
+object GetEndpointEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of migrateEndpoint. */
+object MigrateEndpointEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

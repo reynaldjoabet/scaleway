@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -24,24 +26,17 @@ case class ScalewayRdbV1EndpointPrivateNetwork(
   /* Private network zone. */
   @named("zone") zone: Option[String] = scala.None,
   /* How endpoint ips are provisioned. */
-  @named("provisioning_mode") provisioningMode: Option[ScalewayRdbV1EndpointPrivateNetworkEnums.ProvisioningMode] = scala.None
+  @named("provisioning_mode") provisioningMode: Option[ScalewayRdbV1EndpointPrivateNetwork.ProvisioningMode] = scala.None
 )
 
-object ScalewayRdbV1EndpointPrivateNetworkEnums:
+object ScalewayRdbV1EndpointPrivateNetwork:
   enum ProvisioningMode:
     case `static`
     case `ipam`
+    case `unknown_default_open_api`
 
   object ProvisioningMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "static" => "static"
-            case "ipam" => "ipam"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayRdbV1EndpointPrivateNetworkEnums
+    given provisioningModeCodec: JsonValueCodec[ProvisioningMode] =
+      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values, withUnknownCase = true):
+        def encodeValue(x: ProvisioningMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayRdbV1EndpointPrivateNetwork

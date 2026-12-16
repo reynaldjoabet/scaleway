@@ -11,6 +11,8 @@
  */
 package scaleway.containers.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cron(
@@ -22,12 +24,12 @@ case class Cron(
   @named("schedule") schedule: Option[String] = scala.None,
   @named("args") args: Option[CreateCronRequestArgs] = scala.None,
   /* Status of the cron. */
-  @named("status") status: Option[CronEnums.Status] = scala.None,
+  @named("status") status: Option[Cron.Status] = scala.None,
   /* Name of the cron. */
   @named("name") name: Option[String] = scala.None
 )
 
-object CronEnums:
+object Cron:
   enum Status:
     case `unknown`
     case `ready`
@@ -39,25 +41,10 @@ object CronEnums:
     case `locking`
     case `upgrading`
     case `rebalancing`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "creating" => "creating"
-            case "pending" => "pending"
-            case "locking" => "locking"
-            case "upgrading" => "upgrading"
-            case "rebalancing" => "rebalancing"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CronEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Cron

@@ -12,6 +12,8 @@
 package scaleway.secretmanager.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -23,26 +25,18 @@ case class UpdateSecretVersionRequestEphemeralProperties(
   /* Returns `true` if the version expires after a single user access. (Optional.) If not specified, the version can be accessed an unlimited amount of times. */
   @named("expires_once_accessed") expiresOnceAccessed: Option[Boolean] = scala.None,
   /* Action to perform when the version of a secret expires. See `EphemeralPolicy.Action` enum for a description of values. */
-  @named("action") action: Option[UpdateSecretVersionRequestEphemeralPropertiesEnums.Action] = scala.None
+  @named("action") action: Option[UpdateSecretVersionRequestEphemeralProperties.Action] = scala.None
 )
 
-object UpdateSecretVersionRequestEphemeralPropertiesEnums:
+object UpdateSecretVersionRequestEphemeralProperties:
   enum Action:
     case `unknown_action`
     case `delete`
     case `disable`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "delete" => "delete"
-            case "disable" => "disable"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateSecretVersionRequestEphemeralPropertiesEnums
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateSecretVersionRequestEphemeralProperties

@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -33,7 +35,7 @@ case class ScalewayInstanceV1ListServersTypesResponseServersServerKey(
   @named("ram") ram: Option[Int] = scala.None,
   @named("gpu_info") gpuInfo: Option[ScalewayInstanceV1ListServersTypesResponseServersServerKeyGpuInfo] = scala.None,
   /* CPU architecture. */
-  @named("arch") arch: Option[ScalewayInstanceV1ListServersTypesResponseServersServerKeyEnums.Arch] = scala.None,
+  @named("arch") arch: Option[ScalewayInstanceV1ListServersTypesResponseServersServerKey.Arch] = scala.None,
   @named("network") network: Option[ScalewayInstanceV1ListServersTypesResponseServersServerKeyNetwork] = scala.None,
   @named("capabilities") capabilities: Option[ScalewayInstanceV1ListServersTypesResponseServersServerKeyCapabilities] = scala.None,
   /* Maximum available scratch storage. (in bytes) */
@@ -46,25 +48,16 @@ case class ScalewayInstanceV1ListServersTypesResponseServersServerKey(
   @named("end_of_service") endOfService: Option[Boolean] = scala.None
 )
 
-object ScalewayInstanceV1ListServersTypesResponseServersServerKeyEnums:
+object ScalewayInstanceV1ListServersTypesResponseServersServerKey:
   enum Arch:
     case `unknown_arch`
     case `x86_64`
     case `arm`
     case `arm64`
+    case `unknown_default_open_api`
 
   object Arch:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_arch" => "unknown_arch"
-            case "x86_64" => "x86_64"
-            case "arm" => "arm"
-            case "arm64" => "arm64"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayInstanceV1ListServersTypesResponseServersServerKeyEnums
+    given archCodec: JsonValueCodec[Arch] =
+      new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+        def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayInstanceV1ListServersTypesResponseServersServerKey

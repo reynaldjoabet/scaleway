@@ -15,14 +15,13 @@ import scaleway.postgremysql.models.ListPrivilegesResponse
 import scaleway.postgremysql.models.Privilege
 import scaleway.postgremysql.models.SetPrivilegeRequest
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
-import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
-import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
+import scaleway.postgremysql.ParamStyle
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object PrivilegesApi:
     PrivilegesApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
 
 case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PrivilegesApi[scaleway.postgremysql.Authorization.BasicAuth] =
     copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
@@ -68,22 +70,21 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param databaseName Name of the database.
    * @param userName Name of the user.
    */
-  def listPrivileges(region: String, instanceId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def listPrivileges(region: ListPrivilegesEnums.Region, instanceId: String, orderBy: Option[ListPrivilegesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/privileges"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("database_name", databaseName, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("user_name", userName, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "privileges")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("database_name", databaseName, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("user_name", userName, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListPrivilegesResponse])
+      .response(asJsonBody[ListPrivilegesResponse])
 
   /**
    * Set the privileges of a user on a database. You must define `database_name`, `user_name` and `permission` in the request body.
@@ -98,17 +99,51 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param instanceId UUID of the Database Instance.
    * @param setPrivilegeRequest 
    */
-  def setPrivilege(region: String, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val instanceIdPathParam = PathSerializable.serialize("instance_id", instanceId, PathStyleFormat.SIMPLE, false)
+  def setPrivilege(region: SetPrivilegeEnums.Region, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/instances/${instanceIdPathParam}/privileges"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "instances", instanceIdPathParam, "privileges")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPrivilegeRequest))
-      .response(asJson[Privilege])
+      .body(jsonBody(setPrivilegeRequest))
+      .response(asJsonBody[Privilege])
 
 end PrivilegesApi
+
+/** Inline enum parameters of listPrivileges. */
+object ListPrivilegesEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `user_name_asc`
+    case `user_name_desc`
+    case `database_name_asc`
+    case `database_name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPrivilege. */
+object SetPrivilegeEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

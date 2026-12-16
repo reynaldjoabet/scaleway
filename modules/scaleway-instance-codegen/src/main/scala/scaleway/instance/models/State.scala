@@ -11,7 +11,8 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum State:
@@ -23,24 +24,11 @@ enum State:
   case `hotsyncing`
   case `attaching`
   case `error`
+  case `unknown_default_open_api`
 
 object State:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "available" => "available"
-          case "snapshotting" => "snapshotting"
-          case "resizing" => "resizing"
-          case "fetching" => "fetching"
-          case "saving" => "saving"
-          case "hotsyncing" => "hotsyncing"
-          case "attaching" => "attaching"
-          case "error" => "error"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given stateCodec: JsonValueCodec[State] =
+    new StringEnumCodec[State](State.values, withUnknownCase = true):
+      def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end State
 

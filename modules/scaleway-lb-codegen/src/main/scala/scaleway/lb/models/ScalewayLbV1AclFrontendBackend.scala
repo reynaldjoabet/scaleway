@@ -12,6 +12,8 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -23,13 +25,13 @@ case class ScalewayLbV1AclFrontendBackend(
   /* Name of the backend. */
   @named("name") name: Option[String] = scala.None,
   /* Protocol used by the backend when forwarding traffic to backend servers. */
-  @named("forward_protocol") forwardProtocol: Option[ScalewayLbV1AclFrontendBackendEnums.ForwardProtocol] = scala.None,
+  @named("forward_protocol") forwardProtocol: Option[ScalewayLbV1AclFrontendBackend.ForwardProtocol] = scala.None,
   /* Port used by the backend when forwarding traffic to backend servers. */
   @named("forward_port") forwardPort: Option[Int] = scala.None,
   /* Load balancing algorithm to use when determining which backend server to forward new traffic to. */
-  @named("forward_port_algorithm") forwardPortAlgorithm: Option[ScalewayLbV1AclFrontendBackendEnums.ForwardPortAlgorithm] = scala.None,
+  @named("forward_port_algorithm") forwardPortAlgorithm: Option[ScalewayLbV1AclFrontendBackend.ForwardPortAlgorithm] = scala.None,
   /* Defines whether sticky sessions (binding a particular session to a particular backend server) are activated and the method to use if so. None disables sticky sessions. Cookie-based uses an HTTP cookie to stick a session to a backend server. Table-based uses the source (client) IP address to stick a session to a backend server. */
-  @named("sticky_sessions") stickySessions: Option[ScalewayLbV1AclFrontendBackendEnums.StickySessions] = scala.None,
+  @named("sticky_sessions") stickySessions: Option[ScalewayLbV1AclFrontendBackend.StickySessions] = scala.None,
   /* Cookie name for cookie-based sticky sessions. */
   @named("sticky_sessions_cookie_name") stickySessionsCookieName: Option[String] = scala.None,
   @named("health_check") healthCheck: Option[CreateBackendRequestHealthCheck] = scala.None,
@@ -45,9 +47,9 @@ case class ScalewayLbV1AclFrontendBackend(
   /* Maximum allowed tunnel inactivity time after Websocket is established (takes precedence over client and server timeout). (in milliseconds) */
   @named("timeout_tunnel") timeoutTunnel: Option[Double] = scala.None,
   /* Action to take when a backend server is marked as down. */
-  @named("on_marked_down_action") onMarkedDownAction: Option[ScalewayLbV1AclFrontendBackendEnums.OnMarkedDownAction] = scala.None,
+  @named("on_marked_down_action") onMarkedDownAction: Option[ScalewayLbV1AclFrontendBackend.OnMarkedDownAction] = scala.None,
   /* Protocol to use between the Load Balancer and backend servers. Allows the backend servers to be informed of the client's real IP address. The PROXY protocol must be supported by the backend servers' software. */
-  @named("proxy_protocol") proxyProtocol: Option[ScalewayLbV1AclFrontendBackendEnums.ProxyProtocol] = scala.None,
+  @named("proxy_protocol") proxyProtocol: Option[ScalewayLbV1AclFrontendBackend.ProxyProtocol] = scala.None,
   /* Date at which the backend was created. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Date at which the backend was updated. (RFC 3339 format) */
@@ -68,75 +70,45 @@ case class ScalewayLbV1AclFrontendBackend(
   @named("timeout_queue") timeoutQueue: Option[String] = scala.None
 )
 
-object ScalewayLbV1AclFrontendBackendEnums:
+object ScalewayLbV1AclFrontendBackend:
   enum ForwardProtocol:
     case `tcp`
     case `http`
+    case `unknown_default_open_api`
 
   object ForwardProtocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given forwardProtocolCodec: JsonValueCodec[ForwardProtocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "tcp" => "tcp"
-            case "http" => "http"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given forwardProtocolCodec: JsonValueCodec[ForwardProtocol] =
+      new StringEnumCodec[ForwardProtocol](ForwardProtocol.values, withUnknownCase = true):
+        def encodeValue(x: ForwardProtocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ForwardPortAlgorithm:
     case `roundrobin`
     case `leastconn`
     case `first`
+    case `unknown_default_open_api`
 
   object ForwardPortAlgorithm:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given forwardPortAlgorithmCodec: JsonValueCodec[ForwardPortAlgorithm] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "roundrobin" => "roundrobin"
-            case "leastconn" => "leastconn"
-            case "first" => "first"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given forwardPortAlgorithmCodec: JsonValueCodec[ForwardPortAlgorithm] =
+      new StringEnumCodec[ForwardPortAlgorithm](ForwardPortAlgorithm.values, withUnknownCase = true):
+        def encodeValue(x: ForwardPortAlgorithm, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum StickySessions:
     case `none`
     case `cookie`
     case `table`
+    case `unknown_default_open_api`
 
   object StickySessions:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stickySessionsCodec: JsonValueCodec[StickySessions] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "none" => "none"
-            case "cookie" => "cookie"
-            case "table" => "table"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given stickySessionsCodec: JsonValueCodec[StickySessions] =
+      new StringEnumCodec[StickySessions](StickySessions.values, withUnknownCase = true):
+        def encodeValue(x: StickySessions, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OnMarkedDownAction:
     case `on_marked_down_action_none`
     case `shutdown_sessions`
+    case `unknown_default_open_api`
 
   object OnMarkedDownAction:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given onMarkedDownActionCodec: JsonValueCodec[OnMarkedDownAction] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "on_marked_down_action_none" => "on_marked_down_action_none"
-            case "shutdown_sessions" => "shutdown_sessions"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given onMarkedDownActionCodec: JsonValueCodec[OnMarkedDownAction] =
+      new StringEnumCodec[OnMarkedDownAction](OnMarkedDownAction.values, withUnknownCase = true):
+        def encodeValue(x: OnMarkedDownAction, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ProxyProtocol:
     case `proxy_protocol_unknown`
     case `proxy_protocol_none`
@@ -144,21 +116,10 @@ object ScalewayLbV1AclFrontendBackendEnums:
     case `proxy_protocol_v2`
     case `proxy_protocol_v2_ssl`
     case `proxy_protocol_v2_ssl_cn`
+    case `unknown_default_open_api`
 
   object ProxyProtocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given proxyProtocolCodec: JsonValueCodec[ProxyProtocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "proxy_protocol_unknown" => "proxy_protocol_unknown"
-            case "proxy_protocol_none" => "proxy_protocol_none"
-            case "proxy_protocol_v1" => "proxy_protocol_v1"
-            case "proxy_protocol_v2" => "proxy_protocol_v2"
-            case "proxy_protocol_v2_ssl" => "proxy_protocol_v2_ssl"
-            case "proxy_protocol_v2_ssl_cn" => "proxy_protocol_v2_ssl_cn"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayLbV1AclFrontendBackendEnums
+    given proxyProtocolCodec: JsonValueCodec[ProxyProtocol] =
+      new StringEnumCodec[ProxyProtocol](ProxyProtocol.values, withUnknownCase = true):
+        def encodeValue(x: ProxyProtocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayLbV1AclFrontendBackend

@@ -11,13 +11,15 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class NodeType(
   /* Node Type name identifier. */
   @named("name") name: Option[String] = scala.None,
   /* Current stock status for the Node Type. */
-  @named("stock_status") stockStatus: Option[NodeTypeEnums.StockStatus] = scala.None,
+  @named("stock_status") stockStatus: Option[NodeType.StockStatus] = scala.None,
   /* Current specs of the offer. */
   @named("description") description: Option[String] = scala.None,
   /* Number of virtual CPUs. */
@@ -36,52 +38,34 @@ case class NodeType(
   /* The Node Type can be used only with high availability option. */
   @named("is_ha_required") isHaRequired: Option[Boolean] = scala.None,
   /* Generation associated with the NodeType offer. */
-  @named("generation") generation: Option[NodeTypeEnums.Generation] = scala.None,
+  @named("generation") generation: Option[NodeType.Generation] = scala.None,
   /* Instance range associated with the NodeType offer. */
   @named("instance_range") instanceRange: Option[String] = scala.None,
   /* Region the Node Type is in. */
   @named("region") region: Option[String] = scala.None
 )
 
-object NodeTypeEnums:
+object NodeType:
   enum StockStatus:
     case `unknown`
     case `low_stock`
     case `out_of_stock`
     case `available`
+    case `unknown_default_open_api`
 
   object StockStatus:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stockStatusCodec: JsonValueCodec[StockStatus] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "low_stock" => "low_stock"
-            case "out_of_stock" => "out_of_stock"
-            case "available" => "available"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given stockStatusCodec: JsonValueCodec[StockStatus] =
+      new StringEnumCodec[StockStatus](StockStatus.values, withUnknownCase = true):
+        def encodeValue(x: StockStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Generation:
     case `unknown_generation`
     case `generation_v1`
     case `generation_v2`
     case `generation_v3`
+    case `unknown_default_open_api`
 
   object Generation:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given generationCodec: JsonValueCodec[Generation] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_generation" => "unknown_generation"
-            case "generation_v1" => "generation_v1"
-            case "generation_v2" => "generation_v2"
-            case "generation_v3" => "generation_v3"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end NodeTypeEnums
+    given generationCodec: JsonValueCodec[Generation] =
+      new StringEnumCodec[Generation](Generation.values, withUnknownCase = true):
+        def encodeValue(x: Generation, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end NodeType

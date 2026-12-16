@@ -11,6 +11,8 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class PermissionSet(
@@ -19,32 +21,23 @@ case class PermissionSet(
   /* Name of the permission set. */
   @named("name") name: Option[String] = scala.None,
   /* Scope of the permission set. */
-  @named("scope_type") scopeType: Option[PermissionSetEnums.ScopeType] = scala.None,
+  @named("scope_type") scopeType: Option[PermissionSet.ScopeType] = scala.None,
   /* Description of the permission set. */
   @named("description") description: Option[String] = scala.None,
   /* Categories of the permission set. */
   @named("categories") categories: Option[Seq[String]] = scala.None
 )
 
-object PermissionSetEnums:
+object PermissionSet:
   enum ScopeType:
     case `unknown_scope_type`
     case `projects`
     case `organization`
     case `account_root_user`
+    case `unknown_default_open_api`
 
   object ScopeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given scopeTypeCodec: JsonValueCodec[ScopeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_scope_type" => "unknown_scope_type"
-            case "projects" => "projects"
-            case "organization" => "organization"
-            case "account_root_user" => "account_root_user"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PermissionSetEnums
+    given scopeTypeCodec: JsonValueCodec[ScopeType] =
+      new StringEnumCodec[ScopeType](ScopeType.values, withUnknownCase = true):
+        def encodeValue(x: ScopeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end PermissionSet

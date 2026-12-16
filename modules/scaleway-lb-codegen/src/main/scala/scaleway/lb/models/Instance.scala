@@ -12,13 +12,15 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Instance(
   /* Underlying Instance ID. */
   @named("id") id: Option[String] = scala.None,
   /* Instance status. */
-  @named("status") status: Option[InstanceEnums.Status] = scala.None,
+  @named("status") status: Option[Instance.Status] = scala.None,
   /* Instance IP address. */
   @named("ip_address") ipAddress: Option[String] = scala.None,
   /* Date on which the Instance was created. (RFC 3339 format) */
@@ -31,7 +33,7 @@ case class Instance(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object InstanceEnums:
+object Instance:
   enum Status:
     case `unknown`
     case `ready`
@@ -40,22 +42,10 @@ object InstanceEnums:
     case `error`
     case `locked`
     case `migrating`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "pending" => "pending"
-            case "stopped" => "stopped"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "migrating" => "migrating"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstanceEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Instance

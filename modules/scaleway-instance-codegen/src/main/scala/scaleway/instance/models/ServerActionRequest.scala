@@ -11,11 +11,13 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ServerActionRequest(
   /* Action to perform on the Instance. */
-  @named("action") action: Option[ServerActionRequestEnums.Action] = scala.None,
+  @named("action") action: Option[ServerActionRequest.Action] = scala.None,
   /* Name of the backup you want to create. Name of the backup you want to create. This field should only be specified when performing a backup action. */
   @named("name") name: Option[String] = scala.None,
   @named("volumes") volumes: Option[ServerActionRequestVolumes] = scala.None,
@@ -23,7 +25,7 @@ case class ServerActionRequest(
   @named("disable_ipv6") disableIpv6: Option[Boolean] = scala.None
 )
 
-object ServerActionRequestEnums:
+object ServerActionRequest:
   enum Action:
     case `poweron`
     case `backup`
@@ -32,22 +34,10 @@ object ServerActionRequestEnums:
     case `terminate`
     case `reboot`
     case `enable_routed_ip`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "poweron" => "poweron"
-            case "backup" => "backup"
-            case "stop_in_place" => "stop_in_place"
-            case "poweroff" => "poweroff"
-            case "terminate" => "terminate"
-            case "reboot" => "reboot"
-            case "enable_routed_ip" => "enable_routed_ip"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ServerActionRequestEnums
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ServerActionRequest

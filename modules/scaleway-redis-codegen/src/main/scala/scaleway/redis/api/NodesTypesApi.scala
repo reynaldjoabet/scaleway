@@ -13,14 +13,13 @@ package scaleway.redis.api
 
 import scaleway.redis.models.ListNodeTypesResponse
 import scaleway.redis.JsonSupport.{*, given}
-import scaleway.redis.FormSerializable
-import scaleway.redis.FormStyleFormat
-import scaleway.redis.HeaderSerializable
+import scaleway.redis.ParamEncoding
+import scaleway.redis.ParamSerializer
 import scaleway.redis.ApiKeyLocation
-import scaleway.redis.PathStyleFormat
-import scaleway.redis.PathSerializable
-import scaleway.redis.CookieSerializable
+import scaleway.redis.ParamStyle
 import scaleway.redis.Helpers.*
+import scaleway.redis.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object NodesTypesApi:
     NodesTypesApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
 
 case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): NodesTypesApi[scaleway.redis.Authorization.BasicAuth] =
     copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
@@ -63,18 +65,32 @@ case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl:
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(zone: String, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listNodeTypes(zone: ListNodeTypesEnums.Zone, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/node-types"
-        .addParams(FormSerializable.serialize("include_disabled_types", includeDisabledTypes, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "node-types")
+        .addQuerySegments(ParamEncoding.query("include_disabled_types", includeDisabledTypes, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListNodeTypesResponse])
+      .response(asJsonBody[ListNodeTypesResponse])
 
 end NodesTypesApi
+
+/** Inline enum parameters of listNodeTypes. */
+object ListNodeTypesEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

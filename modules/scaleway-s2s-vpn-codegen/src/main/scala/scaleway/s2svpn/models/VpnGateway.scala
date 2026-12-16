@@ -13,6 +13,8 @@ package scaleway.s2svpn.models
 
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VpnGateway(
@@ -31,7 +33,7 @@ case class VpnGateway(
   /* Last modification date of the VPN gateway. (RFC 3339 format) */
   @named("updated_at") updatedAt: Option[OffsetDateTime] = scala.None,
   /* Status of the VPN gateway. */
-  @named("status") status: Option[VpnGatewayEnums.Status] = scala.None,
+  @named("status") status: Option[VpnGateway.Status] = scala.None,
   /* Gateway type of the VPN gateway. */
   @named("gateway_type") gatewayType: Option[String] = scala.None,
   @named("public_config") publicConfig: Option[ScalewayS2sVpnV1alpha1VpnGatewayPublicConfig] = scala.None,
@@ -52,7 +54,7 @@ case class VpnGateway(
   @named("region") region: Option[String] = scala.None
 )
 
-object VpnGatewayEnums:
+object VpnGateway:
   enum Status:
     case `unknown_status`
     case `configuring`
@@ -61,22 +63,10 @@ object VpnGatewayEnums:
     case `active`
     case `deprovisioning`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "configuring" => "configuring"
-            case "failed" => "failed"
-            case "provisioning" => "provisioning"
-            case "active" => "active"
-            case "deprovisioning" => "deprovisioning"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end VpnGatewayEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end VpnGateway

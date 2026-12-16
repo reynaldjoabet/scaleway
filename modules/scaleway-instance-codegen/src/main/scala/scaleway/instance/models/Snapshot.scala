@@ -12,6 +12,8 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Snapshot(
@@ -26,11 +28,11 @@ case class Snapshot(
   /* Snapshot tags. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Snapshot volume type. */
-  @named("volume_type") volumeType: Option[SnapshotEnums.VolumeType] = scala.None,
+  @named("volume_type") volumeType: Option[Snapshot.VolumeType] = scala.None,
   /* Snapshot size. (in bytes) */
   @named("size") size: Option[Int] = scala.None,
   /* Snapshot state. */
-  @named("state") state: Option[SnapshotEnums.State] = scala.None,
+  @named("state") state: Option[Snapshot.State] = scala.None,
   @named("base_volume") baseVolume: Option[ScalewayInstanceV1SnapshotBaseVolume] = scala.None,
   /* Snapshot creation date. (RFC 3339 format) */
   @named("creation_date") creationDate: Option[OffsetDateTime] = scala.None,
@@ -42,7 +44,7 @@ case class Snapshot(
   @named("error_reason") errorReason: Option[String] = scala.None
 )
 
-object SnapshotEnums:
+object Snapshot:
   enum VolumeType:
     case `l_ssd`
     case `b_ssd`
@@ -50,23 +52,12 @@ object SnapshotEnums:
     case `scratch`
     case `sbs_volume`
     case `sbs_snapshot`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "unified" => "unified"
-            case "scratch" => "scratch"
-            case "sbs_volume" => "sbs_volume"
-            case "sbs_snapshot" => "sbs_snapshot"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `available`
     case `snapshotting`
@@ -74,21 +65,10 @@ object SnapshotEnums:
     case `invalid_data`
     case `importing`
     case `exporting`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "available" => "available"
-            case "snapshotting" => "snapshotting"
-            case "error" => "error"
-            case "invalid_data" => "invalid_data"
-            case "importing" => "importing"
-            case "exporting" => "exporting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SnapshotEnums
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Snapshot

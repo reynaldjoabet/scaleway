@@ -11,6 +11,8 @@
  */
 package scaleway.keymanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.keymanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -18,50 +20,34 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class CreateKeyRequestUsage(
   /* Encrypt and decrypt arbitrary payloads using a symmetric encryption algorithm. See the `Key.Algorithm.SymmetricEncryption` enum for a description of values. */
-  @named("symmetric_encryption") symmetricEncryption: Option[CreateKeyRequestUsageEnums.SymmetricEncryption] = scala.None,
+  @named("symmetric_encryption") symmetricEncryption: Option[CreateKeyRequestUsage.SymmetricEncryption] = scala.None,
   /* Encrypt and decrypt arbitrary payloads using an asymmetric encryption algorithm. See the `Key.Algorithm.AsymmetricEncryption` enum for a description of values. */
-  @named("asymmetric_encryption") asymmetricEncryption: Option[CreateKeyRequestUsageEnums.AsymmetricEncryption] = scala.None,
+  @named("asymmetric_encryption") asymmetricEncryption: Option[CreateKeyRequestUsage.AsymmetricEncryption] = scala.None,
   /* Sign and verify arbitrary messages using an asymmetric signing algorithm. See the `Key.Algorithm.AsymmetricSigning` enum for a description of values. */
-  @named("asymmetric_signing") asymmetricSigning: Option[CreateKeyRequestUsageEnums.AsymmetricSigning] = scala.None
+  @named("asymmetric_signing") asymmetricSigning: Option[CreateKeyRequestUsage.AsymmetricSigning] = scala.None
 )
 
-object CreateKeyRequestUsageEnums:
+object CreateKeyRequestUsage:
   enum SymmetricEncryption:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
+    case `unknown_default_open_api`
 
   object SymmetricEncryption:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given symmetricEncryptionCodec: JsonValueCodec[SymmetricEncryption] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_symmetric_encryption" => "unknown_symmetric_encryption"
-            case "aes_256_gcm" => "aes_256_gcm"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given symmetricEncryptionCodec: JsonValueCodec[SymmetricEncryption] =
+      new StringEnumCodec[SymmetricEncryption](SymmetricEncryption.values, withUnknownCase = true):
+        def encodeValue(x: SymmetricEncryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AsymmetricEncryption:
     case `unknown_asymmetric_encryption`
     case `rsa_oaep_2048_sha256`
     case `rsa_oaep_3072_sha256`
     case `rsa_oaep_4096_sha256`
+    case `unknown_default_open_api`
 
   object AsymmetricEncryption:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given asymmetricEncryptionCodec: JsonValueCodec[AsymmetricEncryption] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_asymmetric_encryption" => "unknown_asymmetric_encryption"
-            case "rsa_oaep_2048_sha256" => "rsa_oaep_2048_sha256"
-            case "rsa_oaep_3072_sha256" => "rsa_oaep_3072_sha256"
-            case "rsa_oaep_4096_sha256" => "rsa_oaep_4096_sha256"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given asymmetricEncryptionCodec: JsonValueCodec[AsymmetricEncryption] =
+      new StringEnumCodec[AsymmetricEncryption](AsymmetricEncryption.values, withUnknownCase = true):
+        def encodeValue(x: AsymmetricEncryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AsymmetricSigning:
     case `unknown_asymmetric_signing`
     case `ec_p256_sha256`
@@ -75,27 +61,10 @@ object CreateKeyRequestUsageEnums:
     case `ml_dsa_44`
     case `ml_dsa_65`
     case `ml_dsa_87`
+    case `unknown_default_open_api`
 
   object AsymmetricSigning:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given asymmetricSigningCodec: JsonValueCodec[AsymmetricSigning] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_asymmetric_signing" => "unknown_asymmetric_signing"
-            case "ec_p256_sha256" => "ec_p256_sha256"
-            case "ec_p384_sha384" => "ec_p384_sha384"
-            case "rsa_pss_2048_sha256" => "rsa_pss_2048_sha256"
-            case "rsa_pss_3072_sha256" => "rsa_pss_3072_sha256"
-            case "rsa_pss_4096_sha256" => "rsa_pss_4096_sha256"
-            case "rsa_pkcs1_2048_sha256" => "rsa_pkcs1_2048_sha256"
-            case "rsa_pkcs1_3072_sha256" => "rsa_pkcs1_3072_sha256"
-            case "rsa_pkcs1_4096_sha256" => "rsa_pkcs1_4096_sha256"
-            case "ml_dsa_44" => "ml_dsa_44"
-            case "ml_dsa_65" => "ml_dsa_65"
-            case "ml_dsa_87" => "ml_dsa_87"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateKeyRequestUsageEnums
+    given asymmetricSigningCodec: JsonValueCodec[AsymmetricSigning] =
+      new StringEnumCodec[AsymmetricSigning](AsymmetricSigning.values, withUnknownCase = true):
+        def encodeValue(x: AsymmetricSigning, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateKeyRequestUsage

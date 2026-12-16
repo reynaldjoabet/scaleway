@@ -11,7 +11,8 @@
  */
 package scaleway.s2svpn.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.s2svpn.StringEnumCodec
 
 
 enum Encryption:
@@ -25,26 +26,11 @@ enum Encryption:
   case `aes128ccm`
   case `aes256ccm`
   case `chacha20poly1305`
+  case `unknown_default_open_api`
 
 object Encryption:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given encryptionCodec: JsonValueCodec[Encryption] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_encryption" => "unknown_encryption"
-          case "aes128" => "aes128"
-          case "aes192" => "aes192"
-          case "aes256" => "aes256"
-          case "aes128gcm" => "aes128gcm"
-          case "aes192gcm" => "aes192gcm"
-          case "aes256gcm" => "aes256gcm"
-          case "aes128ccm" => "aes128ccm"
-          case "aes256ccm" => "aes256ccm"
-          case "chacha20poly1305" => "chacha20poly1305"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given encryptionCodec: JsonValueCodec[Encryption] =
+    new StringEnumCodec[Encryption](Encryption.values, withUnknownCase = true):
+      def encodeValue(x: Encryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Encryption
 

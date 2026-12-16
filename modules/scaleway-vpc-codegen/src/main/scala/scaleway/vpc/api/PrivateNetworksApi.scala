@@ -17,14 +17,13 @@ import scaleway.vpc.models.PrivateNetwork
 import scaleway.vpc.models.UpdatePrivateNetworkRequest
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.vpc.JsonSupport.{*, given}
-import scaleway.vpc.FormSerializable
-import scaleway.vpc.FormStyleFormat
-import scaleway.vpc.HeaderSerializable
+import scaleway.vpc.ParamEncoding
+import scaleway.vpc.ParamSerializer
 import scaleway.vpc.ApiKeyLocation
-import scaleway.vpc.PathStyleFormat
-import scaleway.vpc.PathSerializable
-import scaleway.vpc.CookieSerializable
+import scaleway.vpc.ParamStyle
 import scaleway.vpc.Helpers.*
+import scaleway.vpc.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -41,6 +40,9 @@ object PrivateNetworksApi:
     PrivateNetworksApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
 
 case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PrivateNetworksApi[scaleway.vpc.Authorization.BasicAuth] =
     copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
@@ -65,17 +67,17 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param region The region you want to target
    * @param createPrivateNetworkRequest 
    */
-  def createPrivateNetwork(region: String, createPrivateNetworkRequest: CreatePrivateNetworkRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createPrivateNetwork(region: CreatePrivateNetworkEnums.Region, createPrivateNetworkRequest: CreatePrivateNetworkRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createPrivateNetworkRequest))
-      .response(asJson[PrivateNetwork])
+      .body(jsonBody(createPrivateNetworkRequest))
+      .response(asJsonBody[PrivateNetwork])
 
   /**
    * Delete an existing Private Network. Note that you must first detach all resources from the network, in order to delete it.
@@ -89,15 +91,14 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param region The region you want to target
    * @param privateNetworkId Private Network ID. (UUID format)
    */
-  def deletePrivateNetwork(region: String, privateNetworkId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val privateNetworkIdPathParam = PathSerializable.serialize("private_network_id", privateNetworkId, PathStyleFormat.SIMPLE, false)
+  def deletePrivateNetwork(region: DeletePrivateNetworkEnums.Region, privateNetworkId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val privateNetworkIdPathParam = ParamEncoding.path("private_network_id", privateNetworkId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks/${privateNetworkIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks", privateNetworkIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -114,18 +115,18 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param privateNetworkId Private Network ID. (UUID format)
    * @param body 
    */
-  def enableDHCP(region: String, privateNetworkId: String, body: io.circe.Json)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val privateNetworkIdPathParam = PathSerializable.serialize("private_network_id", privateNetworkId, PathStyleFormat.SIMPLE, false)
+  def enableDHCP(region: EnableDHCPEnums.Region, privateNetworkId: String, body: io.circe.Json)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val privateNetworkIdPathParam = ParamEncoding.path("private_network_id", privateNetworkId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks/${privateNetworkIdPathParam}/enable-dhcp"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks", privateNetworkIdPathParam, "enable-dhcp")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[PrivateNetwork])
+      .body(jsonBody(body))
+      .response(asJsonBody[PrivateNetwork])
 
   /**
    * Retrieve information about an existing Private Network, specified by its Private Network ID. Its full details are returned in the response object.
@@ -139,17 +140,16 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param region The region you want to target
    * @param privateNetworkId Private Network ID. (UUID format)
    */
-  def getPrivateNetwork(region: String, privateNetworkId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val privateNetworkIdPathParam = PathSerializable.serialize("private_network_id", privateNetworkId, PathStyleFormat.SIMPLE, false)
+  def getPrivateNetwork(region: GetPrivateNetworkEnums.Region, privateNetworkId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val privateNetworkIdPathParam = ParamEncoding.path("private_network_id", privateNetworkId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks/${privateNetworkIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks", privateNetworkIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[PrivateNetwork])
+      .response(asJsonBody[PrivateNetwork])
 
   /**
    * List existing Private Networks in the specified region. By default, the Private Networks returned in the list are ordered by creation date in ascending order, though this can be modified via the order_by field.
@@ -172,26 +172,25 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param vpcId VPC ID to filter for. Only Private Networks belonging to this VPC will be returned. (UUID format)
    * @param dhcpEnabled DHCP status to filter for. When true, only Private Networks with managed DHCP enabled will be returned.
    */
-  def listPrivateNetworks(region: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String], organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, privateNetworkIds: Seq[String], vpcId: Option[String] = scala.None, dhcpEnabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivateNetworksResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def listPrivateNetworks(region: ListPrivateNetworksEnums.Region, orderBy: Option[ListPrivateNetworksEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, privateNetworkIds: Seq[String] = Seq.empty, vpcId: Option[String] = scala.None, dhcpEnabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivateNetworksResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("tags", tags, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("organization_id", organizationId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("project_id", projectId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("private_network_ids", privateNetworkIds, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("vpc_id", vpcId, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("dhcp_enabled", dhcpEnabled, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("private_network_ids", privateNetworkIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("vpc_id", vpcId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("dhcp_enabled", dhcpEnabled, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListPrivateNetworksResponse])
+      .response(asJsonBody[ListPrivateNetworksResponse])
 
   /**
    * Update parameters (such as name or tags) of an existing Private Network, specified by its Private Network ID.
@@ -206,17 +205,105 @@ case class PrivateNetworksApi[Auth <: scaleway.vpc.Authorization] private (baseU
    * @param privateNetworkId Private Network ID. (UUID format)
    * @param updatePrivateNetworkRequest 
    */
-  def updatePrivateNetwork(region: String, privateNetworkId: String, updatePrivateNetworkRequest: UpdatePrivateNetworkRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val privateNetworkIdPathParam = PathSerializable.serialize("private_network_id", privateNetworkId, PathStyleFormat.SIMPLE, false)
+  def updatePrivateNetwork(region: UpdatePrivateNetworkEnums.Region, privateNetworkId: String, updatePrivateNetworkRequest: UpdatePrivateNetworkRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val privateNetworkIdPathParam = ParamEncoding.path("private_network_id", privateNetworkId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/private-networks/${privateNetworkIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "private-networks", privateNetworkIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updatePrivateNetworkRequest))
-      .response(asJson[PrivateNetwork])
+      .body(jsonBody(updatePrivateNetworkRequest))
+      .response(asJsonBody[PrivateNetwork])
 
 end PrivateNetworksApi
+
+/** Inline enum parameters of createPrivateNetwork. */
+object CreatePrivateNetworkEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deletePrivateNetwork. */
+object DeletePrivateNetworkEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of enableDHCP. */
+object EnableDHCPEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getPrivateNetwork. */
+object GetPrivateNetworkEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listPrivateNetworks. */
+object ListPrivateNetworksEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updatePrivateNetwork. */
+object UpdatePrivateNetworkEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

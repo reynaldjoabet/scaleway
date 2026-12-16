@@ -11,6 +11,8 @@
  */
 package scaleway.autoscaling.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.autoscaling.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class InstancePolicy(
@@ -20,9 +22,9 @@ case class InstancePolicy(
   @named("name") name: Option[String] = scala.None,
   @named("metric") metric: Option[ScalewayAutoscalingV1alpha1InstancePolicyMetric] = scala.None,
   /* Action to execute when the metric-based condition is met. */
-  @named("action") action: Option[InstancePolicyEnums.Action] = scala.None,
+  @named("action") action: Option[InstancePolicy.Action] = scala.None,
   /* How to use the number defined in `value` when determining by how many Instances to scale up/down. */
-  @named("type") `type`: Option[InstancePolicyEnums.Type] = scala.None,
+  @named("type") `type`: Option[InstancePolicy.Type] = scala.None,
   /* Number representing the magnitude of the scaling action to take for the Instance group. */
   @named("value") value: Option[Int] = scala.None,
   /* Priority of this policy compared to all other scaling policies. The lower the number, the higher the priority (higher priority will be processed sooner in the order). */
@@ -33,43 +35,26 @@ case class InstancePolicy(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object InstancePolicyEnums:
+object InstancePolicy:
   enum Action:
     case `unknown_action`
     case `scale_up`
     case `scale_down`
+    case `unknown_default_open_api`
 
   object Action:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given actionCodec: JsonValueCodec[Action] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "scale_up" => "scale_up"
-            case "scale_down" => "scale_down"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Type:
     case `unknown_type`
     case `flat_count`
     case `percent_of_total_group`
     case `set_total_group`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "flat_count" => "flat_count"
-            case "percent_of_total_group" => "percent_of_total_group"
-            case "set_total_group" => "set_total_group"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstancePolicyEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end InstancePolicy

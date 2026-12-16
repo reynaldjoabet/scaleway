@@ -11,8 +11,6 @@
  */
 package scaleway.postgremysql.models
 
-import scaleway.postgremysql.models.ModelType.*
-import scaleway.postgremysql.models.StorageClass.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -23,5 +21,5 @@ case class ScalewayRdbV1SnapshotVolumeType(
   @named("class") `class`: Option[StorageClass] = scala.None
 )
 
-object ScalewayRdbV1SnapshotVolumeTypeEnums:
-end ScalewayRdbV1SnapshotVolumeTypeEnums
+object ScalewayRdbV1SnapshotVolumeType:
+end ScalewayRdbV1SnapshotVolumeType

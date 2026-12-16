@@ -12,6 +12,8 @@
 package scaleway.secretmanager.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SecretVersion(
@@ -20,7 +22,7 @@ case class SecretVersion(
   /* ID of the secret. (UUID format) */
   @named("secret_id") secretId: Option[String] = scala.None,
   /* Current status of the version. * `unknown_status`: the version is in an invalid state. * `enabled`: the version is accessible. * `disabled`: the version is not accessible but can be enabled. * `scheduled_for_deletion`: the version is scheduled for deletion. It will be deleted in 7 days. * `deleted`: the version is permanently deleted. It is not possible to recover it. */
-  @named("status") status: Option[SecretVersionEnums.Status] = scala.None,
+  @named("status") status: Option[SecretVersion.Status] = scala.None,
   /* Date and time of the version's creation. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Last update of the version. (RFC 3339 format) */
@@ -38,27 +40,17 @@ case class SecretVersion(
   @named("region") region: Option[String] = scala.None
 )
 
-object SecretVersionEnums:
+object SecretVersion:
   enum Status:
     case `unknown_status`
     case `enabled`
     case `disabled`
     case `deleted`
     case `scheduled_for_deletion`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "enabled" => "enabled"
-            case "disabled" => "disabled"
-            case "deleted" => "deleted"
-            case "scheduled_for_deletion" => "scheduled_for_deletion"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SecretVersionEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SecretVersion

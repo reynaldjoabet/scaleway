@@ -11,8 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.PolicyMode.*
-import scaleway.instance.models.PolicyType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetPlacementGroupRequest(
@@ -24,5 +22,5 @@ case class SetPlacementGroupRequest(
   @named("tags") tags: Option[Seq[String]] = scala.None
 )
 
-object SetPlacementGroupRequestEnums:
-end SetPlacementGroupRequestEnums
+object SetPlacementGroupRequest:
+end SetPlacementGroupRequest

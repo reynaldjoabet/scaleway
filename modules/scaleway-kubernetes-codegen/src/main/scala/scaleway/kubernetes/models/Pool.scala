@@ -12,6 +12,8 @@
 package scaleway.kubernetes.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Pool(
@@ -30,7 +32,7 @@ case class Pool(
   /* Pool name. */
   @named("name") name: Option[String] = scala.None,
   /* Pool status. */
-  @named("status") status: Option[PoolEnums.Status] = scala.None,
+  @named("status") status: Option[Pool.Status] = scala.None,
   /* Pool version. */
   @named("version") version: Option[String] = scala.None,
   /* Defines whether the autoscaling feature is enabled for the pool. */
@@ -40,7 +42,7 @@ case class Pool(
   /* Defines the maximum size of the pool. Note that this field is only used when autoscaling is enabled on the pool. */
   @named("max_size") maxSize: Option[Int] = scala.None,
   /* Customization of the container runtime is available for each pool. */
-  @named("container_runtime") containerRuntime: Option[PoolEnums.ContainerRuntime] = scala.None,
+  @named("container_runtime") containerRuntime: Option[Pool.ContainerRuntime] = scala.None,
   /* Defines whether the autohealing feature is enabled for the pool. */
   @named("autohealing") autohealing: Option[Boolean] = scala.None,
   /* Tags associated with the pool, see [managing tags](https://www.scaleway.com/en/docs/kubernetes/api-cli/managing-tags). */
@@ -52,7 +54,7 @@ case class Pool(
   /* Zone in which the pool's nodes will be spawned. */
   @named("zone") zone: Option[String] = scala.None,
   /* Defines the system volume disk type. Several types of volume (`volume_type`) are provided:. * `l_ssd` is a local block storage which means your system is stored locally on your node's hypervisor. This type is not available for all node types * `sbs_5k` is a remote block storage which means your system is stored on a centralized and resilient cluster with 5k IOPS limits * `sbs_15k` is a faster remote block storage which means your system is stored on a centralized and resilient cluster with 15k IOPS limits * `b_ssd` is the legacy remote block storage which means your system is stored on a centralized and resilient cluster. Not available for new pools, use `sbs_5k` or `sbs_15k` instead. */
-  @named("root_volume_type") rootVolumeType: Option[PoolEnums.RootVolumeType] = scala.None,
+  @named("root_volume_type") rootVolumeType: Option[Pool.RootVolumeType] = scala.None,
   /* System volume disk size. (in bytes) */
   @named("root_volume_size") rootVolumeSize: Option[Int] = scala.None,
   /* Defines if the public IP should be removed from Nodes. To use this feature, your Cluster must have an attached Private Network set up with a Public Gateway. */
@@ -70,7 +72,7 @@ case class Pool(
   @named("region") region: Option[String] = scala.None
 )
 
-object PoolEnums:
+object Pool:
   enum Status:
     case `unknown`
     case `ready`
@@ -80,65 +82,33 @@ object PoolEnums:
     case `warning`
     case `locked`
     case `upgrading`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "deleted" => "deleted"
-            case "scaling" => "scaling"
-            case "warning" => "warning"
-            case "locked" => "locked"
-            case "upgrading" => "upgrading"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ContainerRuntime:
     case `unknown_runtime`
     case `docker`
     case `containerd`
     case `crio`
+    case `unknown_default_open_api`
 
   object ContainerRuntime:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_runtime" => "unknown_runtime"
-            case "docker" => "docker"
-            case "containerd" => "containerd"
-            case "crio" => "crio"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] =
+      new StringEnumCodec[ContainerRuntime](ContainerRuntime.values, withUnknownCase = true):
+        def encodeValue(x: ContainerRuntime, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum RootVolumeType:
     case `default_volume_type`
     case `l_ssd`
     case `b_ssd`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object RootVolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "default_volume_type" => "default_volume_type"
-            case "l_ssd" => "l_ssd"
-            case "b_ssd" => "b_ssd"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PoolEnums
+    given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] =
+      new StringEnumCodec[RootVolumeType](RootVolumeType.values, withUnknownCase = true):
+        def encodeValue(x: RootVolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Pool

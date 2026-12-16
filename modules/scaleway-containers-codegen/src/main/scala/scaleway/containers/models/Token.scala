@@ -12,6 +12,8 @@
 package scaleway.containers.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Token(
@@ -26,34 +28,24 @@ case class Token(
   /* Public key of the token. */
   @named("public_key") publicKey: Option[String] = scala.None,
   /* Status of the token. */
-  @named("status") status: Option[TokenEnums.Status] = scala.None,
+  @named("status") status: Option[Token.Status] = scala.None,
   /* Description of the token. */
   @named("description") description: Option[String] = scala.None,
   /* Expiry date of the token. (RFC 3339 format) */
   @named("expires_at") expiresAt: Option[OffsetDateTime] = scala.None
 )
 
-object TokenEnums:
+object Token:
   enum Status:
     case `unknown`
     case `ready`
     case `deleting`
     case `error`
     case `creating`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "creating" => "creating"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end TokenEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Token

@@ -11,30 +11,24 @@
  */
 package scaleway.secretmanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AddSecretOwnerRequest(
   /* ID of the product to add. See `Product` enum for description of values. */
-  @named("product") product: Option[AddSecretOwnerRequestEnums.Product] = scala.None
+  @named("product") product: Option[AddSecretOwnerRequest.Product] = scala.None
 )
 
-object AddSecretOwnerRequestEnums:
+object AddSecretOwnerRequest:
   enum Product:
     case `unknown_product`
     case `edge_services`
     case `s2s_vpn`
+    case `unknown_default_open_api`
 
   object Product:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given productCodec: JsonValueCodec[Product] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_product" => "unknown_product"
-            case "edge_services" => "edge_services"
-            case "s2s_vpn" => "s2s_vpn"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end AddSecretOwnerRequestEnums
+    given productCodec: JsonValueCodec[Product] =
+      new StringEnumCodec[Product](Product.values, withUnknownCase = true):
+        def encodeValue(x: Product, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end AddSecretOwnerRequest

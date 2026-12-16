@@ -12,6 +12,8 @@
 package scaleway.autoscaling.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.autoscaling.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class InstanceTemplate(
@@ -39,7 +41,7 @@ case class InstanceTemplate(
   /* Private Network IDs to attach to the new Instance. */
   @named("private_network_ids") privateNetworkIds: Option[Seq[String]] = scala.None,
   /* Status of Instance template. */
-  @named("status") status: Option[InstanceTemplateEnums.Status] = scala.None,
+  @named("status") status: Option[InstanceTemplate.Status] = scala.None,
   /* Cloud-config file must be passed in Base64 format. Cloud-config files are special scripts designed to be run by the cloud-init process. These are generally used for initial configuration on the very first boot of a server. */
   @named("cloud_init") cloudInit: Option[String] = scala.None,
   /* Date on which the Instance template was created. (RFC 3339 format) */
@@ -50,23 +52,15 @@ case class InstanceTemplate(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object InstanceTemplateEnums:
+object InstanceTemplate:
   enum Status:
     case `unknown_status`
     case `ready`
     case `error`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "ready" => "ready"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end InstanceTemplateEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end InstanceTemplate

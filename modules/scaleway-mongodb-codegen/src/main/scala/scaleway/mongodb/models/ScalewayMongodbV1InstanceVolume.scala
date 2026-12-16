@@ -11,6 +11,8 @@
  */
 package scaleway.mongodb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -18,28 +20,20 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class ScalewayMongodbV1InstanceVolume(
   /* Type of volume where data is stored. */
-  @named("type") `type`: Option[ScalewayMongodbV1InstanceVolumeEnums.Type] = scala.None,
+  @named("type") `type`: Option[ScalewayMongodbV1InstanceVolume.Type] = scala.None,
   /* Volume size. (in bytes) */
   @named("size_bytes") sizeBytes: Option[Int] = scala.None
 )
 
-object ScalewayMongodbV1InstanceVolumeEnums:
+object ScalewayMongodbV1InstanceVolume:
   enum Type:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayMongodbV1InstanceVolumeEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayMongodbV1InstanceVolume

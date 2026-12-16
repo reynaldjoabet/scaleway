@@ -11,6 +11,8 @@
  */
 package scaleway.vpc.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpc.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetAclRequest(
@@ -19,26 +21,18 @@ case class SetAclRequest(
   /* Defines whether this set of ACL rules is for IPv6 (false = IPv4). Each Network ACL can have rules for only one IP type. */
   @named("is_ipv6") isIpv6: Boolean,
   /* Action to take for packets which do not match any rules. */
-  @named("default_policy") defaultPolicy: SetAclRequestEnums.DefaultPolicy
+  @named("default_policy") defaultPolicy: SetAclRequest.DefaultPolicy
 )
 
-object SetAclRequestEnums:
+object SetAclRequest:
   enum DefaultPolicy:
     case `unknown_action`
     case `accept`
     case `drop`
+    case `unknown_default_open_api`
 
   object DefaultPolicy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given defaultPolicyCodec: JsonValueCodec[DefaultPolicy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_action" => "unknown_action"
-            case "accept" => "accept"
-            case "drop" => "drop"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SetAclRequestEnums
+    given defaultPolicyCodec: JsonValueCodec[DefaultPolicy] =
+      new StringEnumCodec[DefaultPolicy](DefaultPolicy.values, withUnknownCase = true):
+        def encodeValue(x: DefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SetAclRequest

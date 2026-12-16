@@ -11,26 +11,19 @@
  */
 package scaleway.instance.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 
 
 enum Direction:
   case `unknown_direction`
   case `inbound`
   case `outbound`
+  case `unknown_default_open_api`
 
 object Direction:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given directionCodec: JsonValueCodec[Direction] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "unknown_direction" => "unknown_direction"
-          case "inbound" => "inbound"
-          case "outbound" => "outbound"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given directionCodec: JsonValueCodec[Direction] =
+    new StringEnumCodec[Direction](Direction.values, withUnknownCase = true):
+      def encodeValue(x: Direction, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Direction
 

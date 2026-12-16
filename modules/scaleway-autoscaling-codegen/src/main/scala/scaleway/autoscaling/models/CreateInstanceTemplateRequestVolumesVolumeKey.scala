@@ -11,6 +11,8 @@
  */
 package scaleway.autoscaling.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.autoscaling.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -28,26 +30,18 @@ case class CreateInstanceTemplateRequestVolumesVolumeKey(
   /* Force the Instance to boot on this volume. */
   @named("boot") boot: Option[Boolean] = scala.None,
   /* Type of the volume. */
-  @named("volume_type") volumeType: Option[CreateInstanceTemplateRequestVolumesVolumeKeyEnums.VolumeType] = scala.None
+  @named("volume_type") volumeType: Option[CreateInstanceTemplateRequestVolumesVolumeKey.VolumeType] = scala.None
 )
 
-object CreateInstanceTemplateRequestVolumesVolumeKeyEnums:
+object CreateInstanceTemplateRequestVolumesVolumeKey:
   enum VolumeType:
     case `unknown_volume_type`
     case `l_ssd`
     case `sbs`
+    case `unknown_default_open_api`
 
   object VolumeType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given volumeTypeCodec: JsonValueCodec[VolumeType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_volume_type" => "unknown_volume_type"
-            case "l_ssd" => "l_ssd"
-            case "sbs" => "sbs"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateInstanceTemplateRequestVolumesVolumeKeyEnums
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateInstanceTemplateRequestVolumesVolumeKey

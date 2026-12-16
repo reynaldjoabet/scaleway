@@ -13,6 +13,8 @@ package scaleway.kafka.models
 
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kafka.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cluster(
@@ -25,7 +27,7 @@ case class Cluster(
   /* Organisation ID the Kafka cluster belongs to. (UUID format) */
   @named("organization_id") organizationId: Option[String] = scala.None,
   /* Status of the Kafka cluster. */
-  @named("status") status: Option[ClusterEnums.Status] = scala.None,
+  @named("status") status: Option[Cluster.Status] = scala.None,
   /* Kafka version of the Kafka cluster. */
   @named("version") version: Option[String] = scala.None,
   /* List of tags applied to the Kafka cluster. */
@@ -50,7 +52,7 @@ case class Cluster(
   @named("mono_az") monoAz: Option[CreateClusterRequestMonoAz] = scala.None
 )
 
-object ClusterEnums:
+object Cluster:
   enum Status:
     case `unknown_status`
     case `ready`
@@ -61,24 +63,10 @@ object ClusterEnums:
     case `locked`
     case `stopped`
     case `upgrading`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "ready" => "ready"
-            case "creating" => "creating"
-            case "configuring" => "configuring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "stopped" => "stopped"
-            case "upgrading" => "upgrading"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ClusterEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Cluster

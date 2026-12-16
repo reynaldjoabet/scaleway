@@ -11,6 +11,8 @@
  */
 package scaleway.containers.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Trigger(
@@ -23,38 +25,28 @@ case class Trigger(
   /* ID of the container to trigger. */
   @named("container_id") containerId: Option[String] = scala.None,
   /* Type of the input. */
-  @named("input_type") inputType: Option[TriggerEnums.InputType] = scala.None,
+  @named("input_type") inputType: Option[Trigger.InputType] = scala.None,
   /* Status of the trigger. */
-  @named("status") status: Option[TriggerEnums.Status] = scala.None,
+  @named("status") status: Option[Trigger.Status] = scala.None,
   /* Error message of the trigger. */
   @named("error_message") errorMessage: Option[String] = scala.None,
   @named("scw_sqs_config") scwSqsConfig: Option[ScalewayContainersV1beta1TriggerScwSqsConfig] = scala.None,
   @named("scw_nats_config") scwNatsConfig: Option[ScalewayContainersV1beta1TriggerScwNatsConfig] = scala.None
 )
 
-object TriggerEnums:
+object Trigger:
   enum InputType:
     case `unknown_input_type`
     case `sqs`
     case `scw_sqs`
     case `nats`
     case `scw_nats`
+    case `unknown_default_open_api`
 
   object InputType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given inputTypeCodec: JsonValueCodec[InputType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_input_type" => "unknown_input_type"
-            case "sqs" => "sqs"
-            case "scw_sqs" => "scw_sqs"
-            case "nats" => "nats"
-            case "scw_nats" => "scw_nats"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given inputTypeCodec: JsonValueCodec[InputType] =
+      new StringEnumCodec[InputType](InputType.values, withUnknownCase = true):
+        def encodeValue(x: InputType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Status:
     case `unknown_status`
     case `ready`
@@ -65,24 +57,10 @@ object TriggerEnums:
     case `locked`
     case `locking`
     case `upgrading`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "creating" => "creating"
-            case "pending" => "pending"
-            case "locked" => "locked"
-            case "locking" => "locking"
-            case "upgrading" => "upgrading"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end TriggerEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Trigger

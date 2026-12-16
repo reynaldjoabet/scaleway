@@ -20,14 +20,13 @@ import scaleway.kubernetes.models.SetPoolTaintsRequest
 import scaleway.kubernetes.models.UpdatePoolRequest
 import scaleway.kubernetes.models.UpgradePoolRequest
 import scaleway.kubernetes.JsonSupport.{*, given}
-import scaleway.kubernetes.FormSerializable
-import scaleway.kubernetes.FormStyleFormat
-import scaleway.kubernetes.HeaderSerializable
+import scaleway.kubernetes.ParamEncoding
+import scaleway.kubernetes.ParamSerializer
 import scaleway.kubernetes.ApiKeyLocation
-import scaleway.kubernetes.PathStyleFormat
-import scaleway.kubernetes.PathSerializable
-import scaleway.kubernetes.CookieSerializable
+import scaleway.kubernetes.ParamStyle
 import scaleway.kubernetes.Helpers.*
+import scaleway.kubernetes.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -44,6 +43,9 @@ object PoolsApi:
     PoolsApi(baseUrl, scaleway.kubernetes.Authorization.BearerToken(token))
 
 case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): PoolsApi[scaleway.kubernetes.Authorization.BasicAuth] =
     copy(authConfig = scaleway.kubernetes.Authorization.BasicAuth(username, password))
 
@@ -69,18 +71,18 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param clusterId Cluster ID to which the pool will be attached.
    * @param createPoolRequest 
    */
-  def createPool(region: String, clusterId: String, createPoolRequest: CreatePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def createPool(region: CreatePoolEnums.Region, clusterId: String, createPoolRequest: CreatePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/pools"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "pools")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createPoolRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(createPoolRequest))
+      .response(asJsonBody[Pool])
 
   /**
    * Delete a specific pool from a cluster. Note that all the pool's nodes will also be deleted.
@@ -94,17 +96,16 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param poolId ID of the pool to delete.
    */
-  def deletePool(region: String, poolId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def deletePool(region: DeletePoolEnums.Region, poolId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Pool])
+      .response(asJsonBody[Pool])
 
   /**
    * Retrieve details about a specific pool in a Kubernetes cluster.
@@ -118,17 +119,16 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param poolId ID of the requested pool.
    */
-  def getPool(region: String, poolId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def getPool(region: GetPoolEnums.Region, poolId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Pool])
+      .response(asJsonBody[Pool])
 
   /**
    * List all the existing pools for a specific Kubernetes cluster.
@@ -147,22 +147,21 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param name Name to filter on, only pools containing this substring in their name will be returned.
    * @param status Status to filter on, only pools with this status will be returned.
    */
-  def listPools(region: String, clusterId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[String] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoolsResponse]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def listPools(region: ListPoolsEnums.Region, clusterId: String, orderBy: Option[ListPoolsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[ListPoolsEnums.Status] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoolsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/clusters/${clusterIdPathParam}/pools"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("name", name, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("status", status, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "clusters", clusterIdPathParam, "pools")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("name", name, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("status", status, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListPoolsResponse])
+      .response(asJsonBody[ListPoolsResponse])
 
   /**
    * Apply a list of taints to all nodes of the pool (only apply to labels which was set through scaleway api).
@@ -177,18 +176,18 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param poolId 
    * @param setPoolLabelsRequest 
    */
-  def setPoolLabels(region: String, poolId: String, setPoolLabelsRequest: SetPoolLabelsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def setPoolLabels(region: SetPoolLabelsEnums.Region, poolId: String, setPoolLabelsRequest: SetPoolLabelsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}/set-labels"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam, "set-labels")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPoolLabelsRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(setPoolLabelsRequest))
+      .response(asJsonBody[Pool])
 
   /**
    * Apply a list of taints to new nodes of the pool which would not be reconciled by scaleway.
@@ -203,18 +202,18 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param poolId ID of the pool to update.
    * @param setPoolStartupTaintsRequest 
    */
-  def setPoolStartupTaints(region: String, poolId: String, setPoolStartupTaintsRequest: SetPoolStartupTaintsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def setPoolStartupTaints(region: SetPoolStartupTaintsEnums.Region, poolId: String, setPoolStartupTaintsRequest: SetPoolStartupTaintsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}/set-startup-taints"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam, "set-startup-taints")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPoolStartupTaintsRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(setPoolStartupTaintsRequest))
+      .response(asJsonBody[Pool])
 
   /**
    * Apply a list of taints to all nodes of the pool which will be periodically reconciled by scaleway.
@@ -229,18 +228,18 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param poolId ID of the pool to update.
    * @param setPoolTaintsRequest 
    */
-  def setPoolTaints(region: String, poolId: String, setPoolTaintsRequest: SetPoolTaintsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def setPoolTaints(region: SetPoolTaintsEnums.Region, poolId: String, setPoolTaintsRequest: SetPoolTaintsRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}/set-taints"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam, "set-taints")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setPoolTaintsRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(setPoolTaintsRequest))
+      .response(asJsonBody[Pool])
 
   /**
    * Update the attributes of a specific pool, such as its desired size, autoscaling settings, and tags. To upgrade a pool, you will need to use the dedicated endpoint.
@@ -255,18 +254,18 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param poolId ID of the pool to update.
    * @param updatePoolRequest 
    */
-  def updatePool(region: String, poolId: String, updatePoolRequest: UpdatePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def updatePool(region: UpdatePoolEnums.Region, poolId: String, updatePoolRequest: UpdatePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updatePoolRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(updatePoolRequest))
+      .response(asJsonBody[Pool])
 
   /**
    * Upgrade the Kubernetes version of a specific pool. Note that it only works if the targeted version matches the cluster's version. This will drain and replace the nodes in that pool.
@@ -281,17 +280,164 @@ case class PoolsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param poolId ID of the pool to upgrade.
    * @param upgradePoolRequest 
    */
-  def upgradePool(region: String, poolId: String, upgradePoolRequest: UpgradePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val poolIdPathParam = PathSerializable.serialize("pool_id", poolId, PathStyleFormat.SIMPLE, false)
+  def upgradePool(region: UpgradePoolEnums.Region, poolId: String, upgradePoolRequest: UpgradePoolRequest)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Pool]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val poolIdPathParam = ParamEncoding.path("pool_id", poolId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/k8s/v1/regions/${regionPathParam}/pools/${poolIdPathParam}/upgrade"
+      ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "pools", poolIdPathParam, "upgrade")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.kubernetes.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(upgradePoolRequest))
-      .response(asJson[Pool])
+      .body(jsonBody(upgradePoolRequest))
+      .response(asJsonBody[Pool])
 
 end PoolsApi
+
+/** Inline enum parameters of createPool. */
+object CreatePoolEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deletePool. */
+object DeletePoolEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getPool. */
+object GetPoolEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listPools. */
+object ListPoolsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+    case `version_asc`
+    case `version_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  enum Status:
+    case `unknown`
+    case `ready`
+    case `deleting`
+    case `deleted`
+    case `scaling`
+    case `warning`
+    case `locked`
+    case `upgrading`
+
+  object Status:
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPoolLabels. */
+object SetPoolLabelsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPoolStartupTaints. */
+object SetPoolStartupTaintsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setPoolTaints. */
+object SetPoolTaintsEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updatePool. */
+object UpdatePoolEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of upgradePool. */
+object UpgradePoolEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

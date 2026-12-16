@@ -12,6 +12,8 @@
 package scaleway.vpc.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.vpc.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VPCConnector(
@@ -28,7 +30,7 @@ case class VPCConnector(
   /* VPC with which the VPC connector is peered (target VPC). (UUID format) */
   @named("target_vpc_id") targetVpcId: Option[String] = scala.None,
   /* Status of the VPC connector. */
-  @named("status") status: Option[VPCConnectorEnums.Status] = scala.None,
+  @named("status") status: Option[VPCConnector.Status] = scala.None,
   @named("peer_info") peerInfo: Option[ScalewayVpcV2VPCConnectorPeerInfo] = scala.None,
   /* Region of the VPC connector. */
   @named("region") region: Option[String] = scala.None,
@@ -40,25 +42,16 @@ case class VPCConnector(
   @named("updated_at") updatedAt: Option[OffsetDateTime] = scala.None
 )
 
-object VPCConnectorEnums:
+object VPCConnector:
   enum Status:
     case `unknown_vpc_connector_status`
     case `orphan`
     case `peered`
     case `conflict`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_vpc_connector_status" => "unknown_vpc_connector_status"
-            case "orphan" => "orphan"
-            case "peered" => "peered"
-            case "conflict" => "conflict"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end VPCConnectorEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end VPCConnector

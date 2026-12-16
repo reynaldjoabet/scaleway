@@ -11,13 +11,15 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateImageRequest(
   /* Name of the image. */
   @named("name") name: Option[String] = scala.None,
   /* Architecture of the image. */
-  @named("arch") arch: Option[UpdateImageRequestEnums.Arch] = scala.None,
+  @named("arch") arch: Option[UpdateImageRequest.Arch] = scala.None,
   @named("extra_volumes") extraVolumes: Option[UpdateImageRequestExtraVolumes] = scala.None,
   /* Tags of the image. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
@@ -25,25 +27,16 @@ case class UpdateImageRequest(
   @named("public") public: Option[Boolean] = scala.None
 )
 
-object UpdateImageRequestEnums:
+object UpdateImageRequest:
   enum Arch:
     case `unknown_arch`
     case `x86_64`
     case `arm`
     case `arm64`
+    case `unknown_default_open_api`
 
   object Arch:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given archCodec: JsonValueCodec[Arch] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_arch" => "unknown_arch"
-            case "x86_64" => "x86_64"
-            case "arm" => "arm"
-            case "arm64" => "arm64"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateImageRequestEnums
+    given archCodec: JsonValueCodec[Arch] =
+      new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+        def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateImageRequest

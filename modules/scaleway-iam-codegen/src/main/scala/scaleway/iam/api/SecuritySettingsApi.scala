@@ -14,13 +14,10 @@ package scaleway.iam.api
 import scaleway.iam.models.OrganizationSecuritySettings
 import scaleway.iam.models.UpdateOrganizationSecuritySettingsRequest
 import scaleway.iam.JsonSupport.{*, given}
-import scaleway.iam.FormSerializable
-import scaleway.iam.FormStyleFormat
-import scaleway.iam.HeaderSerializable
+import scaleway.iam.ParamEncoding
+import scaleway.iam.ParamSerializer
 import scaleway.iam.ApiKeyLocation
-import scaleway.iam.PathStyleFormat
-import scaleway.iam.PathSerializable
-import scaleway.iam.CookieSerializable
+import scaleway.iam.ParamStyle
 import scaleway.iam.Helpers.*
 import sttp.client4.jsoniter.*
 import sttp.client4.*
@@ -38,6 +35,9 @@ object SecuritySettingsApi:
     SecuritySettingsApi(baseUrl, scaleway.iam.Authorization.BearerToken(token))
 
 case class SecuritySettingsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): SecuritySettingsApi[scaleway.iam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.iam.Authorization.BasicAuth(username, password))
 
@@ -62,15 +62,14 @@ case class SecuritySettingsApi[Auth <: scaleway.iam.Authorization] private (base
    * @param organizationId ID of the Organization.
    */
   def getOrganizationSecuritySettings(organizationId: String)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], OrganizationSecuritySettings]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/security-settings"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "organizations", organizationIdPathParam, "security-settings")
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[OrganizationSecuritySettings])
+      .response(asJsonBody[OrganizationSecuritySettings])
 
   /**
    * Expected answers:
@@ -83,15 +82,15 @@ case class SecuritySettingsApi[Auth <: scaleway.iam.Authorization] private (base
    * @param updateOrganizationSecuritySettingsRequest 
    */
   def updateOrganizationSecuritySettings(organizationId: String, updateOrganizationSecuritySettingsRequest: UpdateOrganizationSecuritySettingsRequest)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], OrganizationSecuritySettings]] =
-    val organizationIdPathParam = PathSerializable.serialize("organization_id", organizationId, PathStyleFormat.SIMPLE, false)
+    val organizationIdPathParam = ParamEncoding.path("organization_id", organizationId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/iam/v1alpha1/organizations/${organizationIdPathParam}/security-settings"
+      ParamEncoding.url(baseUri, "iam", "v1alpha1", "organizations", organizationIdPathParam, "security-settings")
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.iam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateOrganizationSecuritySettingsRequest))
-      .response(asJson[OrganizationSecuritySettings])
+      .body(jsonBody(updateOrganizationSecuritySettingsRequest))
+      .response(asJsonBody[OrganizationSecuritySettings])
 
 end SecuritySettingsApi

@@ -11,7 +11,6 @@
  */
 package scaleway.vpc.models
 
-import scaleway.vpc.models.Action.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SetAclResponse(
@@ -19,5 +18,5 @@ case class SetAclResponse(
   @named("default_policy") defaultPolicy: Option[Action] = scala.None
 )
 
-object SetAclResponseEnums:
-end SetAclResponseEnums
+object SetAclResponse:
+end SetAclResponse

@@ -12,6 +12,8 @@
 package scaleway.postgremysql.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DatabaseBackup(
@@ -24,7 +26,7 @@ case class DatabaseBackup(
   /* Name of the backup. */
   @named("name") name: Option[String] = scala.None,
   /* Status of the backup. */
-  @named("status") status: Option[DatabaseBackupEnums.Status] = scala.None,
+  @named("status") status: Option[DatabaseBackup.Status] = scala.None,
   /* Size of the database backup. (in bytes) */
   @named("size") size: Option[Int] = scala.None,
   /* Expiration date (must follow the ISO 8601 format). (RFC 3339 format) */
@@ -45,7 +47,7 @@ case class DatabaseBackup(
   @named("same_region") sameRegion: Option[Boolean] = scala.None
 )
 
-object DatabaseBackupEnums:
+object DatabaseBackup:
   enum Status:
     case `unknown`
     case `creating`
@@ -55,23 +57,10 @@ object DatabaseBackupEnums:
     case `error`
     case `exporting`
     case `locked`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "creating" => "creating"
-            case "ready" => "ready"
-            case "restoring" => "restoring"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "exporting" => "exporting"
-            case "locked" => "locked"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end DatabaseBackupEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end DatabaseBackup

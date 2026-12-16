@@ -15,14 +15,13 @@ import scaleway.vpc.models.CreateRouteRequest
 import scaleway.vpc.models.Route
 import scaleway.vpc.models.UpdateRouteRequest
 import scaleway.vpc.JsonSupport.{*, given}
-import scaleway.vpc.FormSerializable
-import scaleway.vpc.FormStyleFormat
-import scaleway.vpc.HeaderSerializable
+import scaleway.vpc.ParamEncoding
+import scaleway.vpc.ParamSerializer
 import scaleway.vpc.ApiKeyLocation
-import scaleway.vpc.PathStyleFormat
-import scaleway.vpc.PathSerializable
-import scaleway.vpc.CookieSerializable
+import scaleway.vpc.ParamStyle
 import scaleway.vpc.Helpers.*
+import scaleway.vpc.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -39,6 +38,9 @@ object RoutesApi:
     RoutesApi(baseUrl, scaleway.vpc.Authorization.BearerToken(token))
 
 case class RoutesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): RoutesApi[scaleway.vpc.Authorization.BasicAuth] =
     copy(authConfig = scaleway.vpc.Authorization.BasicAuth(username, password))
 
@@ -63,17 +65,17 @@ case class RoutesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Strin
    * @param region The region you want to target
    * @param createRouteRequest 
    */
-  def createRoute(region: String, createRouteRequest: CreateRouteRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createRoute(region: CreateRouteEnums.Region, createRouteRequest: CreateRouteRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/routes"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "routes")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createRouteRequest))
-      .response(asJson[Route])
+      .body(jsonBody(createRouteRequest))
+      .response(asJsonBody[Route])
 
   /**
    * Delete a Route specified by its Route ID.
@@ -87,15 +89,14 @@ case class RoutesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Strin
    * @param region The region you want to target
    * @param routeId Route ID. (UUID format)
    */
-  def deleteRoute(region: String, routeId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val routeIdPathParam = PathSerializable.serialize("route_id", routeId, PathStyleFormat.SIMPLE, false)
+  def deleteRoute(region: DeleteRouteEnums.Region, routeId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/routes/${routeIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "routes", routeIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -111,17 +112,16 @@ case class RoutesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Strin
    * @param region The region you want to target
    * @param routeId Route ID. (UUID format)
    */
-  def getRoute(region: String, routeId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val routeIdPathParam = PathSerializable.serialize("route_id", routeId, PathStyleFormat.SIMPLE, false)
+  def getRoute(region: GetRouteEnums.Region, routeId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/routes/${routeIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "routes", routeIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Route])
+      .response(asJsonBody[Route])
 
   /**
    * Update parameters of the specified Route.
@@ -136,17 +136,69 @@ case class RoutesApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Strin
    * @param routeId Route ID. (UUID format)
    * @param updateRouteRequest 
    */
-  def updateRoute(region: String, routeId: String, updateRouteRequest: UpdateRouteRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val routeIdPathParam = PathSerializable.serialize("route_id", routeId, PathStyleFormat.SIMPLE, false)
+  def updateRoute(region: UpdateRouteEnums.Region, routeId: String, updateRouteRequest: UpdateRouteRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/vpc/v2/regions/${regionPathParam}/routes/${routeIdPathParam}"
+      ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "routes", routeIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.vpc.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateRouteRequest))
-      .response(asJson[Route])
+      .body(jsonBody(updateRouteRequest))
+      .response(asJsonBody[Route])
 
 end RoutesApi
+
+/** Inline enum parameters of createRoute. */
+object CreateRouteEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteRoute. */
+object DeleteRouteEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getRoute. */
+object GetRouteEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of updateRoute. */
+object UpdateRouteEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

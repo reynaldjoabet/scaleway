@@ -11,38 +11,30 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Privilege(
   /* Permission (Read, Read/Write, All, Custom). */
-  @named("permission") permission: Option[PrivilegeEnums.Permission] = scala.None,
+  @named("permission") permission: Option[Privilege.Permission] = scala.None,
   /* Name of the database. */
   @named("database_name") databaseName: Option[String] = scala.None,
   /* Name of the user. */
   @named("user_name") userName: Option[String] = scala.None
 )
 
-object PrivilegeEnums:
+object Privilege:
   enum Permission:
     case `readonly`
     case `readwrite`
     case `all`
     case `custom`
     case `none`
+    case `unknown_default_open_api`
 
   object Permission:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given permissionCodec: JsonValueCodec[Permission] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "readonly" => "readonly"
-            case "readwrite" => "readwrite"
-            case "all" => "all"
-            case "custom" => "custom"
-            case "none" => "none"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PrivilegeEnums
+    given permissionCodec: JsonValueCodec[Permission] =
+      new StringEnumCodec[Permission](Permission.values, withUnknownCase = true):
+        def encodeValue(x: Permission, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Privilege

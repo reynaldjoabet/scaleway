@@ -17,14 +17,13 @@ import scaleway.postgremysql.models.Instance
 import scaleway.postgremysql.models.ReadReplica
 import com.github.plokhotnyuk.jsoniter_scala.circe.JsoniterScalaCodec.*
 import scaleway.postgremysql.JsonSupport.{*, given}
-import scaleway.postgremysql.FormSerializable
-import scaleway.postgremysql.FormStyleFormat
-import scaleway.postgremysql.HeaderSerializable
+import scaleway.postgremysql.ParamEncoding
+import scaleway.postgremysql.ParamSerializer
 import scaleway.postgremysql.ApiKeyLocation
-import scaleway.postgremysql.PathStyleFormat
-import scaleway.postgremysql.PathSerializable
-import scaleway.postgremysql.CookieSerializable
+import scaleway.postgremysql.ParamStyle
 import scaleway.postgremysql.Helpers.*
+import scaleway.postgremysql.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -41,6 +40,9 @@ object ReadReplicasApi:
     ReadReplicasApi(baseUrl, scaleway.postgremysql.Authorization.BearerToken(token))
 
 case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): ReadReplicasApi[scaleway.postgremysql.Authorization.BasicAuth] =
     copy(authConfig = scaleway.postgremysql.Authorization.BasicAuth(username, password))
 
@@ -65,17 +67,17 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param region The region you want to target
    * @param createReadReplicaRequest 
    */
-  def createReadReplica(region: String, createReadReplicaRequest: CreateReadReplicaRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createReadReplica(region: CreateReadReplicaEnums.Region, createReadReplicaRequest: CreateReadReplicaRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createReadReplicaRequest))
-      .response(asJson[ReadReplica])
+      .body(jsonBody(createReadReplicaRequest))
+      .response(asJsonBody[ReadReplica])
 
   /**
    * Create a new endpoint for a Read Replica. Read Replicas can have at most one direct access and one Private Network endpoint.
@@ -90,18 +92,18 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param readReplicaId UUID of the Read Replica. (UUID format)
    * @param createReadReplicaEndpointRequest 
    */
-  def createReadReplicaEndpoint(region: String, readReplicaId: String, createReadReplicaEndpointRequest: CreateReadReplicaEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val readReplicaIdPathParam = PathSerializable.serialize("read_replica_id", readReplicaId, PathStyleFormat.SIMPLE, false)
+  def createReadReplicaEndpoint(region: CreateReadReplicaEndpointEnums.Region, readReplicaId: String, createReadReplicaEndpointRequest: CreateReadReplicaEndpointRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val readReplicaIdPathParam = ParamEncoding.path("read_replica_id", readReplicaId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas/${readReplicaIdPathParam}/endpoints"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas", readReplicaIdPathParam, "endpoints")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createReadReplicaEndpointRequest))
-      .response(asJson[ReadReplica])
+      .body(jsonBody(createReadReplicaEndpointRequest))
+      .response(asJsonBody[ReadReplica])
 
   /**
    * Delete a Read Replica of a Database Instance. You must specify the `region` and `read_replica_id` parameters of the Read Replica you want to delete.
@@ -115,17 +117,16 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param region The region you want to target
    * @param readReplicaId UUID of the Read Replica. (UUID format)
    */
-  def deleteReadReplica(region: String, readReplicaId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val readReplicaIdPathParam = PathSerializable.serialize("read_replica_id", readReplicaId, PathStyleFormat.SIMPLE, false)
+  def deleteReadReplica(region: DeleteReadReplicaEnums.Region, readReplicaId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val readReplicaIdPathParam = ParamEncoding.path("read_replica_id", readReplicaId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas/${readReplicaIdPathParam}"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas", readReplicaIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ReadReplica])
+      .response(asJsonBody[ReadReplica])
 
   /**
    * Retrieve information about a Database Instance Read Replica. Full details about the Read Replica, like `endpoints`, `status` and `region` are returned in the response.
@@ -139,17 +140,16 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param region The region you want to target
    * @param readReplicaId UUID of the Read Replica. (UUID format)
    */
-  def getReadReplica(region: String, readReplicaId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val readReplicaIdPathParam = PathSerializable.serialize("read_replica_id", readReplicaId, PathStyleFormat.SIMPLE, false)
+  def getReadReplica(region: GetReadReplicaEnums.Region, readReplicaId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val readReplicaIdPathParam = ParamEncoding.path("read_replica_id", readReplicaId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas/${readReplicaIdPathParam}"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas", readReplicaIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ReadReplica])
+      .response(asJsonBody[ReadReplica])
 
   /**
    * Promote a Read Replica to Database Instance automatically.
@@ -164,18 +164,18 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param readReplicaId UUID of the Read Replica. (UUID format)
    * @param body 
    */
-  def promoteReadReplica(region: String, readReplicaId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val readReplicaIdPathParam = PathSerializable.serialize("read_replica_id", readReplicaId, PathStyleFormat.SIMPLE, false)
+  def promoteReadReplica(region: PromoteReadReplicaEnums.Region, readReplicaId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val readReplicaIdPathParam = ParamEncoding.path("read_replica_id", readReplicaId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas/${readReplicaIdPathParam}/promote"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas", readReplicaIdPathParam, "promote")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[Instance])
+      .body(jsonBody(body))
+      .response(asJsonBody[Instance])
 
   /**
    * When you resync a Read Replica, first it is reset, then its data is resynchronized from the primary node. Your Read Replica remains unavailable during the resync process. The duration of this process is proportional to the size of your Database Instance. The configured endpoints do not change.
@@ -190,17 +190,89 @@ case class ReadReplicasApi[Auth <: scaleway.postgremysql.Authorization] private 
    * @param readReplicaId UUID of the Read Replica. (UUID format)
    * @param body 
    */
-  def resetReadReplica(region: String, readReplicaId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val readReplicaIdPathParam = PathSerializable.serialize("read_replica_id", readReplicaId, PathStyleFormat.SIMPLE, false)
+  def resetReadReplica(region: ResetReadReplicaEnums.Region, readReplicaId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ReadReplica]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val readReplicaIdPathParam = ParamEncoding.path("read_replica_id", readReplicaId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/rdb/v1/regions/${regionPathParam}/read-replicas/${readReplicaIdPathParam}/reset"
+      ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "read-replicas", readReplicaIdPathParam, "reset")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.postgremysql.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(body))
-      .response(asJson[ReadReplica])
+      .body(jsonBody(body))
+      .response(asJsonBody[ReadReplica])
 
 end ReadReplicasApi
+
+/** Inline enum parameters of createReadReplica. */
+object CreateReadReplicaEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of createReadReplicaEndpoint. */
+object CreateReadReplicaEndpointEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteReadReplica. */
+object DeleteReadReplicaEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of getReadReplica. */
+object GetReadReplicaEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of promoteReadReplica. */
+object PromoteReadReplicaEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of resetReadReplica. */
+object ResetReadReplicaEnums:
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

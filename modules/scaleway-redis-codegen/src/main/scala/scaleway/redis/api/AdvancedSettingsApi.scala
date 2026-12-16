@@ -16,14 +16,13 @@ import scaleway.redis.models.Cluster
 import scaleway.redis.models.ClusterSettingsResponse
 import scaleway.redis.models.SetClusterSettingsRequest
 import scaleway.redis.JsonSupport.{*, given}
-import scaleway.redis.FormSerializable
-import scaleway.redis.FormStyleFormat
-import scaleway.redis.HeaderSerializable
+import scaleway.redis.ParamEncoding
+import scaleway.redis.ParamSerializer
 import scaleway.redis.ApiKeyLocation
-import scaleway.redis.PathStyleFormat
-import scaleway.redis.PathSerializable
-import scaleway.redis.CookieSerializable
+import scaleway.redis.ParamStyle
 import scaleway.redis.Helpers.*
+import scaleway.redis.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -40,6 +39,9 @@ object AdvancedSettingsApi:
     AdvancedSettingsApi(baseUrl, scaleway.redis.Authorization.BearerToken(token))
 
 case class AdvancedSettingsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): AdvancedSettingsApi[scaleway.redis.Authorization.BasicAuth] =
     copy(authConfig = scaleway.redis.Authorization.BasicAuth(username, password))
 
@@ -65,18 +67,18 @@ case class AdvancedSettingsApi[Auth <: scaleway.redis.Authorization] private (ba
    * @param clusterId UUID of the Database Instance you want to add settings to. (UUID format)
    * @param addClusterSettingsRequest 
    */
-  def addClusterSettings(zone: String, clusterId: String, addClusterSettingsRequest: AddClusterSettingsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterSettingsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def addClusterSettings(zone: AddClusterSettingsEnums.Zone, clusterId: String, addClusterSettingsRequest: AddClusterSettingsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterSettingsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/settings"
+      ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "settings")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(addClusterSettingsRequest))
-      .response(asJson[ClusterSettingsResponse])
+      .body(jsonBody(addClusterSettingsRequest))
+      .response(asJsonBody[ClusterSettingsResponse])
 
   /**
    * Delete an advanced setting in a Redis™ Database Instance (Redis™ cluster). You must specify the names of the settings you want to delete in the request body.
@@ -91,18 +93,17 @@ case class AdvancedSettingsApi[Auth <: scaleway.redis.Authorization] private (ba
    * @param clusterId UUID of the Database Instance where the settings must be set. (UUID format)
    * @param settingName Setting name to delete.
    */
-  def deleteClusterSetting(zone: String, clusterId: String, settingName: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
-    val settingNamePathParam = PathSerializable.serialize("setting_name", settingName, PathStyleFormat.SIMPLE, false)
+  def deleteClusterSetting(zone: DeleteClusterSettingEnums.Zone, clusterId: String, settingName: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
+    val settingNamePathParam = ParamEncoding.path("setting_name", settingName, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/settings/${settingNamePathParam}"
+      ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "settings", settingNamePathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[Cluster])
+      .response(asJsonBody[Cluster])
 
   /**
    * Update an advanced setting for a Redis™ Database Instance (Redis™ cluster). Settings added upon database engine initialization can only be defined once, and cannot, therefore, be updated.
@@ -117,17 +118,62 @@ case class AdvancedSettingsApi[Auth <: scaleway.redis.Authorization] private (ba
    * @param clusterId UUID of the Database Instance where the settings must be set. (UUID format)
    * @param setClusterSettingsRequest 
    */
-  def setClusterSettings(zone: String, clusterId: String, setClusterSettingsRequest: SetClusterSettingsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterSettingsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val clusterIdPathParam = PathSerializable.serialize("cluster_id", clusterId, PathStyleFormat.SIMPLE, false)
+  def setClusterSettings(zone: SetClusterSettingsEnums.Zone, clusterId: String, setClusterSettingsRequest: SetClusterSettingsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterSettingsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/redis/v1/zones/${zonePathParam}/clusters/${clusterIdPathParam}/settings"
+      ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "clusters", clusterIdPathParam, "settings")
 
     basicRequest
       .method(Method.PUT, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.redis.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(setClusterSettingsRequest))
-      .response(asJson[ClusterSettingsResponse])
+      .body(jsonBody(setClusterSettingsRequest))
+      .response(asJsonBody[ClusterSettingsResponse])
 
 end AdvancedSettingsApi
+
+/** Inline enum parameters of addClusterSettings. */
+object AddClusterSettingsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteClusterSetting. */
+object DeleteClusterSettingEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of setClusterSettings. */
+object SetClusterSettingsEnums:
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

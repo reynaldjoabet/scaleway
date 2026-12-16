@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreatePlacementGroupRequest(
@@ -23,42 +25,28 @@ case class CreatePlacementGroupRequest(
   /* Tags of the placement group. */
   @named("tags") tags: Option[Seq[String]] = scala.None,
   /* Operating mode of the placement group. */
-  @named("policy_mode") policyMode: Option[CreatePlacementGroupRequestEnums.PolicyMode] = scala.None,
+  @named("policy_mode") policyMode: Option[CreatePlacementGroupRequest.PolicyMode] = scala.None,
   /* Policy type of the placement group. */
-  @named("policy_type") policyType: Option[CreatePlacementGroupRequestEnums.PolicyType] = scala.None
+  @named("policy_type") policyType: Option[CreatePlacementGroupRequest.PolicyType] = scala.None
 )
 
-object CreatePlacementGroupRequestEnums:
+object CreatePlacementGroupRequest:
   enum PolicyMode:
     case `optional`
     case `enforced`
+    case `unknown_default_open_api`
 
   object PolicyMode:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given policyModeCodec: JsonValueCodec[PolicyMode] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "optional" => "optional"
-            case "enforced" => "enforced"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given policyModeCodec: JsonValueCodec[PolicyMode] =
+      new StringEnumCodec[PolicyMode](PolicyMode.values, withUnknownCase = true):
+        def encodeValue(x: PolicyMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum PolicyType:
     case `max_availability`
     case `low_latency`
+    case `unknown_default_open_api`
 
   object PolicyType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given policyTypeCodec: JsonValueCodec[PolicyType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "max_availability" => "max_availability"
-            case "low_latency" => "low_latency"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreatePlacementGroupRequestEnums
+    given policyTypeCodec: JsonValueCodec[PolicyType] =
+      new StringEnumCodec[PolicyType](PolicyType.values, withUnknownCase = true):
+        def encodeValue(x: PolicyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreatePlacementGroupRequest

@@ -11,6 +11,8 @@
  */
 package scaleway.containers.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateContainerRequest(
@@ -30,7 +32,7 @@ case class CreateContainerRequest(
   /* Processing time limit for the container. (in seconds) */
   @named("timeout") timeout: Option[String] = scala.None,
   /* Privacy setting of the container. */
-  @named("privacy") privacy: Option[CreateContainerRequestEnums.Privacy] = scala.None,
+  @named("privacy") privacy: Option[CreateContainerRequest.Privacy] = scala.None,
   /* Description of the container. */
   @named("description") description: Option[String] = scala.None,
   /* Name of the registry image (e.g. \"rg.fr-par.scw.cloud/something/image:tag\"). */
@@ -38,15 +40,15 @@ case class CreateContainerRequest(
   /* Number of maximum concurrent executions of the container. */
   @named("max_concurrency") maxConcurrency: Option[Int] = scala.None,
   /* Protocol the container uses. */
-  @named("protocol") protocol: Option[CreateContainerRequestEnums.Protocol] = scala.None,
+  @named("protocol") protocol: Option[CreateContainerRequest.Protocol] = scala.None,
   /* Port the container listens on. */
   @named("port") port: Option[Int] = scala.None,
   /* Secret environment variables of the container. */
   @named("secret_environment_variables") secretEnvironmentVariables: Option[Seq[Secret]] = scala.None,
   /* Configure how HTTP and HTTPS requests are handled. Possible values:  - redirected: Responds to HTTP request with a 301 redirect to ask the clients to use HTTPS.  - enabled: Serve both HTTP and HTTPS traffic. */
-  @named("http_option") httpOption: Option[CreateContainerRequestEnums.HttpOption] = scala.None,
+  @named("http_option") httpOption: Option[CreateContainerRequest.HttpOption] = scala.None,
   /* Execution environment of the container. */
-  @named("sandbox") sandbox: Option[CreateContainerRequestEnums.Sandbox] = scala.None,
+  @named("sandbox") sandbox: Option[CreateContainerRequest.Sandbox] = scala.None,
   /* Local storage limit of the container (in MB). */
   @named("local_storage_limit") localStorageLimit: Option[Int] = scala.None,
   @named("scaling_option") scalingOption: Option[CreateContainerRequestScalingOption] = scala.None,
@@ -61,77 +63,45 @@ case class CreateContainerRequest(
   @named("args") args: Option[Seq[String]] = scala.None
 )
 
-object CreateContainerRequestEnums:
+object CreateContainerRequest:
   enum Privacy:
     case `unknown_privacy`
     case `public`
     case `private`
+    case `unknown_default_open_api`
 
   object Privacy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given privacyCodec: JsonValueCodec[Privacy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_privacy" => "unknown_privacy"
-            case "public" => "public"
-            case "private" => "private"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given privacyCodec: JsonValueCodec[Privacy] =
+      new StringEnumCodec[Privacy](Privacy.values, withUnknownCase = true):
+        def encodeValue(x: Privacy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Protocol:
     case `unknown_protocol`
     case `http1`
     case `h2c`
+    case `unknown_default_open_api`
 
   object Protocol:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given protocolCodec: JsonValueCodec[Protocol] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_protocol" => "unknown_protocol"
-            case "http1" => "http1"
-            case "h2c" => "h2c"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum HttpOption:
     case `unknown_http_option`
     case `enabled`
     case `redirected`
+    case `unknown_default_open_api`
 
   object HttpOption:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given httpOptionCodec: JsonValueCodec[HttpOption] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_http_option" => "unknown_http_option"
-            case "enabled" => "enabled"
-            case "redirected" => "redirected"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given httpOptionCodec: JsonValueCodec[HttpOption] =
+      new StringEnumCodec[HttpOption](HttpOption.values, withUnknownCase = true):
+        def encodeValue(x: HttpOption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Sandbox:
     case `unknown_sandbox`
     case `v1`
     case `v2`
+    case `unknown_default_open_api`
 
   object Sandbox:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given sandboxCodec: JsonValueCodec[Sandbox] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_sandbox" => "unknown_sandbox"
-            case "v1" => "v1"
-            case "v2" => "v2"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateContainerRequestEnums
+    given sandboxCodec: JsonValueCodec[Sandbox] =
+      new StringEnumCodec[Sandbox](Sandbox.values, withUnknownCase = true):
+        def encodeValue(x: Sandbox, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateContainerRequest

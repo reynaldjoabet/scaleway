@@ -11,7 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.BootType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class UpdateServerRequest(
@@ -40,5 +39,5 @@ case class UpdateServerRequest(
   @named("admin_password_encryption_ssh_key_id") adminPasswordEncryptionSshKeyId: Option[String] = scala.None
 )
 
-object UpdateServerRequestEnums:
-end UpdateServerRequestEnums
+object UpdateServerRequest:
+end UpdateServerRequest

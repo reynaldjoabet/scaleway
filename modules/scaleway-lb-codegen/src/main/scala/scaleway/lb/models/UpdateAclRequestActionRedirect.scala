@@ -11,6 +11,8 @@
  */
 package scaleway.lb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -18,28 +20,21 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class UpdateAclRequestActionRedirect(
   /* Redirect type. */
-  @named("type") `type`: Option[UpdateAclRequestActionRedirectEnums.Type] = scala.None,
+  @named("type") `type`: Option[UpdateAclRequestActionRedirect.Type] = scala.None,
   /* Redirect target. For a location redirect, you can use a URL e.g. `https://scaleway.com`. Using a scheme name (e.g. `https`, `http`, `ftp`, `git`) will replace the request's original scheme. This can be useful to implement HTTP to HTTPS redirects. Valid placeholders that can be used in a `location` redirect to preserve parts of the original request in the redirection URL are \\{\\{host\\}\\}, \\{\\{query\\}\\}, \\{\\{path\\}\\} and \\{\\{scheme\\}\\}. */
   @named("target") target: Option[String] = scala.None,
   /* HTTP redirect code to use. Valid values are 301, 302, 303, 307 and 308. Default value is 302. */
   @named("code") code: Option[Int] = scala.None
 )
 
-object UpdateAclRequestActionRedirectEnums:
+object UpdateAclRequestActionRedirect:
   enum Type:
     case `location`
     case `scheme`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "location" => "location"
-            case "scheme" => "scheme"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateAclRequestActionRedirectEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateAclRequestActionRedirect

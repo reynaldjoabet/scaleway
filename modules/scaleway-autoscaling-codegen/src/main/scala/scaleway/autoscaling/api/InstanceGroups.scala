@@ -17,14 +17,13 @@ import scaleway.autoscaling.models.ListInstanceGroupEventsResponse
 import scaleway.autoscaling.models.ListInstanceGroupsResponse
 import scaleway.autoscaling.models.UpdateInstanceGroupRequest
 import scaleway.autoscaling.JsonSupport.{*, given}
-import scaleway.autoscaling.FormSerializable
-import scaleway.autoscaling.FormStyleFormat
-import scaleway.autoscaling.HeaderSerializable
+import scaleway.autoscaling.ParamEncoding
+import scaleway.autoscaling.ParamSerializer
 import scaleway.autoscaling.ApiKeyLocation
-import scaleway.autoscaling.PathStyleFormat
-import scaleway.autoscaling.PathSerializable
-import scaleway.autoscaling.CookieSerializable
+import scaleway.autoscaling.ParamStyle
 import scaleway.autoscaling.Helpers.*
+import scaleway.autoscaling.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -41,6 +40,9 @@ object InstanceGroups:
     InstanceGroups(baseUrl, scaleway.autoscaling.Authorization.BearerToken(token))
 
 case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): InstanceGroups[scaleway.autoscaling.Authorization.BasicAuth] =
     copy(authConfig = scaleway.autoscaling.Authorization.BasicAuth(username, password))
 
@@ -66,16 +68,16 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param createInstanceGroupRequest 
    */
   def createInstanceGroup(zone: String, createInstanceGroupRequest: CreateInstanceGroupRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceGroup]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createInstanceGroupRequest))
-      .response(asJson[InstanceGroup])
+      .body(jsonBody(createInstanceGroupRequest))
+      .response(asJsonBody[InstanceGroup])
 
   /**
    * Delete an existing Instance group, specified by its `instance_group_id`. Deleting an Instance group is permanent, and cannot be undone.
@@ -90,14 +92,13 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param instanceGroupId ID of the Instance group to delete.
    */
   def deleteInstanceGroup(zone: String, instanceGroupId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val instanceGroupIdPathParam = PathSerializable.serialize("instance_group_id", instanceGroupId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val instanceGroupIdPathParam = ParamEncoding.path("instance_group_id", instanceGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups/${instanceGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups", instanceGroupIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
@@ -114,16 +115,15 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param instanceGroupId ID of the requested Instance group.
    */
   def getInstanceGroup(zone: String, instanceGroupId: String)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceGroup]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val instanceGroupIdPathParam = PathSerializable.serialize("instance_group_id", instanceGroupId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val instanceGroupIdPathParam = ParamEncoding.path("instance_group_id", instanceGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups/${instanceGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups", instanceGroupIdPathParam)
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[InstanceGroup])
+      .response(asJsonBody[InstanceGroup])
 
   /**
    * List all events for a given Instance group. By default, the events are ordered by creation date in descending order, though this can be modified via the `order_by` field.
@@ -140,20 +140,19 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of Instance groups to return per page.
    */
-  def listInstanceGroupEvents(zone: String, instanceGroupId: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupEventsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val instanceGroupIdPathParam = PathSerializable.serialize("instance_group_id", instanceGroupId, PathStyleFormat.SIMPLE, false)
+  def listInstanceGroupEvents(zone: String, instanceGroupId: String, orderBy: Option[ListInstanceGroupEventsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupEventsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val instanceGroupIdPathParam = ParamEncoding.path("instance_group_id", instanceGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups/${instanceGroupIdPathParam}/events"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups", instanceGroupIdPathParam, "events")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListInstanceGroupEventsResponse])
+      .response(asJsonBody[ListInstanceGroupEventsResponse])
 
   /**
    * List all Instance groups, for a Scaleway Organization or Scaleway Project. By default, the Instance groups returned in the list are ordered by creation date in ascending order, though this can be modified via the `order_by` field.
@@ -169,19 +168,18 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of Instance groups to return per page.
    */
-  def listInstanceGroups(zone: String, orderBy: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupsResponse]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
+  def listInstanceGroups(zone: String, orderBy: Option[ListInstanceGroupsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupsResponse]] =
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups"
-        .addParams(FormSerializable.serialize("order_by", orderBy, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page", page, FormStyleFormat.FORM, true)*)
-        .addParams(FormSerializable.serialize("page_size", pageSize, FormStyleFormat.FORM, true)*)
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
 
     basicRequest
       .method(Method.GET, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJson[ListInstanceGroupsResponse])
+      .response(asJsonBody[ListInstanceGroupsResponse])
 
   /**
    * Update the parameters of an existing Instance group, specified by its `instance_group_id`.
@@ -197,16 +195,38 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param updateInstanceGroupRequest 
    */
   def updateInstanceGroup(zone: String, instanceGroupId: String, updateInstanceGroupRequest: UpdateInstanceGroupRequest)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], InstanceGroup]] =
-    val zonePathParam = PathSerializable.serialize("zone", zone, PathStyleFormat.SIMPLE, false)
-    val instanceGroupIdPathParam = PathSerializable.serialize("instance_group_id", instanceGroupId, PathStyleFormat.SIMPLE, false)
+    val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
+    val instanceGroupIdPathParam = ParamEncoding.path("instance_group_id", instanceGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/autoscaling/v1alpha1/zones/${zonePathParam}/instance-groups/${instanceGroupIdPathParam}"
+      ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups", instanceGroupIdPathParam)
 
     basicRequest
       .method(Method.PATCH, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.autoscaling.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(updateInstanceGroupRequest))
-      .response(asJson[InstanceGroup])
+      .body(jsonBody(updateInstanceGroupRequest))
+      .response(asJsonBody[InstanceGroup])
 
 end InstanceGroups
+
+/** Inline enum parameters of listInstanceGroupEvents. */
+object ListInstanceGroupEventsEnums:
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of listInstanceGroups. */
+object ListInstanceGroupsEnums:
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

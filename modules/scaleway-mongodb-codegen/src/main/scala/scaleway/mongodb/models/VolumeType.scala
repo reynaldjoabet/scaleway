@@ -11,11 +11,13 @@
  */
 package scaleway.mongodb.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class VolumeType(
   /* Volume Type. */
-  @named("type") `type`: Option[VolumeTypeEnums.Type] = scala.None,
+  @named("type") `type`: Option[VolumeType.Type] = scala.None,
   /* The description of the volume. */
   @named("description") description: Option[String] = scala.None,
   /* Minimum size required for the volume. (in bytes) */
@@ -26,23 +28,15 @@ case class VolumeType(
   @named("chunk_size_bytes") chunkSizeBytes: Option[Int] = scala.None
 )
 
-object VolumeTypeEnums:
+object VolumeType:
   enum Type:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "sbs_5k" => "sbs_5k"
-            case "sbs_15k" => "sbs_15k"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end VolumeTypeEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end VolumeType

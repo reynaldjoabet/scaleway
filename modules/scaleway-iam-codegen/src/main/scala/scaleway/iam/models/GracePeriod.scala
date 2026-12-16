@@ -12,34 +12,28 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class GracePeriod(
   /* Type of grace period. */
-  @named("type") `type`: Option[GracePeriodEnums.Type] = scala.None,
+  @named("type") `type`: Option[GracePeriod.Type] = scala.None,
   /* Date and time the grace period was created. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Date and time the grace period expires. (RFC 3339 format) */
   @named("expires_at") expiresAt: Option[OffsetDateTime] = scala.None
 )
 
-object GracePeriodEnums:
+object GracePeriod:
   enum Type:
     case `unknown_grace_period_type`
     case `update_password`
     case `set_mfa`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_grace_period_type" => "unknown_grace_period_type"
-            case "update_password" => "update_password"
-            case "set_mfa" => "set_mfa"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end GracePeriodEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end GracePeriod

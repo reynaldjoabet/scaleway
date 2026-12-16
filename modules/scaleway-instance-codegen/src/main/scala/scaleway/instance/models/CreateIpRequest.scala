@@ -11,6 +11,8 @@
  */
 package scaleway.instance.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.instance.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateIpRequest(
@@ -23,26 +25,18 @@ case class CreateIpRequest(
   /* UUID of the Instance you want to attach the IP to. */
   @named("server") server: Option[String] = scala.None,
   /* IP type to reserve (either 'routed_ipv4' or 'routed_ipv6'). */
-  @named("type") `type`: Option[CreateIpRequestEnums.Type] = scala.None
+  @named("type") `type`: Option[CreateIpRequest.Type] = scala.None
 )
 
-object CreateIpRequestEnums:
+object CreateIpRequest:
   enum Type:
     case `unknown_iptype`
     case `routed_ipv4`
     case `routed_ipv6`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_iptype" => "unknown_iptype"
-            case "routed_ipv4" => "routed_ipv4"
-            case "routed_ipv6" => "routed_ipv6"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateIpRequestEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateIpRequest

@@ -12,13 +12,15 @@
 package scaleway.keymanager.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.keymanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class DataKey(
   /* ID of the data encryption key. (UUID format) */
   @named("key_id") keyId: Option[String] = scala.None,
   /* Symmetric encryption algorithm of the data encryption key (`AES-256-GCM`). */
-  @named("algorithm") algorithm: Option[DataKeyEnums.Algorithm] = scala.None,
+  @named("algorithm") algorithm: Option[DataKey.Algorithm] = scala.None,
   /* Data encryption key ciphertext. Your data encryption key's ciphertext can be stored safely. It can only be decrypted through the keys you create in Key Manager, using the relevant key ID. */
   @named("ciphertext") ciphertext: Option[String] = scala.None,
   @named("plaintext") plaintext: Option[ScalewayKeyManagerV1alpha1DataKeyPlaintext] = scala.None,
@@ -26,21 +28,14 @@ case class DataKey(
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None
 )
 
-object DataKeyEnums:
+object DataKey:
   enum Algorithm:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
+    case `unknown_default_open_api`
 
   object Algorithm:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given algorithmCodec: JsonValueCodec[Algorithm] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_symmetric_encryption" => "unknown_symmetric_encryption"
-            case "aes_256_gcm" => "aes_256_gcm"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end DataKeyEnums
+    given algorithmCodec: JsonValueCodec[Algorithm] =
+      new StringEnumCodec[Algorithm](Algorithm.values, withUnknownCase = true):
+        def encodeValue(x: Algorithm, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end DataKey

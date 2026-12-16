@@ -11,6 +11,8 @@
  */
 package scaleway.postgremysql.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class ReadReplica(
@@ -19,7 +21,7 @@ case class ReadReplica(
   /* Display Read Replica connection information. */
   @named("endpoints") endpoints: Option[Seq[Endpoint]] = scala.None,
   /* Read replica status. */
-  @named("status") status: Option[ReadReplicaEnums.Status] = scala.None,
+  @named("status") status: Option[ReadReplica.Status] = scala.None,
   /* Region the Read Replica is in. */
   @named("region") region: Option[String] = scala.None,
   /* Whether the replica is in the same availability zone as the main instance nodes or not. */
@@ -28,7 +30,7 @@ case class ReadReplica(
   @named("instance_id") instanceId: Option[String] = scala.None
 )
 
-object ReadReplicaEnums:
+object ReadReplica:
   enum Status:
     case `unknown`
     case `provisioning`
@@ -39,24 +41,10 @@ object ReadReplicaEnums:
     case `locked`
     case `configuring`
     case `promoting`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "provisioning" => "provisioning"
-            case "initializing" => "initializing"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "configuring" => "configuring"
-            case "promoting" => "promoting"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ReadReplicaEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ReadReplica

@@ -12,6 +12,8 @@
 package scaleway.containers.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Namespace(
@@ -25,7 +27,7 @@ case class Namespace(
   /* UUID of the Project the namespace belongs to. */
   @named("project_id") projectId: Option[String] = scala.None,
   /* Status of the namespace. */
-  @named("status") status: Option[NamespaceEnums.Status] = scala.None,
+  @named("status") status: Option[Namespace.Status] = scala.None,
   /* UUID of the registry namespace. */
   @named("registry_namespace_id") registryNamespaceId: Option[String] = scala.None,
   /* Last error message of the namesace. */
@@ -48,7 +50,7 @@ case class Namespace(
   @named("vpc_integration_activated") vpcIntegrationActivated: Option[Boolean] = scala.None
 )
 
-object NamespaceEnums:
+object Namespace:
   enum Status:
     case `unknown`
     case `ready`
@@ -59,24 +61,10 @@ object NamespaceEnums:
     case `pending`
     case `locking`
     case `upgrading`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "locked" => "locked"
-            case "creating" => "creating"
-            case "pending" => "pending"
-            case "locking" => "locking"
-            case "upgrading" => "upgrading"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end NamespaceEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Namespace

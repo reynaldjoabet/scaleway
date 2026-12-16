@@ -12,6 +12,8 @@
 package scaleway.keymanager.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.keymanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Key(
@@ -23,7 +25,7 @@ case class Key(
   @named("name") name: Option[String] = scala.None,
   @named("usage") usage: Option[CreateKeyRequestUsage] = scala.None,
   /* Key state. See the `Key.State` enum for a description of possible values. */
-  @named("state") state: Option[KeyEnums.State] = scala.None,
+  @named("state") state: Option[Key.State] = scala.None,
   /* Number of key rotations. The rotation count tracks the number of times the key has been rotated. */
   @named("rotation_count") rotationCount: Option[Int] = scala.None,
   /* Key creation date. (RFC 3339 format) */
@@ -42,52 +44,34 @@ case class Key(
   @named("rotated_at") rotatedAt: Option[OffsetDateTime] = scala.None,
   @named("rotation_policy") rotationPolicy: Option[ScalewayKeyManagerV1alpha1KeyRotationPolicy] = scala.None,
   /* Key origin. Refer to the `Key.Origin` enum for a description of values. */
-  @named("origin") origin: Option[KeyEnums.Origin] = scala.None,
+  @named("origin") origin: Option[Key.Origin] = scala.None,
   /* Returns the time at which deletion was requested. (RFC 3339 format) */
   @named("deletion_requested_at") deletionRequestedAt: Option[OffsetDateTime] = scala.None,
   /* Region where the key is stored. */
   @named("region") region: Option[String] = scala.None
 )
 
-object KeyEnums:
+object Key:
   enum State:
     case `unknown_state`
     case `enabled`
     case `disabled`
     case `pending_key_material`
     case `scheduled_for_deletion`
+    case `unknown_default_open_api`
 
   object State:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given stateCodec: JsonValueCodec[State] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_state" => "unknown_state"
-            case "enabled" => "enabled"
-            case "disabled" => "disabled"
-            case "pending_key_material" => "pending_key_material"
-            case "scheduled_for_deletion" => "scheduled_for_deletion"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given stateCodec: JsonValueCodec[State] =
+      new StringEnumCodec[State](State.values, withUnknownCase = true):
+        def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Origin:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
+    case `unknown_default_open_api`
 
   object Origin:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_origin" => "unknown_origin"
-            case "scaleway_kms" => "scaleway_kms"
-            case "external" => "external"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end KeyEnums
+    given originCodec: JsonValueCodec[Origin] =
+      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+        def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Key

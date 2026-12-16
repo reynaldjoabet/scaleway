@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -22,9 +24,9 @@ case class UpdateClusterRequestAutoscalerConfig(
   /* How long after scale up the scale down evaluation resumes. */
   @named("scale_down_delay_after_add") scaleDownDelayAfterAdd: Option[String] = scala.None,
   /* Type of resource estimator to be used in scale up. */
-  @named("estimator") estimator: Option[UpdateClusterRequestAutoscalerConfigEnums.Estimator] = scala.None,
+  @named("estimator") estimator: Option[UpdateClusterRequestAutoscalerConfig.Estimator] = scala.None,
   /* Kubernetes autoscaler strategy to fit pods into nodes, see https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#what-are-expanders for details. */
-  @named("expander") expander: Option[UpdateClusterRequestAutoscalerConfigEnums.Expander] = scala.None,
+  @named("expander") expander: Option[UpdateClusterRequestAutoscalerConfig.Expander] = scala.None,
   /* Ignore DaemonSet pods when calculating resource utilization for scaling down, defaults to false. */
   @named("ignore_daemonsets_utilization") ignoreDaemonsetsUtilization: Option[Boolean] = scala.None,
   /* Detect similar node groups and balance the number of nodes between them, defaults to false. */
@@ -42,23 +44,16 @@ case class UpdateClusterRequestAutoscalerConfig(
   @named("log_level") logLevel: Option[Int] = scala.None
 )
 
-object UpdateClusterRequestAutoscalerConfigEnums:
+object UpdateClusterRequestAutoscalerConfig:
   enum Estimator:
     case `unknown_estimator`
     case `binpacking`
+    case `unknown_default_open_api`
 
   object Estimator:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given estimatorCodec: JsonValueCodec[Estimator] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_estimator" => "unknown_estimator"
-            case "binpacking" => "binpacking"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given estimatorCodec: JsonValueCodec[Estimator] =
+      new StringEnumCodec[Estimator](Estimator.values, withUnknownCase = true):
+        def encodeValue(x: Estimator, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Expander:
     case `unknown_expander`
     case `random`
@@ -66,21 +61,10 @@ object UpdateClusterRequestAutoscalerConfigEnums:
     case `least_waste`
     case `priority`
     case `price`
+    case `unknown_default_open_api`
 
   object Expander:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given expanderCodec: JsonValueCodec[Expander] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_expander" => "unknown_expander"
-            case "random" => "random"
-            case "most_pods" => "most_pods"
-            case "least_waste" => "least_waste"
-            case "priority" => "priority"
-            case "price" => "price"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end UpdateClusterRequestAutoscalerConfigEnums
+    given expanderCodec: JsonValueCodec[Expander] =
+      new StringEnumCodec[Expander](Expander.values, withUnknownCase = true):
+        def encodeValue(x: Expander, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end UpdateClusterRequestAutoscalerConfig

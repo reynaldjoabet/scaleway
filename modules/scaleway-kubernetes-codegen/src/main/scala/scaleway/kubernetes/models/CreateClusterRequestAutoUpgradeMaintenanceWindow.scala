@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -20,10 +22,10 @@ case class CreateClusterRequestAutoUpgradeMaintenanceWindow(
   /* Start time of the two-hour maintenance window. */
   @named("start_hour") startHour: Option[Int] = scala.None,
   /* Day of the week for the maintenance window. */
-  @named("day") day: Option[CreateClusterRequestAutoUpgradeMaintenanceWindowEnums.Day] = scala.None
+  @named("day") day: Option[CreateClusterRequestAutoUpgradeMaintenanceWindow.Day] = scala.None
 )
 
-object CreateClusterRequestAutoUpgradeMaintenanceWindowEnums:
+object CreateClusterRequestAutoUpgradeMaintenanceWindow:
   enum Day:
     case `any`
     case `monday`
@@ -33,23 +35,10 @@ object CreateClusterRequestAutoUpgradeMaintenanceWindowEnums:
     case `friday`
     case `saturday`
     case `sunday`
+    case `unknown_default_open_api`
 
   object Day:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given dayCodec: JsonValueCodec[Day] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "any" => "any"
-            case "monday" => "monday"
-            case "tuesday" => "tuesday"
-            case "wednesday" => "wednesday"
-            case "thursday" => "thursday"
-            case "friday" => "friday"
-            case "saturday" => "saturday"
-            case "sunday" => "sunday"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateClusterRequestAutoUpgradeMaintenanceWindowEnums
+    given dayCodec: JsonValueCodec[Day] =
+      new StringEnumCodec[Day](Day.values, withUnknownCase = true):
+        def encodeValue(x: Day, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateClusterRequestAutoUpgradeMaintenanceWindow

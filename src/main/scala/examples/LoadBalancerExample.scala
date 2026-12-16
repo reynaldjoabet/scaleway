@@ -19,14 +19,12 @@ import scaleway.lb.api.ListBackendsEnums
 import scaleway.lb.api.ListLbsEnums
 import scaleway.lb.api.LoadBalancerApi
 import scaleway.lb.models.CreateBackendRequest
-import scaleway.lb.models.CreateBackendRequestEnums
 import scaleway.lb.models.CreateBackendRequestHealthCheck
 import scaleway.lb.models.CreateFrontendRequest
 import scaleway.lb.models.CreateLbRequest
 import scaleway.lb.models.Lb
-import scaleway.lb.models.LbEnums
 
-given lbStatusEq: CanEqual[LbEnums.Status, LbEnums.Status] = CanEqual.derived
+given lbStatusEq: CanEqual[Lb.Status, Lb.Status] = CanEqual.derived
 
 // import scaleway.lb.models.ScalewayLbV1AclFrontendBackendLbSubscriberWebhookConfig
 /**
@@ -106,8 +104,8 @@ object LoadBalancerExample extends IOApp.Simple {
           .run(loadBalancer.getLb(GetLbEnums.Zone.valueOf(zone), lbId))
           .flatMap { current =>
             current.status match {
-              case Some(LbEnums.Status.`ready`) => IO.pure(current)
-              case other if attemptsLeft > 0    =>
+              case Some(Lb.Status.`ready`)   => IO.pure(current)
+              case other if attemptsLeft > 0 =>
                 IO.println(s"  status=${other.fold("?")(_.toString)}, waiting...") *>
                   IO.sleep(10.seconds) *>
                   awaitReady(lbId, attemptsLeft - 1)
@@ -134,11 +132,11 @@ object LoadBalancerExample extends IOApp.Simple {
                            lbId,
                            CreateBackendRequest(
                              name = "web",
-                             forwardProtocol = CreateBackendRequestEnums.ForwardProtocol.`http`,
+                             forwardProtocol = CreateBackendRequest.ForwardProtocol.`http`,
                              forwardPort = 8080,
                              forwardPortAlgorithm =
-                               CreateBackendRequestEnums.ForwardPortAlgorithm.`roundrobin`,
-                             stickySessions = CreateBackendRequestEnums.StickySessions.`none`,
+                               CreateBackendRequest.ForwardPortAlgorithm.`roundrobin`,
+                             stickySessions = CreateBackendRequest.StickySessions.`none`,
                              healthCheck = CreateBackendRequestHealthCheck(
                                port = Some(8080),
                                checkMaxRetries = Some(3),

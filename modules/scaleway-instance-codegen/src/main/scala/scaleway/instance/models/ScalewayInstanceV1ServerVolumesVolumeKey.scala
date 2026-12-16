@@ -12,8 +12,6 @@
 package scaleway.instance.models
 
 import java.time.OffsetDateTime
-import scaleway.instance.models.State.*
-import scaleway.instance.models.VolumeType.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -39,5 +37,5 @@ case class ScalewayInstanceV1ServerVolumesVolumeKey(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object ScalewayInstanceV1ServerVolumesVolumeKeyEnums:
-end ScalewayInstanceV1ServerVolumesVolumeKeyEnums
+object ScalewayInstanceV1ServerVolumesVolumeKey:
+end ScalewayInstanceV1ServerVolumesVolumeKey

@@ -12,6 +12,8 @@
 package scaleway.mongodb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.mongodb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Maintenance(
@@ -26,57 +28,39 @@ case class Maintenance(
   /* Stop date of the maintenance. (RFC 3339 format) */
   @named("stops_at") stopsAt: Option[OffsetDateTime] = scala.None,
   /* Current status of the maintenance. */
-  @named("status") status: Option[MaintenanceEnums.Status] = scala.None,
+  @named("status") status: Option[Maintenance.Status] = scala.None,
   /* Forced application date of the maintenance. (RFC 3339 format) */
   @named("forced_at") forcedAt: Option[OffsetDateTime] = scala.None,
   /* Application date of the maintenance. (RFC 3339 format) */
   @named("applied_at") appliedAt: Option[OffsetDateTime] = scala.None,
   /* Usertype who launched the maintenance. */
-  @named("applied_by") appliedBy: Option[MaintenanceEnums.AppliedBy] = scala.None,
+  @named("applied_by") appliedBy: Option[Maintenance.AppliedBy] = scala.None,
   @named("workflow") workflow: Option[ScalewayMongodbV1MaintenanceWorkflow] = scala.None,
   /* Reason of the maintenance. */
   @named("reason") reason: Option[String] = scala.None
 )
 
-object MaintenanceEnums:
+object Maintenance:
   enum Status:
     case `unknown_status`
     case `planned`
     case `done`
     case `cancelled`
     case `ongoing`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_status" => "unknown_status"
-            case "planned" => "planned"
-            case "done" => "done"
-            case "cancelled" => "cancelled"
-            case "ongoing" => "ongoing"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AppliedBy:
     case `unknown_applied_by`
     case `user`
     case `admin`
+    case `unknown_default_open_api`
 
   object AppliedBy:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given appliedByCodec: JsonValueCodec[AppliedBy] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_applied_by" => "unknown_applied_by"
-            case "user" => "user"
-            case "admin" => "admin"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end MaintenanceEnums
+    given appliedByCodec: JsonValueCodec[AppliedBy] =
+      new StringEnumCodec[AppliedBy](AppliedBy.values, withUnknownCase = true):
+        def encodeValue(x: AppliedBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Maintenance

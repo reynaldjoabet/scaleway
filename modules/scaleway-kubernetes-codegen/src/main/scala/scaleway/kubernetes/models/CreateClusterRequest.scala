@@ -11,6 +11,8 @@
  */
 package scaleway.kubernetes.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kubernetes.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class CreateClusterRequest(
@@ -19,7 +21,7 @@ case class CreateClusterRequest(
   /* Kubernetes version of the cluster. */
   @named("version") version: String,
   /* Container Network Interface (CNI) plugin running in the cluster. */
-  @named("cni") cni: CreateClusterRequestEnums.Cni,
+  @named("cni") cni: CreateClusterRequest.Cni,
   /* Organization ID in which the cluster will be created. */
   @named("organization_id") organizationId: Option[String] = scala.None,
   /* Project ID in which the cluster will be created. */
@@ -51,7 +53,7 @@ case class CreateClusterRequest(
   @named("service_dns_ip") serviceDnsIp: Option[String] = scala.None
 )
 
-object CreateClusterRequestEnums:
+object CreateClusterRequest:
   enum Cni:
     case `unknown_cni`
     case `cilium`
@@ -61,23 +63,10 @@ object CreateClusterRequestEnums:
     case `kilo`
     case `none`
     case `cilium_native`
+    case `unknown_default_open_api`
 
   object Cni:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given cniCodec: JsonValueCodec[Cni] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_cni" => "unknown_cni"
-            case "cilium" => "cilium"
-            case "calico" => "calico"
-            case "weave" => "weave"
-            case "flannel" => "flannel"
-            case "kilo" => "kilo"
-            case "none" => "none"
-            case "cilium_native" => "cilium_native"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end CreateClusterRequestEnums
+    given cniCodec: JsonValueCodec[Cni] =
+      new StringEnumCodec[Cni](Cni.values, withUnknownCase = true):
+        def encodeValue(x: Cni, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end CreateClusterRequest

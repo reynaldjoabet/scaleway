@@ -11,32 +11,26 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AddSamlCertificateRequest(
   /* Type of the SAML certificate. */
-  @named("type") `type`: AddSamlCertificateRequestEnums.Type,
+  @named("type") `type`: AddSamlCertificateRequest.Type,
   /* Content of the SAML certificate. */
   @named("content") content: String
 )
 
-object AddSamlCertificateRequestEnums:
+object AddSamlCertificateRequest:
   enum Type:
     case `unknown_certificate_type`
     case `signing`
     case `encryption`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_certificate_type" => "unknown_certificate_type"
-            case "signing" => "signing"
-            case "encryption" => "encryption"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end AddSamlCertificateRequestEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end AddSamlCertificateRequest

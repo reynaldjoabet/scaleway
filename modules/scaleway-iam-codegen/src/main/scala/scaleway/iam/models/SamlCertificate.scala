@@ -12,56 +12,42 @@
 package scaleway.iam.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SamlCertificate(
   /* ID of the SAML certificate. */
   @named("id") id: Option[String] = scala.None,
   /* Type of the SAML certificate. */
-  @named("type") `type`: Option[SamlCertificateEnums.Type] = scala.None,
+  @named("type") `type`: Option[SamlCertificate.Type] = scala.None,
   /* Origin of the SAML certificate. */
-  @named("origin") origin: Option[SamlCertificateEnums.Origin] = scala.None,
+  @named("origin") origin: Option[SamlCertificate.Origin] = scala.None,
   /* Content of the SAML certificate. */
   @named("content") content: Option[String] = scala.None,
   /* Date and time of the SAML certificate expiration. (RFC 3339 format) */
   @named("expires_at") expiresAt: Option[OffsetDateTime] = scala.None
 )
 
-object SamlCertificateEnums:
+object SamlCertificate:
   enum Type:
     case `unknown_certificate_type`
     case `signing`
     case `encryption`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_certificate_type" => "unknown_certificate_type"
-            case "signing" => "signing"
-            case "encryption" => "encryption"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Origin:
     case `unknown_certificate_origin`
     case `scaleway`
     case `identity_provider`
+    case `unknown_default_open_api`
 
   object Origin:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given originCodec: JsonValueCodec[Origin] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_certificate_origin" => "unknown_certificate_origin"
-            case "scaleway" => "scaleway"
-            case "identity_provider" => "identity_provider"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end SamlCertificateEnums
+    given originCodec: JsonValueCodec[Origin] =
+      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+        def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end SamlCertificate

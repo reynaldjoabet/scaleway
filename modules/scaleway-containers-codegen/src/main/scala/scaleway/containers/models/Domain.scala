@@ -11,6 +11,8 @@
  */
 package scaleway.containers.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.containers.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Domain(
@@ -23,12 +25,12 @@ case class Domain(
   /* URL (TBD). */
   @named("url") url: Option[String] = scala.None,
   /* Status of the domain. */
-  @named("status") status: Option[DomainEnums.Status] = scala.None,
+  @named("status") status: Option[Domain.Status] = scala.None,
   /* Last error message of the domain. */
   @named("error_message") errorMessage: Option[String] = scala.None
 )
 
-object DomainEnums:
+object Domain:
   enum Status:
     case `unknown`
     case `ready`
@@ -39,24 +41,10 @@ object DomainEnums:
     case `locked`
     case `locking`
     case `upgrading`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "deleting" => "deleting"
-            case "error" => "error"
-            case "creating" => "creating"
-            case "pending" => "pending"
-            case "locked" => "locked"
-            case "locking" => "locking"
-            case "upgrading" => "upgrading"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end DomainEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Domain

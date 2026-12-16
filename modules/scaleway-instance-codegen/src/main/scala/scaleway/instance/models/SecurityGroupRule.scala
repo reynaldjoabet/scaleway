@@ -11,9 +11,6 @@
  */
 package scaleway.instance.models
 
-import scaleway.instance.models.Action.*
-import scaleway.instance.models.Direction.*
-import scaleway.instance.models.Protocol.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class SecurityGroupRule(
@@ -31,5 +28,5 @@ case class SecurityGroupRule(
   @named("zone") zone: Option[String] = scala.None
 )
 
-object SecurityGroupRuleEnums:
-end SecurityGroupRuleEnums
+object SecurityGroupRule:
+end SecurityGroupRule

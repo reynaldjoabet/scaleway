@@ -11,6 +11,8 @@
  */
 package scaleway.secretmanager.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.secretmanager.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class AccessSecretVersionResponse(
@@ -23,10 +25,10 @@ case class AccessSecretVersionResponse(
   /* The CRC32 checksum of the data as a base-10 integer. This field is only available if a CRC32 was supplied during the creation of the version. */
   @named("data_crc32") dataCrc32: Option[Int] = scala.None,
   /* Type of the secret. See the `Secret.Type` enum for a description of values. */
-  @named("type") `type`: Option[AccessSecretVersionResponseEnums.Type] = scala.None
+  @named("type") `type`: Option[AccessSecretVersionResponse.Type] = scala.None
 )
 
-object AccessSecretVersionResponseEnums:
+object AccessSecretVersionResponse:
   enum Type:
     case `unknown_type`
     case `opaque`
@@ -35,22 +37,10 @@ object AccessSecretVersionResponseEnums:
     case `basic_credentials`
     case `database_credentials`
     case `ssh_key`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown_type" => "unknown_type"
-            case "opaque" => "opaque"
-            case "certificate" => "certificate"
-            case "key_value" => "key_value"
-            case "basic_credentials" => "basic_credentials"
-            case "database_credentials" => "database_credentials"
-            case "ssh_key" => "ssh_key"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end AccessSecretVersionResponseEnums
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end AccessSecretVersionResponse

@@ -11,7 +11,8 @@
  */
 package scaleway.postgremysql.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.postgremysql.StringEnumCodec
 
 
 enum ModelType:
@@ -19,20 +20,11 @@ enum ModelType:
   case `bssd`
   case `sbs_5k`
   case `sbs_15k`
+  case `unknown_default_open_api`
 
 object ModelType:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given modelTypeCodec: JsonValueCodec[ModelType] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "lssd" => "lssd"
-          case "bssd" => "bssd"
-          case "sbs_5k" => "sbs_5k"
-          case "sbs_15k" => "sbs_15k"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given modelTypeCodec: JsonValueCodec[ModelType] =
+    new StringEnumCodec[ModelType](ModelType.values, withUnknownCase = true):
+      def encodeValue(x: ModelType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ModelType
 

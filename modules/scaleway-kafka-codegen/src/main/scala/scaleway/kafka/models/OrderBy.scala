@@ -11,24 +11,18 @@
  */
 package scaleway.kafka.models
 
-import com.github.plokhotnyuk.jsoniter_scala.macros.named
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.kafka.StringEnumCodec
 
 
 enum OrderBy:
   case `name_asc`
   case `name_desc`
+  case `unknown_default_open_api`
 
 object OrderBy:
-  import com.github.plokhotnyuk.jsoniter_scala.macros.*
-  import com.github.plokhotnyuk.jsoniter_scala.core.*
-  given orderByCodec: JsonValueCodec[OrderBy] = JsonCodecMaker.make {
-    CodecMakerConfig
-      .withAdtLeafClassNameMapper { x =>
-        JsonCodecMaker.simpleClassName(x) match
-          case "name_asc" => "name_asc"
-          case "name_desc" => "name_desc"
-      }
-      .withDiscriminatorFieldName(scala.None)
-  }
+  given orderByCodec: JsonValueCodec[OrderBy] =
+    new StringEnumCodec[OrderBy](OrderBy.values, withUnknownCase = true):
+      def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end OrderBy
 

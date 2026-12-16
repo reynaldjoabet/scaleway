@@ -12,6 +12,8 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
   /**
@@ -19,7 +21,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.named
    */
 case class ScalewayLbV1AclFrontendCertificate(
   /* Certificate type (Let's Encrypt or custom). */
-  @named("type") `type`: Option[ScalewayLbV1AclFrontendCertificateEnums.Type] = scala.None,
+  @named("type") `type`: Option[ScalewayLbV1AclFrontendCertificate.Type] = scala.None,
   /* Certificate ID. */
   @named("id") id: Option[String] = scala.None,
   /* Main domain name of certificate. */
@@ -33,7 +35,7 @@ case class ScalewayLbV1AclFrontendCertificate(
   /* Upper validity bound. (RFC 3339 format) */
   @named("not_valid_after") notValidAfter: Option[OffsetDateTime] = scala.None,
   /* Certificate status. */
-  @named("status") status: Option[ScalewayLbV1AclFrontendCertificateEnums.Status] = scala.None,
+  @named("status") status: Option[ScalewayLbV1AclFrontendCertificate.Status] = scala.None,
   @named("lb") lb: Option[ScalewayLbV1AclFrontendCertificateLb] = scala.None,
   /* Certificate name. */
   @named("name") name: Option[String] = scala.None,
@@ -45,41 +47,25 @@ case class ScalewayLbV1AclFrontendCertificate(
   @named("status_details") statusDetails: Option[String] = scala.None
 )
 
-object ScalewayLbV1AclFrontendCertificateEnums:
+object ScalewayLbV1AclFrontendCertificate:
   enum Type:
     case `letsencryt`
     case `custom`
     case `letsencrypt`
+    case `unknown_default_open_api`
 
   object Type:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given typeCodec: JsonValueCodec[Type] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "letsencryt" => "letsencryt"
-            case "custom" => "custom"
-            case "letsencrypt" => "letsencrypt"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Status:
     case `pending`
     case `ready`
     case `error`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "pending" => "pending"
-            case "ready" => "ready"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end ScalewayLbV1AclFrontendCertificateEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end ScalewayLbV1AclFrontendCertificate

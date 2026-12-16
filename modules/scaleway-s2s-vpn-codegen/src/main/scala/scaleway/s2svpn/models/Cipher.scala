@@ -11,9 +11,6 @@
  */
 package scaleway.s2svpn.models
 
-import scaleway.s2svpn.models.DhGroup.*
-import scaleway.s2svpn.models.Encryption.*
-import scaleway.s2svpn.models.Integrity.*
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Cipher(
@@ -22,5 +19,5 @@ case class Cipher(
   @named("dh_group") dhGroup: Option[DhGroup] = scala.None
 )
 
-object CipherEnums:
-end CipherEnums
+object Cipher:
+end Cipher

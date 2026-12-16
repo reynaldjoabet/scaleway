@@ -12,6 +12,8 @@
 package scaleway.lb.models
 
 import java.time.OffsetDateTime
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.lb.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class PrivateNetwork(
@@ -23,32 +25,23 @@ case class PrivateNetwork(
   /* Private Network ID. */
   @named("private_network_id") privateNetworkId: Option[String] = scala.None,
   /* Status of Private Network connection. */
-  @named("status") status: Option[PrivateNetworkEnums.Status] = scala.None,
+  @named("status") status: Option[PrivateNetwork.Status] = scala.None,
   /* Date on which the Private Network was created. (RFC 3339 format) */
   @named("created_at") createdAt: Option[OffsetDateTime] = scala.None,
   /* Date on which the PN was last updated. (RFC 3339 format) */
   @named("updated_at") updatedAt: Option[OffsetDateTime] = scala.None
 )
 
-object PrivateNetworkEnums:
+object PrivateNetwork:
   enum Status:
     case `unknown`
     case `ready`
     case `pending`
     case `error`
+    case `unknown_default_open_api`
 
   object Status:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given statusCodec: JsonValueCodec[Status] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "unknown" => "unknown"
-            case "ready" => "ready"
-            case "pending" => "pending"
-            case "error" => "error"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end PrivateNetworkEnums
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end PrivateNetwork

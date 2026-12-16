@@ -14,14 +14,13 @@ package scaleway.mongodb.api
 import scaleway.mongodb.models.CreateEndpointRequest
 import scaleway.mongodb.models.Endpoint
 import scaleway.mongodb.JsonSupport.{*, given}
-import scaleway.mongodb.FormSerializable
-import scaleway.mongodb.FormStyleFormat
-import scaleway.mongodb.HeaderSerializable
+import scaleway.mongodb.ParamEncoding
+import scaleway.mongodb.ParamSerializer
 import scaleway.mongodb.ApiKeyLocation
-import scaleway.mongodb.PathStyleFormat
-import scaleway.mongodb.PathSerializable
-import scaleway.mongodb.CookieSerializable
+import scaleway.mongodb.ParamStyle
 import scaleway.mongodb.Helpers.*
+import scaleway.mongodb.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -38,6 +37,9 @@ object InstanceEndpoints:
     InstanceEndpoints(baseUrl, scaleway.mongodb.Authorization.BearerToken(token))
 
 case class InstanceEndpoints[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): InstanceEndpoints[scaleway.mongodb.Authorization.BasicAuth] =
     copy(authConfig = scaleway.mongodb.Authorization.BasicAuth(username, password))
 
@@ -62,17 +64,17 @@ case class InstanceEndpoints[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param createEndpointRequest 
    */
-  def createEndpoint(region: String, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def createEndpoint(region: CreateEndpointEnums.Region, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/endpoints"
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "endpoints")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(createEndpointRequest))
-      .response(asJson[Endpoint])
+      .body(jsonBody(createEndpointRequest))
+      .response(asJsonBody[Endpoint])
 
   /**
    * Delete the endpoint of a Database Instance. You must specify the `endpoint_id` parameter of the endpoint you want to delete. Note that you might need to update any environment configurations that point to the deleted endpoint.
@@ -86,16 +88,35 @@ case class InstanceEndpoints[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param endpointId UUID of the Endpoint to delete.
    */
-  def deleteEndpoint(region: String, endpointId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
-    val endpointIdPathParam = PathSerializable.serialize("endpoint_id", endpointId, PathStyleFormat.SIMPLE, false)
+  def deleteEndpoint(region: DeleteEndpointEnums.Region, endpointId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/mongodb/v1/regions/${regionPathParam}/endpoints/${endpointIdPathParam}"
+      ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "endpoints", endpointIdPathParam)
 
     basicRequest
       .method(Method.DELETE, requestURL)
-      .contentType("application/json")
       .auth(authConfig, scaleway.mongodb.ApiKeyLocation.HEADER, "X-Auth-Token")
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end InstanceEndpoints
+
+/** Inline enum parameters of createEndpoint. */
+object CreateEndpointEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+/** Inline enum parameters of deleteEndpoint. */
+object DeleteEndpointEnums:
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

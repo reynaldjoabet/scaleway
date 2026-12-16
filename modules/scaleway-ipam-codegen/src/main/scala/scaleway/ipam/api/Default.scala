@@ -13,14 +13,13 @@ package scaleway.ipam.api
 
 import scaleway.ipam.models.ReleaseIPSetRequest
 import scaleway.ipam.JsonSupport.{*, given}
-import scaleway.ipam.FormSerializable
-import scaleway.ipam.FormStyleFormat
-import scaleway.ipam.HeaderSerializable
+import scaleway.ipam.ParamEncoding
+import scaleway.ipam.ParamSerializer
 import scaleway.ipam.ApiKeyLocation
-import scaleway.ipam.PathStyleFormat
-import scaleway.ipam.PathSerializable
-import scaleway.ipam.CookieSerializable
+import scaleway.ipam.ParamStyle
 import scaleway.ipam.Helpers.*
+import scaleway.ipam.StringEnumCodec
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
 import sttp.client4.jsoniter.*
 import sttp.client4.*
 import sttp.model.Method
@@ -37,6 +36,9 @@ object Default:
     Default(baseUrl, scaleway.ipam.Authorization.BearerToken(token))
 
 case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String, authConfig: scaleway.ipam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
+
   def withBasicAuth(username: String, password: String): Default[scaleway.ipam.Authorization.BasicAuth] =
     copy(authConfig = scaleway.ipam.Authorization.BasicAuth(username, password))
 
@@ -59,16 +61,29 @@ case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String
    * @param region The region you want to target
    * @param releaseIPSetRequest 
    */
-  def releaseIPSet(region: String, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = PathSerializable.serialize("region", region, PathStyleFormat.SIMPLE, false)
+  def releaseIPSet(region: ReleaseIPSetEnums.Region, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
-      uri"$baseUrl/ipam/v1/regions/${regionPathParam}/ip-sets/release"
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ip-sets", "release")
 
     basicRequest
       .method(Method.POST, requestURL)
       .contentType("application/json")
       .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(asJson(releaseIPSetRequest))
+      .body(jsonBody(releaseIPSetRequest))
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end Default
+
+/** Inline enum parameters of releaseIPSet. */
+object ReleaseIPSetEnums:
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

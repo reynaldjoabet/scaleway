@@ -11,6 +11,8 @@
  */
 package scaleway.iam.models
 
+import com.github.plokhotnyuk.jsoniter_scala.core.{JsonValueCodec, JsonWriter}
+import scaleway.iam.StringEnumCodec
 import com.github.plokhotnyuk.jsoniter_scala.macros.named
 
 case class Quotum(
@@ -27,28 +29,20 @@ case class Quotum(
   /* Details about the quota. */
   @named("description") description: Option[String] = scala.None,
   /* Whether this quotum is applied on at the zone level, region level, or globally. */
-  @named("locality_type") localityType: Option[QuotumEnums.LocalityType] = scala.None,
+  @named("locality_type") localityType: Option[Quotum.LocalityType] = scala.None,
   /* Limits per locality. */
   @named("limits") limits: Option[Seq[Limit]] = scala.None
 )
 
-object QuotumEnums:
+object Quotum:
   enum LocalityType:
     case `global`
     case `region`
     case `zone`
+    case `unknown_default_open_api`
 
   object LocalityType:
-    import com.github.plokhotnyuk.jsoniter_scala.macros.*
-    import com.github.plokhotnyuk.jsoniter_scala.core.*
-    given localityTypeCodec: JsonValueCodec[LocalityType] = JsonCodecMaker.make {
-      CodecMakerConfig
-        .withAdtLeafClassNameMapper { x =>
-          JsonCodecMaker.simpleClassName(x) match
-            case "global" => "global"
-            case "region" => "region"
-            case "zone" => "zone"
-        }
-        .withDiscriminatorFieldName(scala.None)
-    }
-end QuotumEnums
+    given localityTypeCodec: JsonValueCodec[LocalityType] =
+      new StringEnumCodec[LocalityType](LocalityType.values, withUnknownCase = true):
+        def encodeValue(x: LocalityType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+end Quotum
