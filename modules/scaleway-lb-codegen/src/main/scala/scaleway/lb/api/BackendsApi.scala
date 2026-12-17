@@ -39,6 +39,32 @@ object BackendsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): BackendsApi[scaleway.lb.Authorization.ApiKey] =
     BackendsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -62,7 +88,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param addBackendServersRequest 
    */
-  def addBackendServers(zone: AddBackendServersEnums.Zone, backendId: String, addBackendServersRequest: AddBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def addBackendServers(zone: BackendsApi.Zone, backendId: String, addBackendServersRequest: AddBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -88,7 +114,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param lbId Load Balancer ID.
    * @param createBackendRequest 
    */
-  def createBackend(zone: CreateBackendEnums.Zone, lbId: String, createBackendRequest: CreateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def createBackend(zone: BackendsApi.Zone, lbId: String, createBackendRequest: CreateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -113,7 +139,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param zone The zone you want to target
    * @param backendId ID of the backend to delete.
    */
-  def deleteBackend(zone: DeleteBackendEnums.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteBackend(zone: BackendsApi.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -136,7 +162,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param zone The zone you want to target
    * @param backendId Backend ID.
    */
-  def getBackend(zone: GetBackendEnums.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def getBackend(zone: BackendsApi.Zone, backendId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -162,7 +188,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param pageSize Number of items to return.
    * @param backendId ID of the backend.
    */
-  def listBackendStats(zone: ListBackendStatsEnums.Zone, lbId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendStatsResponse]] =
+  def listBackendStats(zone: BackendsApi.Zone, lbId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendStatsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -192,7 +218,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param page The page number to return, from the paginated results.
    * @param pageSize Number of backends to return.
    */
-  def listBackends(zone: ListBackendsEnums.Zone, lbId: String, name: Option[String] = scala.None, orderBy: Option[ListBackendsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendsResponse]] =
+  def listBackends(zone: BackendsApi.Zone, lbId: String, name: Option[String] = scala.None, orderBy: Option[BackendsApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListBackendsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -220,7 +246,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param removeBackendServersRequest 
    */
-  def removeBackendServers(zone: RemoveBackendServersEnums.Zone, backendId: String, removeBackendServersRequest: RemoveBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def removeBackendServers(zone: BackendsApi.Zone, backendId: String, removeBackendServersRequest: RemoveBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -246,7 +272,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param setBackendServersRequest 
    */
-  def setBackendServers(zone: SetBackendServersEnums.Zone, backendId: String, setBackendServersRequest: SetBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def setBackendServers(zone: BackendsApi.Zone, backendId: String, setBackendServersRequest: SetBackendServersRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -272,7 +298,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param updateBackendRequest 
    */
-  def updateBackend(zone: UpdateBackendEnums.Zone, backendId: String, updateBackendRequest: UpdateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
+  def updateBackend(zone: BackendsApi.Zone, backendId: String, updateBackendRequest: UpdateBackendRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Backend]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -298,7 +324,7 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
    * @param backendId Backend ID.
    * @param updateHealthCheckRequest 
    */
-  def updateHealthCheck(zone: UpdateHealthCheckEnums.Zone, backendId: String, updateHealthCheckRequest: UpdateHealthCheckRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], HealthCheck]] =
+  def updateHealthCheck(zone: BackendsApi.Zone, backendId: String, updateHealthCheckRequest: UpdateHealthCheckRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], HealthCheck]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val backendIdPathParam = ParamEncoding.path("backend_id", backendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -312,183 +338,3 @@ case class BackendsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: Stri
       .response(asJsonBody[HealthCheck])
 
 end BackendsApi
-
-/** Inline enum parameters of addBackendServers. */
-object AddBackendServersEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of createBackend. */
-object CreateBackendEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteBackend. */
-object DeleteBackendEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getBackend. */
-object GetBackendEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listBackendStats. */
-object ListBackendStatsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listBackends. */
-object ListBackendsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of removeBackendServers. */
-object RemoveBackendServersEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setBackendServers. */
-object SetBackendServersEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateBackend. */
-object UpdateBackendEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateHealthCheck. */
-object UpdateHealthCheckEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

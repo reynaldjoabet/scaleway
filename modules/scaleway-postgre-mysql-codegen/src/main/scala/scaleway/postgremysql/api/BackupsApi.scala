@@ -35,6 +35,29 @@ object BackupsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): BackupsApi[scaleway.postgremysql.Authorization.ApiKey] =
     BackupsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +80,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param region The region you want to target
    * @param createDatabaseBackupRequest 
    */
-  def createDatabaseBackup(region: CreateDatabaseBackupEnums.Region, createDatabaseBackupRequest: CreateDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def createDatabaseBackup(region: BackupsApi.Region, createDatabaseBackupRequest: CreateDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "backups")
@@ -81,7 +104,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param region The region you want to target
    * @param databaseBackupId UUID of the database backup to delete.
    */
-  def deleteDatabaseBackup(region: DeleteDatabaseBackupEnums.Region, databaseBackupId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def deleteDatabaseBackup(region: BackupsApi.Region, databaseBackupId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseBackupIdPathParam = ParamEncoding.path("database_backup_id", databaseBackupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -105,7 +128,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param databaseBackupId UUID of the database backup you want to export.
    * @param body 
    */
-  def exportDatabaseBackup(region: ExportDatabaseBackupEnums.Region, databaseBackupId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def exportDatabaseBackup(region: BackupsApi.Region, databaseBackupId: String, body: io.circe.Json)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseBackupIdPathParam = ParamEncoding.path("database_backup_id", databaseBackupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -130,7 +153,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param region The region you want to target
    * @param databaseBackupId UUID of the database backup.
    */
-  def getDatabaseBackup(region: GetDatabaseBackupEnums.Region, databaseBackupId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def getDatabaseBackup(region: BackupsApi.Region, databaseBackupId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseBackupIdPathParam = ParamEncoding.path("database_backup_id", databaseBackupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -159,7 +182,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param page 
    * @param pageSize 
    */
-  def listDatabaseBackups(region: ListDatabaseBackupsEnums.Region, name: Option[String] = scala.None, orderBy: Option[ListDatabaseBackupsEnums.OrderBy] = scala.None, instanceId: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabaseBackupsResponse]] =
+  def listDatabaseBackups(region: BackupsApi.Region, name: Option[String] = scala.None, orderBy: Option[BackupsApi.OrderBy] = scala.None, instanceId: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabaseBackupsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "backups")
@@ -189,7 +212,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param databaseBackupId Backup of a logical database.
    * @param restoreDatabaseBackupRequest 
    */
-  def restoreDatabaseBackup(region: RestoreDatabaseBackupEnums.Region, databaseBackupId: String, restoreDatabaseBackupRequest: RestoreDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def restoreDatabaseBackup(region: BackupsApi.Region, databaseBackupId: String, restoreDatabaseBackupRequest: RestoreDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseBackupIdPathParam = ParamEncoding.path("database_backup_id", databaseBackupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -215,7 +238,7 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param databaseBackupId UUID of the database backup to update.
    * @param updateDatabaseBackupRequest 
    */
-  def updateDatabaseBackup(region: UpdateDatabaseBackupEnums.Region, databaseBackupId: String, updateDatabaseBackupRequest: UpdateDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
+  def updateDatabaseBackup(region: BackupsApi.Region, databaseBackupId: String, updateDatabaseBackupRequest: UpdateDatabaseBackupRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DatabaseBackup]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseBackupIdPathParam = ParamEncoding.path("database_backup_id", databaseBackupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -229,99 +252,3 @@ case class BackupsApi[Auth <: scaleway.postgremysql.Authorization] private (base
       .response(asJsonBody[DatabaseBackup])
 
 end BackupsApi
-
-/** Inline enum parameters of createDatabaseBackup. */
-object CreateDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteDatabaseBackup. */
-object DeleteDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of exportDatabaseBackup. */
-object ExportDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getDatabaseBackup. */
-object GetDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listDatabaseBackups. */
-object ListDatabaseBackupsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `status_asc`
-    case `status_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreDatabaseBackup. */
-object RestoreDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateDatabaseBackup. */
-object UpdateDatabaseBackupEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

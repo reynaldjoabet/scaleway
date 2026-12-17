@@ -30,6 +30,17 @@ object VPNGatewayTypesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPNGatewayTypesApi[scaleway.s2svpn.Authorization.ApiKey] =
     VPNGatewayTypesApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +64,7 @@ case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param page Page number to return.
    * @param pageSize Maximum number of VPN gateway types to return per page.
    */
-  def listVpnGatewayTypes(region: ListVpnGatewayTypesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewayTypesResponse]] =
+  def listVpnGatewayTypes(region: VPNGatewayTypesApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewayTypesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateway-types")
@@ -66,16 +77,3 @@ case class VPNGatewayTypesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
       .response(asJsonBody[ListVpnGatewayTypesResponse])
 
 end VPNGatewayTypesApi
-
-/** Inline enum parameters of listVpnGatewayTypes. */
-object ListVpnGatewayTypesEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

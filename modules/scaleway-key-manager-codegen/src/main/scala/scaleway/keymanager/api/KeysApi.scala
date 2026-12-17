@@ -49,6 +49,27 @@ object KeysApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): KeysApi[scaleway.keymanager.Authorization.ApiKey] =
     KeysApi(baseUrl, scaleway.keymanager.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Usage:
+    case `unknown_usage`
+    case `symmetric_encryption`
+    case `asymmetric_encryption`
+    case `asymmetric_signing`
+
+  object Usage:
+    given usageCodec: JsonValueCodec[Usage] =
+      new StringEnumCodec[Usage](Usage.values):
+        def encodeValue(x: Usage, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: String, authConfig: scaleway.keymanager.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -71,7 +92,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param region The region you want to target
    * @param createKeyRequest 
    */
-  def createKey(region: CreateKeyEnums.Region, createKeyRequest: CreateKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def createKey(region: KeysApi.Region, createKeyRequest: CreateKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "key-manager", "v1alpha1", "regions", regionPathParam, "keys")
@@ -96,7 +117,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to decrypt with. The key must have an usage set to `symmetric_encryption` or `asymmetric_encryption`. (UUID format)
    * @param decryptRequest 
    */
-  def decrypt(region: DecryptEnums.Region, keyId: String, decryptRequest: DecryptRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DecryptResponse]] =
+  def decrypt(region: KeysApi.Region, keyId: String, decryptRequest: DecryptRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DecryptResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -121,7 +142,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param region The region you want to target
    * @param keyId ID of the key to delete. (UUID format)
    */
-  def deleteKey(region: DeleteKeyEnums.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteKey(region: KeysApi.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -145,7 +166,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key of which to delete the key material. (UUID format)
    * @param body 
    */
-  def deleteKeyMaterial(region: DeleteKeyMaterialEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteKeyMaterial(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -171,7 +192,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to disable. (UUID format)
    * @param body 
    */
-  def disableKey(region: DisableKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def disableKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -197,7 +218,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to enable. (UUID format)
    * @param body 
    */
-  def enableKey(region: EnableKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def enableKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -223,7 +244,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to use for encryption. The key must have an usage set to `symmetric_encryption` or `asymmetric_encryption`. (UUID format)
    * @param encryptRequest 
    */
-  def encrypt(region: EncryptEnums.Region, keyId: String, encryptRequest: EncryptRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], EncryptResponse]] =
+  def encrypt(region: KeysApi.Region, keyId: String, encryptRequest: EncryptRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], EncryptResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -249,7 +270,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key. (UUID format)
    * @param generateDataKeyRequest 
    */
-  def generateDataKey(region: GenerateDataKeyEnums.Region, keyId: String, generateDataKeyRequest: GenerateDataKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DataKey]] =
+  def generateDataKey(region: KeysApi.Region, keyId: String, generateDataKeyRequest: GenerateDataKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DataKey]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -274,7 +295,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param region The region you want to target
    * @param keyId ID of the key to target. (UUID format)
    */
-  def getKey(region: GetKeyEnums.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def getKey(region: KeysApi.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -297,7 +318,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param region The region you want to target
    * @param keyId ID of the key. (UUID format)
    */
-  def getPublicKey(region: GetPublicKeyEnums.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PublicKey]] =
+  def getPublicKey(region: KeysApi.Region, keyId: String)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PublicKey]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -321,7 +342,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key in which to import key material. The key's origin must be `external`. (UUID format)
    * @param importKeyMaterialRequest 
    */
-  def importKeyMaterial(region: ImportKeyMaterialEnums.Region, keyId: String, importKeyMaterialRequest: ImportKeyMaterialRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def importKeyMaterial(region: KeysApi.Region, keyId: String, importKeyMaterialRequest: ImportKeyMaterialRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -346,7 +367,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param region The region you want to target
    * @param usages Filter by key usage.
    */
-  def listAlgorithms(region: ListAlgorithmsEnums.Region, usages: Seq[Usage] = Seq.empty)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAlgorithmsResponse]] =
+  def listAlgorithms(region: KeysApi.Region, usages: Seq[Usage] = Seq.empty)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAlgorithmsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "key-manager", "v1alpha1", "regions", regionPathParam, "algorithms")
@@ -377,7 +398,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param name (Optional) Filter by key name.
    * @param usage (Optional) Filter keys by usage. Select from symmetric encryption, asymmetric encryption, or asymmetric signing.
    */
-  def listKeys(region: ListKeysEnums.Region, scheduledForDeletion: Boolean, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, usage: Option[ListKeysEnums.Usage] = scala.None)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListKeysResponse]] =
+  def listKeys(region: KeysApi.Region, scheduledForDeletion: Boolean, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, usage: Option[KeysApi.Usage] = scala.None)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListKeysResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "key-manager", "v1alpha1", "regions", regionPathParam, "keys")
@@ -409,7 +430,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to apply key protection to. (UUID format)
    * @param body 
    */
-  def protectKey(region: ProtectKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def protectKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -435,7 +456,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId 
    * @param body 
    */
-  def restoreKey(region: RestoreKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def restoreKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -461,7 +482,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to rotate. (UUID format)
    * @param body 
    */
-  def rotateKey(region: RotateKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def rotateKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -487,7 +508,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to use for signing. (UUID format)
    * @param signRequest 
    */
-  def sign(region: SignEnums.Region, keyId: String, signRequest: SignRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SignResponse]] =
+  def sign(region: KeysApi.Region, keyId: String, signRequest: SignRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SignResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -513,7 +534,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to remove key protection from. (UUID format)
    * @param body 
    */
-  def unprotectKey(region: UnprotectKeyEnums.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def unprotectKey(region: KeysApi.Region, keyId: String, body: io.circe.Json)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -539,7 +560,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to update. (UUID format)
    * @param updateKeyRequest 
    */
-  def updateKey(region: UpdateKeyEnums.Region, keyId: String, updateKeyRequest: UpdateKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
+  def updateKey(region: KeysApi.Region, keyId: String, updateKeyRequest: UpdateKeyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Key]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -565,7 +586,7 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
    * @param keyId ID of the key to use for signature verification. (UUID format)
    * @param verifyRequest 
    */
-  def verify(region: VerifyEnums.Region, keyId: String, verifyRequest: VerifyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VerifyResponse]] =
+  def verify(region: KeysApi.Region, keyId: String, verifyRequest: VerifyRequest)(using Auth <:< scaleway.keymanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VerifyResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val keyIdPathParam = ParamEncoding.path("key_id", keyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -579,253 +600,3 @@ case class KeysApi[Auth <: scaleway.keymanager.Authorization] private (baseUrl: 
       .response(asJsonBody[VerifyResponse])
 
 end KeysApi
-
-/** Inline enum parameters of createKey. */
-object CreateKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of decrypt. */
-object DecryptEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteKey. */
-object DeleteKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteKeyMaterial. */
-object DeleteKeyMaterialEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of disableKey. */
-object DisableKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of enableKey. */
-object EnableKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of encrypt. */
-object EncryptEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of generateDataKey. */
-object GenerateDataKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getKey. */
-object GetKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getPublicKey. */
-object GetPublicKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of importKeyMaterial. */
-object ImportKeyMaterialEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listAlgorithms. */
-object ListAlgorithmsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listKeys. */
-object ListKeysEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Usage:
-    case `unknown_usage`
-    case `symmetric_encryption`
-    case `asymmetric_encryption`
-    case `asymmetric_signing`
-
-  object Usage:
-    given usageCodec: JsonValueCodec[Usage] =
-      new StringEnumCodec[Usage](Usage.values):
-        def encodeValue(x: Usage, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of protectKey. */
-object ProtectKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreKey. */
-object RestoreKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of rotateKey. */
-object RotateKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of sign. */
-object SignEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of unprotectKey. */
-object UnprotectKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateKey. */
-object UpdateKeyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of verify. */
-object VerifyEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

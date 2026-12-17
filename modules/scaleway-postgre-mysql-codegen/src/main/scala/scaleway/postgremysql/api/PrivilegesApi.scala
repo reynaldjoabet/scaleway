@@ -32,6 +32,27 @@ object PrivilegesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): PrivilegesApi[scaleway.postgremysql.Authorization.ApiKey] =
     PrivilegesApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `user_name_asc`
+    case `user_name_desc`
+    case `database_name_asc`
+    case `database_name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +80,7 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param databaseName Name of the database.
    * @param userName Name of the user.
    */
-  def listPrivileges(region: ListPrivilegesEnums.Region, instanceId: String, orderBy: Option[ListPrivilegesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
+  def listPrivileges(region: PrivilegesApi.Region, instanceId: String, orderBy: Option[PrivilegesApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, databaseName: Option[String] = scala.None, userName: Option[String] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPrivilegesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -88,7 +109,7 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
    * @param instanceId UUID of the Database Instance.
    * @param setPrivilegeRequest 
    */
-  def setPrivilege(region: SetPrivilegeEnums.Region, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
+  def setPrivilege(region: PrivilegesApi.Region, instanceId: String, setPrivilegeRequest: SetPrivilegeRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Privilege]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -102,37 +123,3 @@ case class PrivilegesApi[Auth <: scaleway.postgremysql.Authorization] private (b
       .response(asJsonBody[Privilege])
 
 end PrivilegesApi
-
-/** Inline enum parameters of listPrivileges. */
-object ListPrivilegesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `user_name_asc`
-    case `user_name_desc`
-    case `database_name_asc`
-    case `database_name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setPrivilege. */
-object SetPrivilegeEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

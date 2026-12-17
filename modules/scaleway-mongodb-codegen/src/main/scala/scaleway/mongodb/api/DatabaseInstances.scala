@@ -35,6 +35,27 @@ object DatabaseInstances:
   def withApiKeyAuth(baseUrl: String, apiKey: String): DatabaseInstances[scaleway.mongodb.Authorization.ApiKey] =
     DatabaseInstances(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +78,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param createInstanceRequest 
    */
-  def createInstance(region: CreateInstanceEnums.Region, createInstanceRequest: CreateInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def createInstance(region: DatabaseInstances.Region, createInstanceRequest: CreateInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "instances")
@@ -81,7 +102,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance to delete.
    */
-  def deleteInstance(region: DeleteInstanceEnums.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def deleteInstance(region: DatabaseInstances.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -104,7 +125,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance.
    */
-  def getInstance(region: GetInstanceEnums.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def getInstance(region: DatabaseInstances.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -127,7 +148,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param region The region you want to target
    * @param instanceId UUID of the Database Instance.
    */
-  def getInstanceCertificate(region: GetInstanceCertificateEnums.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+  def getInstanceCertificate(region: DatabaseInstances.Region, instanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -157,7 +178,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param page 
    * @param pageSize 
    */
-  def listInstances(region: ListInstancesEnums.Region, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[ListInstancesEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, hasMaintenance: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancesResponse]] =
+  def listInstances(region: DatabaseInstances.Region, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[DatabaseInstances.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, hasMaintenance: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "instances")
@@ -188,7 +209,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param instanceId UUID of the Database Instance to update.
    * @param updateInstanceRequest 
    */
-  def updateInstance(region: UpdateInstanceEnums.Region, instanceId: String, updateInstanceRequest: UpdateInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def updateInstance(region: DatabaseInstances.Region, instanceId: String, updateInstanceRequest: UpdateInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -214,7 +235,7 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
    * @param instanceId UUID of the Database Instance you want to upgrade. (UUID format)
    * @param upgradeInstanceRequest 
    */
-  def upgradeInstance(region: UpgradeInstanceEnums.Region, instanceId: String, upgradeInstanceRequest: UpgradeInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def upgradeInstance(region: DatabaseInstances.Region, instanceId: String, upgradeInstanceRequest: UpgradeInstanceRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -228,85 +249,3 @@ case class DatabaseInstances[Auth <: scaleway.mongodb.Authorization] private (ba
       .response(asJsonBody[Instance])
 
 end DatabaseInstances
-
-/** Inline enum parameters of createInstance. */
-object CreateInstanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteInstance. */
-object DeleteInstanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getInstance. */
-object GetInstanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getInstanceCertificate. */
-object GetInstanceCertificateEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listInstances. */
-object ListInstancesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `status_asc`
-    case `status_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateInstance. */
-object UpdateInstanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of upgradeInstance. */
-object UpgradeInstanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

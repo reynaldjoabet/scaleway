@@ -32,6 +32,27 @@ object DomainsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): DomainsApi[scaleway.containers.Authorization.ApiKey] =
     DomainsApi(baseUrl, scaleway.containers.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `hostname_asc`
+    case `hostname_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +75,7 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param createDomainRequest 
    */
-  def createDomain(region: CreateDomainEnums.Region, createDomainRequest: CreateDomainRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+  def createDomain(region: DomainsApi.Region, createDomainRequest: CreateDomainRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains")
@@ -78,7 +99,7 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param domainId UUID of the domain to delete.
    */
-  def deleteDomain(region: DeleteDomainEnums.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+  def deleteDomain(region: DomainsApi.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val domainIdPathParam = ParamEncoding.path("domain_id", domainId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -101,7 +122,7 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param region The region you want to target
    * @param domainId UUID of the domain to get.
    */
-  def getDomain(region: GetDomainEnums.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
+  def getDomain(region: DomainsApi.Region, domainId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Domain]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val domainIdPathParam = ParamEncoding.path("domain_id", domainId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -127,7 +148,7 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
    * @param pageSize Number of domains per page.
    * @param orderBy Order of the domains.
    */
-  def listDomains(region: ListDomainsEnums.Region, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListDomainsEnums.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDomainsResponse]] =
+  def listDomains(region: DomainsApi.Region, containerId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[DomainsApi.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDomainsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "domains")
@@ -142,61 +163,3 @@ case class DomainsApi[Auth <: scaleway.containers.Authorization] private (baseUr
       .response(asJsonBody[ListDomainsResponse])
 
 end DomainsApi
-
-/** Inline enum parameters of createDomain. */
-object CreateDomainEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteDomain. */
-object DeleteDomainEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getDomain. */
-object GetDomainEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listDomains. */
-object ListDomainsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `hostname_asc`
-    case `hostname_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

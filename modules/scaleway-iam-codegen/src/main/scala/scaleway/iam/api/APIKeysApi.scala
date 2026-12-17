@@ -33,6 +33,31 @@ object APIKeysApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): APIKeysApi[scaleway.iam.Authorization.ApiKey] =
     APIKeysApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `expires_at_asc`
+    case `expires_at_desc`
+    case `access_key_asc`
+    case `access_key_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum BearerType:
+    case `unknown_bearer_type`
+    case `user`
+    case `application`
+
+  object BearerType:
+    given bearerTypeCodec: JsonValueCodec[BearerType] =
+      new StringEnumCodec[BearerType](BearerType.values):
+        def encodeValue(x: BearerType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -128,7 +153,7 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param bearerType Filter by type of bearer.
    * @param accessKeys Filter by a list of access keys.
    */
-  def listAPIKeys(orderBy: Option[ListAPIKeysEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, expired: Option[Boolean] = scala.None, accessKey: Option[String] = scala.None, description: Option[String] = scala.None, bearerId: Option[String] = scala.None, bearerType: Option[ListAPIKeysEnums.BearerType] = scala.None, accessKeys: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAPIKeysResponse]] =
+  def listAPIKeys(orderBy: Option[APIKeysApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, expired: Option[Boolean] = scala.None, accessKey: Option[String] = scala.None, description: Option[String] = scala.None, bearerId: Option[String] = scala.None, bearerType: Option[APIKeysApi.BearerType] = scala.None, accessKeys: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAPIKeysResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "api-keys")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -173,29 +198,3 @@ case class APIKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
       .response(asJsonBody[APIKey])
 
 end APIKeysApi
-
-/** Inline enum parameters of listAPIKeys. */
-object ListAPIKeysEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `expires_at_asc`
-    case `expires_at_desc`
-    case `access_key_asc`
-    case `access_key_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum BearerType:
-    case `unknown_bearer_type`
-    case `user`
-    case `application`
-
-  object BearerType:
-    given bearerTypeCodec: JsonValueCodec[BearerType] =
-      new StringEnumCodec[BearerType](BearerType.values):
-        def encodeValue(x: BearerType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

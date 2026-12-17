@@ -31,6 +31,14 @@ object KafkaClusterEndpointsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaClusterEndpointsApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaClusterEndpointsApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +61,7 @@ case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] privat
    * @param region The region you want to target
    * @param createEndpointRequest 
    */
-  def createEndpoint(region: CreateEndpointEnums.Region, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+  def createEndpoint(region: KafkaClusterEndpointsApi.Region, createEndpointRequest: CreateEndpointRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "kafka", "v1alpha1", "regions", regionPathParam, "endpoints")
@@ -77,7 +85,7 @@ case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] privat
    * @param region The region you want to target
    * @param endpointId UUID of the endpoint to delete.
    */
-  def deleteEndpoint(region: DeleteEndpointEnums.Region, endpointId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteEndpoint(region: KafkaClusterEndpointsApi.Region, endpointId: String)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -89,23 +97,3 @@ case class KafkaClusterEndpointsApi[Auth <: scaleway.kafka.Authorization] privat
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end KafkaClusterEndpointsApi
-
-/** Inline enum parameters of createEndpoint. */
-object CreateEndpointEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteEndpoint. */
-object DeleteEndpointEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

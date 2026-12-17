@@ -8,12 +8,6 @@ import cats.effect.IOApp
 import cats.effect.Resource
 import cats.syntax.all.*
 
-import scaleway.secretmanager.api.AccessSecretVersionEnums
-import scaleway.secretmanager.api.CreateSecretEnums
-import scaleway.secretmanager.api.CreateSecretVersionEnums
-import scaleway.secretmanager.api.DeleteSecretEnums
-import scaleway.secretmanager.api.ListSecretVersionsEnums
-import scaleway.secretmanager.api.ListSecretsEnums
 import scaleway.secretmanager.api.SecretVersionsApi
 import scaleway.secretmanager.api.SecretsApi
 import scaleway.secretmanager.models.CreateSecretRequest
@@ -50,7 +44,7 @@ object SecretManagerExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     secrets.listSecrets(
-                      ListSecretsEnums.Region.valueOf(region),
+                      SecretsApi.Region.valueOf(region),
                       scheduledForDeletion = false,
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50),
@@ -73,7 +67,7 @@ object SecretManagerExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             secrets.createSecret(
-              CreateSecretEnums.Region.valueOf(region),
+              SecretsApi.Region.valueOf(region),
               CreateSecretRequest(
                 name = Some(name),
                 projectId = Some(credentials.projectId),
@@ -91,7 +85,7 @@ object SecretManagerExample extends IOApp.Simple {
           created.id
             .orFail("secret.id")
             .flatMap(id =>
-              scw.run(secrets.deleteSecret(DeleteSecretEnums.Region.valueOf(region), id)).void
+              scw.run(secrets.deleteSecret(SecretsApi.Region.valueOf(region), id)).void
             )
         )
 
@@ -102,7 +96,7 @@ object SecretManagerExample extends IOApp.Simple {
             _        <- IO.println(s"created secret $secretId")
             first    <- scw.run(
                        versions.createSecretVersion(
-                         CreateSecretVersionEnums.Region.valueOf(region),
+                         SecretVersionsApi.Region.valueOf(region),
                          secretId,
                          CreateSecretVersionRequest(
                            data = Some(encode("correct-horse-battery-staple")),
@@ -114,7 +108,7 @@ object SecretManagerExample extends IOApp.Simple {
             // Rotation: a new revision, with the previous one disabled in the same call.
             rotated <- scw.run(
                          versions.createSecretVersion(
-                           CreateSecretVersionEnums.Region.valueOf(region),
+                           SecretVersionsApi.Region.valueOf(region),
                            secretId,
                            CreateSecretVersionRequest(
                              data = Some(encode("hunter2-but-longer")),
@@ -129,7 +123,7 @@ object SecretManagerExample extends IOApp.Simple {
             // `latest` is a magic revision selector; a plain number reads that exact revision instead.
             accessed <- scw.run(
                           versions.accessSecretVersion(
-                            AccessSecretVersionEnums.Region.valueOf(region),
+                            SecretVersionsApi.Region.valueOf(region),
                             secretId,
                             "latest"
                           )
@@ -140,7 +134,7 @@ object SecretManagerExample extends IOApp.Simple {
                  )
             history <- scw.run(
                          versions.listSecretVersions(
-                           ListSecretVersionsEnums.Region.valueOf(region),
+                           SecretVersionsApi.Region.valueOf(region),
                            secretId,
                            status = Seq.empty
                          )

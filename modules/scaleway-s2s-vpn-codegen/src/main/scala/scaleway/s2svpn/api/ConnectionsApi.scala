@@ -42,6 +42,30 @@ object ConnectionsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ConnectionsApi[scaleway.s2svpn.Authorization.ApiKey] =
     ConnectionsApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -65,7 +89,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection to renew the PSK. (UUID format)
    * @param changeConnectionPskRequest 
    */
-  def changeConnectionPsk(region: ChangeConnectionPskEnums.Region, connectionId: String, changeConnectionPskRequest: ChangeConnectionPskRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ChangeConnectionPskResponse]] =
+  def changeConnectionPsk(region: ConnectionsApi.Region, connectionId: String, changeConnectionPskRequest: ChangeConnectionPskRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ChangeConnectionPskResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -88,7 +112,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param createConnectionRequest 
    */
-  def createConnection(region: CreateConnectionEnums.Region, createConnectionRequest: CreateConnectionRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateConnectionResponse]] =
+  def createConnection(region: ConnectionsApi.Region, createConnectionRequest: CreateConnectionRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateConnectionResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "connections")
@@ -112,7 +136,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param connectionId ID of the connection to delete. (UUID format)
    */
-  def deleteConnection(region: DeleteConnectionEnums.Region, connectionId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteConnection(region: ConnectionsApi.Region, connectionId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -136,7 +160,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection from which routing policy is being detached. (UUID format)
    * @param detachRoutingPolicyRequest 
    */
-  def detachRoutingPolicy(region: DetachRoutingPolicyEnums.Region, connectionId: String, detachRoutingPolicyRequest: DetachRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def detachRoutingPolicy(region: ConnectionsApi.Region, connectionId: String, detachRoutingPolicyRequest: DetachRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -162,7 +186,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection on which to disable route propagation. (UUID format)
    * @param body 
    */
-  def disableRoutePropagation(region: DisableRoutePropagationEnums.Region, connectionId: String, body: io.circe.Json)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def disableRoutePropagation(region: ConnectionsApi.Region, connectionId: String, body: io.circe.Json)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -188,7 +212,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection on which to enable route propagation. (UUID format)
    * @param body 
    */
-  def enableRoutePropagation(region: EnableRoutePropagationEnums.Region, connectionId: String, body: io.circe.Json)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def enableRoutePropagation(region: ConnectionsApi.Region, connectionId: String, body: io.circe.Json)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -213,7 +237,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param connectionId ID of the requested connection. (UUID format)
    */
-  def getConnection(region: GetConnectionEnums.Region, connectionId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def getConnection(region: ConnectionsApi.Region, connectionId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -248,7 +272,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param vpnGatewayIds Filter for connections attached to these VPN gateways.
    * @param customerGatewayIds Filter for connections attached to these customer gateways.
    */
-  def listConnections(region: ListConnectionsEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListConnectionsEnums.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, statuses: Seq[Status] = Seq.empty, isIpv6: Option[Boolean] = scala.None, routingPolicyIds: Seq[String] = Seq.empty, routePropagationEnabled: Option[Boolean] = scala.None, vpnGatewayIds: Seq[String] = Seq.empty, customerGatewayIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListConnectionsResponse]] =
+  def listConnections(region: ConnectionsApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ConnectionsApi.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, statuses: Seq[Status] = Seq.empty, isIpv6: Option[Boolean] = scala.None, routingPolicyIds: Seq[String] = Seq.empty, routePropagationEnabled: Option[Boolean] = scala.None, vpnGatewayIds: Seq[String] = Seq.empty, customerGatewayIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListConnectionsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "connections")
@@ -284,7 +308,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection to renew the PSK. (UUID format)
    * @param renewConnectionPskRequest 
    */
-  def renewConnectionPsk(region: RenewConnectionPskEnums.Region, connectionId: String, renewConnectionPskRequest: RenewConnectionPskRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RenewConnectionPskResponse]] =
+  def renewConnectionPsk(region: ConnectionsApi.Region, connectionId: String, renewConnectionPskRequest: RenewConnectionPskRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RenewConnectionPskResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -310,7 +334,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection whose routing policy is being updated. (UUID format)
    * @param setRoutingPolicyRequest 
    */
-  def setRoutingPolicy(region: SetRoutingPolicyEnums.Region, connectionId: String, setRoutingPolicyRequest: SetRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def setRoutingPolicy(region: ConnectionsApi.Region, connectionId: String, setRoutingPolicyRequest: SetRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -336,7 +360,7 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param connectionId ID of the connection to update. (UUID format)
    * @param updateConnectionRequest 
    */
-  def updateConnection(region: UpdateConnectionEnums.Region, connectionId: String, updateConnectionRequest: UpdateConnectionRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
+  def updateConnection(region: ConnectionsApi.Region, connectionId: String, updateConnectionRequest: UpdateConnectionRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Connection]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val connectionIdPathParam = ParamEncoding.path("connection_id", connectionId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -350,158 +374,3 @@ case class ConnectionsApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
       .response(asJsonBody[Connection])
 
 end ConnectionsApi
-
-/** Inline enum parameters of changeConnectionPsk. */
-object ChangeConnectionPskEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of createConnection. */
-object CreateConnectionEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteConnection. */
-object DeleteConnectionEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of detachRoutingPolicy. */
-object DetachRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of disableRoutePropagation. */
-object DisableRoutePropagationEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of enableRoutePropagation. */
-object EnableRoutePropagationEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getConnection. */
-object GetConnectionEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listConnections. */
-object ListConnectionsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `status_asc`
-    case `status_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of renewConnectionPsk. */
-object RenewConnectionPskEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setRoutingPolicy. */
-object SetRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateConnection. */
-object UpdateConnectionEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -33,6 +33,25 @@ object TriggersApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): TriggersApi[scaleway.containers.Authorization.ApiKey] =
     TriggersApi(baseUrl, scaleway.containers.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +74,7 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
    * @param region The region you want to target
    * @param createTriggerRequest 
    */
-  def createTrigger(region: CreateTriggerEnums.Region, createTriggerRequest: CreateTriggerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
+  def createTrigger(region: TriggersApi.Region, createTriggerRequest: CreateTriggerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "triggers")
@@ -79,7 +98,7 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
    * @param region The region you want to target
    * @param triggerId ID of the trigger to delete.
    */
-  def deleteTrigger(region: DeleteTriggerEnums.Region, triggerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
+  def deleteTrigger(region: TriggersApi.Region, triggerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val triggerIdPathParam = ParamEncoding.path("trigger_id", triggerId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -102,7 +121,7 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
    * @param region The region you want to target
    * @param triggerId ID of the trigger to get.
    */
-  def getTrigger(region: GetTriggerEnums.Region, triggerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
+  def getTrigger(region: TriggersApi.Region, triggerId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val triggerIdPathParam = ParamEncoding.path("trigger_id", triggerId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -127,7 +146,7 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
    * @param pageSize Maximum number of triggers to return per page.
    * @param orderBy Order in which to return results.
    */
-  def listTriggers(region: ListTriggersEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListTriggersEnums.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListTriggersResponse]] =
+  def listTriggers(region: TriggersApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[TriggersApi.OrderBy] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListTriggersResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "triggers")
@@ -153,7 +172,7 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
    * @param triggerId ID of the trigger to update.
    * @param updateTriggerRequest 
    */
-  def updateTrigger(region: UpdateTriggerEnums.Region, triggerId: String, updateTriggerRequest: UpdateTriggerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
+  def updateTrigger(region: TriggersApi.Region, triggerId: String, updateTriggerRequest: UpdateTriggerRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Trigger]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val triggerIdPathParam = ParamEncoding.path("trigger_id", triggerId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -167,71 +186,3 @@ case class TriggersApi[Auth <: scaleway.containers.Authorization] private (baseU
       .response(asJsonBody[Trigger])
 
 end TriggersApi
-
-/** Inline enum parameters of createTrigger. */
-object CreateTriggerEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteTrigger. */
-object DeleteTriggerEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getTrigger. */
-object GetTriggerEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listTriggers. */
-object ListTriggersEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateTrigger. */
-object UpdateTriggerEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -30,6 +30,17 @@ object PermissionSetsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): PermissionSetsApi[scaleway.iam.Authorization.ApiKey] =
     PermissionSetsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class PermissionSetsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +65,7 @@ case class PermissionSetsApi[Auth <: scaleway.iam.Authorization] private (baseUr
    * @param pageSize Number of results per page. Value must be between 1 and 100.
    * @param page Page number. Value must be greater than 1.
    */
-  def listPermissionSets(organizationId: String, orderBy: Option[ListPermissionSetsEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPermissionSetsResponse]] =
+  def listPermissionSets(organizationId: String, orderBy: Option[PermissionSetsApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPermissionSetsResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "permission-sets")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -68,16 +79,3 @@ case class PermissionSetsApi[Auth <: scaleway.iam.Authorization] private (baseUr
       .response(asJsonBody[ListPermissionSetsResponse])
 
 end PermissionSetsApi
-
-/** Inline enum parameters of listPermissionSets. */
-object ListPermissionSetsEnums:
-  enum OrderBy:
-    case `name_asc`
-    case `name_desc`
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

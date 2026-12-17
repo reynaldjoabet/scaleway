@@ -40,6 +40,33 @@ object UsersApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): UsersApi[scaleway.iam.Authorization.ApiKey] =
     UsersApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `email_asc`
+    case `email_desc`
+    case `last_login_asc`
+    case `last_login_desc`
+    case `username_asc`
+    case `username_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Type:
+    case `unknown_type`
+    case `owner`
+    case `member`
+
+  object Type:
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -197,7 +224,7 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
    * @param tag Filter by tags containing a given string.
    * @param `type` Filter by user type.
    */
-  def listUsers(orderBy: Option[ListUsersEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, userIds: Seq[String] = Seq.empty, mfa: Option[Boolean] = scala.None, tag: Option[String] = scala.None, `type`: Option[ListUsersEnums.Type] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+  def listUsers(orderBy: Option[UsersApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, userIds: Seq[String] = Seq.empty, mfa: Option[Boolean] = scala.None, tag: Option[String] = scala.None, `type`: Option[UsersApi.Type] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "users")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -351,31 +378,3 @@ case class UsersApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String
       .response(asJsonBody[ValidateUserMFAOTPResponse])
 
 end UsersApi
-
-/** Inline enum parameters of listUsers. */
-object ListUsersEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `email_asc`
-    case `email_desc`
-    case `last_login_asc`
-    case `last_login_desc`
-    case `username_asc`
-    case `username_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Type:
-    case `unknown_type`
-    case `owner`
-    case `member`
-
-  object Type:
-    given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values):
-        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

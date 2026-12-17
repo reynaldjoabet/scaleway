@@ -31,6 +31,23 @@ object DefaultApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): DefaultApi[scaleway.instance.Authorization.ApiKey] =
     DefaultApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class DefaultApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -51,7 +68,7 @@ case class DefaultApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param zone The zone you want to target
    * @param checkBlockMigrationOrganizationQuotasRequest 
    */
-  def checkBlockMigrationOrganizationQuotas(zone: CheckBlockMigrationOrganizationQuotasEnums.Zone, checkBlockMigrationOrganizationQuotasRequest: CheckBlockMigrationOrganizationQuotasRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def checkBlockMigrationOrganizationQuotas(zone: DefaultApi.Zone, checkBlockMigrationOrganizationQuotasRequest: CheckBlockMigrationOrganizationQuotasRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "block-migration", "check-organization-quotas")
@@ -74,7 +91,7 @@ case class DefaultApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param organization 
    * @param project 
    */
-  def getDashboard(zone: GetDashboardEnums.Zone, organization: Option[String] = scala.None, project: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetDashboardResponse]] =
+  def getDashboard(zone: DefaultApi.Zone, organization: Option[String] = scala.None, project: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetDashboardResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "dashboard")
@@ -87,41 +104,3 @@ case class DefaultApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
       .response(asJsonBody[GetDashboardResponse])
 
 end DefaultApi
-
-/** Inline enum parameters of checkBlockMigrationOrganizationQuotas. */
-object CheckBlockMigrationOrganizationQuotasEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getDashboard. */
-object GetDashboardEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

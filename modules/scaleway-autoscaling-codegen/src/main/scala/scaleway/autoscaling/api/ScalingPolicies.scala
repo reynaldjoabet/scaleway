@@ -33,6 +33,15 @@ object ScalingPolicies:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ScalingPolicies[scaleway.autoscaling.Authorization.ApiKey] =
     ScalingPolicies(baseUrl, scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -128,7 +137,7 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of scaling policies to return per page.
    */
-  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[ListInstancePoliciesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
+  def listInstancePolicies(zone: String, instanceGroupId: String, orderBy: Option[ScalingPolicies.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstancePoliciesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-policies")
@@ -169,14 +178,3 @@ case class ScalingPolicies[Auth <: scaleway.autoscaling.Authorization] private (
       .response(asJsonBody[InstancePolicy])
 
 end ScalingPolicies
-
-/** Inline enum parameters of listInstancePolicies. */
-object ListInstancePoliciesEnums:
-  enum OrderBy:
-    case `created_at_desc`
-    case `created_at_asc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

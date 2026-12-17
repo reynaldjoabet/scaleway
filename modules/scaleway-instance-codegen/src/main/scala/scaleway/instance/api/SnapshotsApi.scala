@@ -39,6 +39,23 @@ object SnapshotsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SnapshotsApi[scaleway.instance.Authorization.ApiKey] =
     SnapshotsApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -61,7 +78,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param createSnapshotRequest 
    */
-  def createSnapshot(zone: CreateSnapshotEnums.Zone, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSnapshotResponse]] =
+  def createSnapshot(zone: SnapshotsApi.Zone, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateSnapshotResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "snapshots")
@@ -85,7 +102,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param snapshotId UUID of the snapshot you want to delete.
    */
-  def deleteSnapshot(zone: DeleteSnapshotEnums.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteSnapshot(zone: SnapshotsApi.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -109,7 +126,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId Snapshot ID.
    * @param exportSnapshotRequest 
    */
-  def exportSnapshot(zone: ExportSnapshotEnums.Zone, snapshotId: String, exportSnapshotRequest: ExportSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ExportSnapshotResponse]] =
+  def exportSnapshot(zone: SnapshotsApi.Zone, snapshotId: String, exportSnapshotRequest: ExportSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ExportSnapshotResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -134,7 +151,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param zone The zone you want to target
    * @param snapshotId UUID of the snapshot you want to get.
    */
-  def getSnapshot(zone: GetSnapshotEnums.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSnapshotResponse]] =
+  def getSnapshot(zone: SnapshotsApi.Zone, snapshotId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetSnapshotResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -163,7 +180,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param tags List snapshots that have the requested tag.
    * @param baseVolumeId List snapshots originating only from this volume.
    */
-  def listSnapshots(zone: ListSnapshotsEnums.Zone, organization: Option[String] = scala.None, project: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Option[String] = scala.None, baseVolumeId: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
+  def listSnapshots(zone: SnapshotsApi.Zone, organization: Option[String] = scala.None, project: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Option[String] = scala.None, baseVolumeId: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "snapshots")
@@ -193,7 +210,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId 
    * @param setSnapshotRequest 
    */
-  def setSnapshot(zone: SetSnapshotEnums.Zone, snapshotId: String, setSnapshotRequest: SetSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSnapshotResponse]] =
+  def setSnapshot(zone: SnapshotsApi.Zone, snapshotId: String, setSnapshotRequest: SetSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetSnapshotResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -219,7 +236,7 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
    * @param snapshotId UUID of the snapshot. (UUID format)
    * @param updateSnapshotRequest 
    */
-  def updateSnapshot(zone: UpdateSnapshotEnums.Zone, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSnapshotResponse]] =
+  def updateSnapshot(zone: SnapshotsApi.Zone, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateSnapshotResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -233,136 +250,3 @@ case class SnapshotsApi[Auth <: scaleway.instance.Authorization] private (baseUr
       .response(asJsonBody[UpdateSnapshotResponse])
 
 end SnapshotsApi
-
-/** Inline enum parameters of createSnapshot. */
-object CreateSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteSnapshot. */
-object DeleteSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of exportSnapshot. */
-object ExportSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getSnapshot. */
-object GetSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSnapshots. */
-object ListSnapshotsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setSnapshot. */
-object SetSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateSnapshot. */
-object UpdateSnapshotEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

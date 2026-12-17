@@ -37,6 +37,30 @@ object SecretsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SecretsApi[scaleway.secretmanager.Authorization.ApiKey] =
     SecretsApi(baseUrl, scaleway.secretmanager.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Type:
+    case `unknown_type`
+    case `opaque`
+    case `certificate`
+    case `key_value`
+    case `basic_credentials`
+    case `database_credentials`
+    case `ssh_key`
+
+  object Type:
+    given typeCodec: JsonValueCodec[Type] =
+      new StringEnumCodec[Type](Type.values):
+        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (baseUrl: String, authConfig: scaleway.secretmanager.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +82,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param secretId ID of the secret. (UUID format)
    * @param addSecretOwnerRequest 
    */
-  def addSecretOwner(region: AddSecretOwnerEnums.Region, secretId: String, addSecretOwnerRequest: AddSecretOwnerRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def addSecretOwner(region: SecretsApi.Region, secretId: String, addSecretOwnerRequest: AddSecretOwnerRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -83,7 +107,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param region The region you want to target
    * @param createSecretRequest 
    */
-  def createSecret(region: CreateSecretEnums.Region, createSecretRequest: CreateSecretRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def createSecret(region: SecretsApi.Region, createSecretRequest: CreateSecretRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets")
@@ -107,7 +131,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param region The region you want to target
    * @param secretId ID of the secret. (UUID format)
    */
-  def deleteSecret(region: DeleteSecretEnums.Region, secretId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteSecret(region: SecretsApi.Region, secretId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -130,7 +154,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param region The region you want to target
    * @param secretId ID of the secret. (UUID format)
    */
-  def getSecret(region: GetSecretEnums.Region, secretId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def getSecret(region: SecretsApi.Region, secretId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -163,7 +187,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param ephemeral Filter by ephemeral / not ephemeral (optional).
    * @param `type` Filter by secret type (optional).
    */
-  def listSecrets(region: ListSecretsEnums.Region, scheduledForDeletion: Boolean, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, path: Option[String] = scala.None, ephemeral: Option[Boolean] = scala.None, `type`: Option[ListSecretsEnums.Type] = scala.None)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretsResponse]] =
+  def listSecrets(region: SecretsApi.Region, scheduledForDeletion: Boolean, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, orderBy: Option[OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, path: Option[String] = scala.None, ephemeral: Option[Boolean] = scala.None, `type`: Option[SecretsApi.Type] = scala.None)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "secret-manager", "v1beta1", "regions", regionPathParam, "secrets")
@@ -197,7 +221,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param secretId ID of the secret to enable secret protection for. (UUID format)
    * @param body 
    */
-  def protectSecret(region: ProtectSecretEnums.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def protectSecret(region: SecretsApi.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -223,7 +247,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param secretId (UUID format)
    * @param body 
    */
-  def restoreSecret(region: RestoreSecretEnums.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def restoreSecret(region: SecretsApi.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -250,7 +274,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param revision 
    * @param body 
    */
-  def restoreSecretVersion(region: RestoreSecretVersionEnums.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def restoreSecretVersion(region: SecretsApi.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -277,7 +301,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param secretId ID of the secret to disable secret protection for. (UUID format)
    * @param body 
    */
-  def unprotectSecret(region: UnprotectSecretEnums.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def unprotectSecret(region: SecretsApi.Region, secretId: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -303,7 +327,7 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
    * @param secretId ID of the secret. (UUID format)
    * @param updateSecretRequest 
    */
-  def updateSecret(region: UpdateSecretEnums.Region, secretId: String, updateSecretRequest: UpdateSecretRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
+  def updateSecret(region: SecretsApi.Region, secretId: String, updateSecretRequest: UpdateSecretRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Secret]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -317,136 +341,3 @@ case class SecretsApi[Auth <: scaleway.secretmanager.Authorization] private (bas
       .response(asJsonBody[Secret])
 
 end SecretsApi
-
-/** Inline enum parameters of addSecretOwner. */
-object AddSecretOwnerEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of createSecret. */
-object CreateSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteSecret. */
-object DeleteSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getSecret. */
-object GetSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSecrets. */
-object ListSecretsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Type:
-    case `unknown_type`
-    case `opaque`
-    case `certificate`
-    case `key_value`
-    case `basic_credentials`
-    case `database_credentials`
-    case `ssh_key`
-
-  object Type:
-    given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values):
-        def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of protectSecret. */
-object ProtectSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreSecret. */
-object RestoreSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreSecretVersion. */
-object RestoreSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of unprotectSecret. */
-object UnprotectSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateSecret. */
-object UpdateSecretEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

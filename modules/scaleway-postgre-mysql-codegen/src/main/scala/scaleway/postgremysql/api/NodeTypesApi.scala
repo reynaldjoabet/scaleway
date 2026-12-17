@@ -30,6 +30,16 @@ object NodeTypesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodeTypesApi[scaleway.postgremysql.Authorization.ApiKey] =
     NodeTypesApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class NodeTypesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +64,7 @@ case class NodeTypesApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(region: ListNodeTypesEnums.Region, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+  def listNodeTypes(region: NodeTypesApi.Region, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "node-types")
@@ -68,15 +78,3 @@ case class NodeTypesApi[Auth <: scaleway.postgremysql.Authorization] private (ba
       .response(asJsonBody[ListNodeTypesResponse])
 
 end NodeTypesApi
-
-/** Inline enum parameters of listNodeTypes. */
-object ListNodeTypesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

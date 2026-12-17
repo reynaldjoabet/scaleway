@@ -35,6 +35,32 @@ object ACLsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLsApi[scaleway.lb.Authorization.ApiKey] =
     ACLsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +84,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param frontendId Frontend ID to attach the ACL to.
    * @param createAclRequest 
    */
-  def createAcl(zone: CreateAclEnums.Zone, frontendId: String, createAclRequest: CreateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+  def createAcl(zone: ACLsApi.Zone, frontendId: String, createAclRequest: CreateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -83,7 +109,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param zone The zone you want to target
    * @param aclId ACL ID.
    */
-  def deleteAcl(zone: DeleteAclEnums.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteAcl(zone: ACLsApi.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -106,7 +132,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param zone The zone you want to target
    * @param aclId ACL ID.
    */
-  def getAcl(zone: GetAclEnums.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+  def getAcl(zone: ACLsApi.Zone, aclId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -133,7 +159,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param pageSize The number of ACLs to return.
    * @param name ACL name to filter for.
    */
-  def listAcls(zone: ListAclsEnums.Zone, frontendId: String, orderBy: Option[ListAclsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAclResponse]] =
+  def listAcls(zone: ACLsApi.Zone, frontendId: String, orderBy: Option[ACLsApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListAclResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -161,7 +187,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param frontendId Frontend ID.
    * @param setAclsRequest 
    */
-  def setAcls(zone: SetAclsEnums.Zone, frontendId: String, setAclsRequest: SetAclsRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclsResponse]] =
+  def setAcls(zone: ACLsApi.Zone, frontendId: String, setAclsRequest: SetAclsRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val frontendIdPathParam = ParamEncoding.path("frontend_id", frontendId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -187,7 +213,7 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
    * @param aclId ACL ID.
    * @param updateAclRequest 
    */
-  def updateAcl(zone: UpdateAclEnums.Zone, aclId: String, updateAclRequest: UpdateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
+  def updateAcl(zone: ACLsApi.Zone, aclId: String, updateAclRequest: UpdateAclRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Acl]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -201,115 +227,3 @@ case class ACLsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, 
       .response(asJsonBody[Acl])
 
 end ACLsApi
-
-/** Inline enum parameters of createAcl. */
-object CreateAclEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteAcl. */
-object DeleteAclEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getAcl. */
-object GetAclEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listAcls. */
-object ListAclsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setAcls. */
-object SetAclsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateAcl. */
-object UpdateAclEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

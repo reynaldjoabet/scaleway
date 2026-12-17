@@ -30,6 +30,21 @@ object StatsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): StatsApi[scaleway.lb.Authorization.ApiKey] =
     StatsApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class StatsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -51,7 +66,7 @@ case class StatsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param lbId Load Balancer ID.
    * @param backendId ID of the backend.
    */
-  def getLbStats(zone: GetLbStatsEnums.Zone, lbId: String, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], LbStats]] =
+  def getLbStats(zone: StatsApi.Zone, lbId: String, backendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], LbStats]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -64,20 +79,3 @@ case class StatsApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
       .response(asJsonBody[LbStats])
 
 end StatsApi
-
-/** Inline enum parameters of getLbStats. */
-object GetLbStatsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

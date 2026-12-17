@@ -30,6 +30,16 @@ object EnginesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): EnginesApi[scaleway.postgremysql.Authorization.ApiKey] =
     EnginesApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class EnginesApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +65,7 @@ case class EnginesApi[Auth <: scaleway.postgremysql.Authorization] private (base
    * @param page 
    * @param pageSize 
    */
-  def listDatabaseEngines(region: ListDatabaseEnginesEnums.Region, name: Option[String] = scala.None, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabaseEnginesResponse]] =
+  def listDatabaseEngines(region: EnginesApi.Region, name: Option[String] = scala.None, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabaseEnginesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "database-engines")
@@ -70,15 +80,3 @@ case class EnginesApi[Auth <: scaleway.postgremysql.Authorization] private (base
       .response(asJsonBody[ListDatabaseEnginesResponse])
 
 end EnginesApi
-
-/** Inline enum parameters of listDatabaseEngines. */
-object ListDatabaseEnginesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -32,6 +32,17 @@ object NetworkACLsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): NetworkACLsApi[scaleway.vpc.Authorization.ApiKey] =
     NetworkACLsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class NetworkACLsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +66,7 @@ case class NetworkACLsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: 
    * @param vpcId ID of the Network ACL's VPC. (UUID format)
    * @param isIpv6 Defines whether this set of ACL rules is for IPv6 (false = IPv4). Each Network ACL can have rules for only one IP type.
    */
-  def getAcl(region: GetAclEnums.Region, vpcId: String, isIpv6: Boolean)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetAclResponse]] =
+  def getAcl(region: NetworkACLsApi.Region, vpcId: String, isIpv6: Boolean)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetAclResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -80,7 +91,7 @@ case class NetworkACLsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: 
    * @param vpcId ID of the Network ACL's VPC. (UUID format)
    * @param setAclRequest 
    */
-  def setAcl(region: SetAclEnums.Region, vpcId: String, setAclRequest: SetAclRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclResponse]] =
+  def setAcl(region: NetworkACLsApi.Region, vpcId: String, setAclRequest: SetAclRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -94,29 +105,3 @@ case class NetworkACLsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: 
       .response(asJsonBody[SetAclResponse])
 
 end NetworkACLsApi
-
-/** Inline enum parameters of getAcl. */
-object GetAclEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setAcl. */
-object SetAclEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

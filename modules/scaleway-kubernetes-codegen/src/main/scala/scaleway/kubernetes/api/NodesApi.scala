@@ -32,6 +32,53 @@ object NodesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodesApi[scaleway.kubernetes.Authorization.ApiKey] =
     NodesApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `status_asc`
+    case `status_desc`
+    case `version_asc`
+    case `version_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Status:
+    case `unknown`
+    case `creating`
+    case `not_ready`
+    case `ready`
+    case `deleting`
+    case `deleted`
+    case `locked`
+    case `rebooting`
+    case `creation_error`
+    case `upgrading`
+    case `starting`
+    case `registering`
+
+  object Status:
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +102,7 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param nodeId ID of the node to replace.
    * @param skipDrain Skip draining node from its workload (Note: this parameter is currently inactive).
    */
-  def deleteNode(region: DeleteNodeEnums.Region, nodeId: String, skipDrain: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+  def deleteNode(region: NodesApi.Region, nodeId: String, skipDrain: Boolean)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -79,7 +126,7 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param region The region you want to target
    * @param nodeId ID of the requested node.
    */
-  def getNode(region: GetNodeEnums.Region, nodeId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+  def getNode(region: NodesApi.Region, nodeId: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -108,7 +155,7 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param name Name to filter on, only nodes containing this substring in their name will be returned.
    * @param status Status to filter on, only nodes with this status will be returned.
    */
-  def listNodes(region: ListNodesEnums.Region, clusterId: String, poolId: Option[String] = scala.None, orderBy: Option[ListNodesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[ListNodesEnums.Status] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodesResponse]] =
+  def listNodes(region: NodesApi.Region, clusterId: String, poolId: Option[String] = scala.None, orderBy: Option[NodesApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, status: Option[NodesApi.Status] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -138,7 +185,7 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
    * @param nodeId ID of the node to reboot.
    * @param body 
    */
-  def rebootNode(region: RebootNodeEnums.Region, nodeId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
+  def rebootNode(region: NodesApi.Region, nodeId: String, body: io.circe.Json)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Node]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val nodeIdPathParam = ParamEncoding.path("node_id", nodeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -152,89 +199,3 @@ case class NodesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl:
       .response(asJsonBody[Node])
 
 end NodesApi
-
-/** Inline enum parameters of deleteNode. */
-object DeleteNodeEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getNode. */
-object GetNodeEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listNodes. */
-object ListNodesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `status_asc`
-    case `status_desc`
-    case `version_asc`
-    case `version_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Status:
-    case `unknown`
-    case `creating`
-    case `not_ready`
-    case `ready`
-    case `deleting`
-    case `deleted`
-    case `locked`
-    case `rebooting`
-    case `creation_error`
-    case `upgrading`
-    case `starting`
-    case `registering`
-
-  object Status:
-    given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values):
-        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of rebootNode. */
-object RebootNodeEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

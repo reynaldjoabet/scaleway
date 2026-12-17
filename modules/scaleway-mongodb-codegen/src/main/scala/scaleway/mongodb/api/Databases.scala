@@ -30,6 +30,23 @@ object Databases:
   def withApiKeyAuth(baseUrl: String, apiKey: String): Databases[scaleway.mongodb.Authorization.ApiKey] =
     Databases(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +72,7 @@ case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param page 
    * @param pageSize 
    */
-  def listDatabases(region: ListDatabasesEnums.Region, instanceId: String, orderBy: Option[ListDatabasesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
+  def listDatabases(region: Databases.Region, instanceId: String, orderBy: Option[Databases.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -70,21 +87,3 @@ case class Databases[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
       .response(asJsonBody[ListDatabasesResponse])
 
 end Databases
-
-/** Inline enum parameters of listDatabases. */
-object ListDatabasesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

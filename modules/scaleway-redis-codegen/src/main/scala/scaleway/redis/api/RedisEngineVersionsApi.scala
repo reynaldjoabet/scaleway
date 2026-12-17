@@ -30,6 +30,19 @@ object RedisEngineVersionsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): RedisEngineVersionsApi[scaleway.redis.Authorization.ApiKey] =
     RedisEngineVersionsApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +70,7 @@ case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private 
    * @param page 
    * @param pageSize 
    */
-  def listClusterVersions(zone: ListClusterVersionsEnums.Zone, includeDisabled: Boolean, includeBeta: Boolean, includeDeprecated: Boolean, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterVersionsResponse]] =
+  def listClusterVersions(zone: RedisEngineVersionsApi.Zone, includeDisabled: Boolean, includeBeta: Boolean, includeDeprecated: Boolean, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterVersionsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "cluster-versions")
@@ -74,18 +87,3 @@ case class RedisEngineVersionsApi[Auth <: scaleway.redis.Authorization] private 
       .response(asJsonBody[ListClusterVersionsResponse])
 
 end RedisEngineVersionsApi
-
-/** Inline enum parameters of listClusterVersions. */
-object ListClusterVersionsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

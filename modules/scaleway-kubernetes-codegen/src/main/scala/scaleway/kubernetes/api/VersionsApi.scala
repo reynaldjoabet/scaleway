@@ -31,6 +31,17 @@ object VersionsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VersionsApi[scaleway.kubernetes.Authorization.ApiKey] =
     VersionsApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +64,7 @@ case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * @param region The region you want to target
    * @param versionName Requested version name.
    */
-  def getVersion(region: GetVersionEnums.Region, versionName: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Version]] =
+  def getVersion(region: VersionsApi.Region, versionName: String)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Version]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val versionNamePathParam = ParamEncoding.path("version_name", versionName, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -75,7 +86,7 @@ case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
    * 
    * @param region The region you want to target
    */
-  def listVersions(region: ListVersionsEnums.Region)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
+  def listVersions(region: VersionsApi.Region)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "versions")
@@ -86,29 +97,3 @@ case class VersionsApi[Auth <: scaleway.kubernetes.Authorization] private (baseU
       .response(asJsonBody[ListVersionsResponse])
 
 end VersionsApi
-
-/** Inline enum parameters of getVersion. */
-object GetVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listVersions. */
-object ListVersionsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

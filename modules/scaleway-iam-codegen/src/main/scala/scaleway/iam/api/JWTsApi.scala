@@ -31,6 +31,17 @@ object JWTsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): JWTsApi[scaleway.iam.Authorization.ApiKey] =
     JWTsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -92,7 +103,7 @@ case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param page Page number. Value must be greater to 1.
    * @param expired Filter out expired JWTs or not.
    */
-  def listJWTs(orderBy: Option[ListJWTsEnums.OrderBy] = scala.None, audienceId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, expired: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListJWTsResponse]] =
+  def listJWTs(orderBy: Option[JWTsApi.OrderBy] = scala.None, audienceId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, expired: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListJWTsResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "jwts")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -107,16 +118,3 @@ case class JWTsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
       .response(asJsonBody[ListJWTsResponse])
 
 end JWTsApi
-
-/** Inline enum parameters of listJWTs. */
-object ListJWTsEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

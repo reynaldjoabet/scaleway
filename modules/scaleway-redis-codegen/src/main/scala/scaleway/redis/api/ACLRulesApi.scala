@@ -35,6 +35,19 @@ object ACLRulesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLRulesApi[scaleway.redis.Authorization.ApiKey] =
     ACLRulesApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +71,7 @@ case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: S
    * @param clusterId UUID of the Database Instance you want to add ACL rules to. (UUID format)
    * @param addAclRulesRequest 
    */
-  def addAclRules(zone: AddAclRulesEnums.Zone, clusterId: String, addAclRulesRequest: AddAclRulesRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddAclRulesResponse]] =
+  def addAclRules(zone: ACLRulesApi.Zone, clusterId: String, addAclRulesRequest: AddAclRulesRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddAclRulesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -83,7 +96,7 @@ case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param aclId UUID of the ACL rule you want to delete. (UUID format)
    */
-  def deleteAclRule(zone: DeleteAclRuleEnums.Zone, aclId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def deleteAclRule(zone: ACLRulesApi.Zone, aclId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -106,7 +119,7 @@ case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param aclId UUID of the ACL rule you want to get. (UUID format)
    */
-  def getAclRule(zone: GetAclRuleEnums.Zone, aclId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ACLRule]] =
+  def getAclRule(zone: ACLRulesApi.Zone, aclId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ACLRule]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val aclIdPathParam = ParamEncoding.path("acl_id", aclId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -130,7 +143,7 @@ case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: S
    * @param clusterId UUID of the Database Instance where the ACL rules have to be set. (UUID format)
    * @param setAclRulesRequest 
    */
-  def setAclRules(zone: SetAclRulesEnums.Zone, clusterId: String, setAclRulesRequest: SetAclRulesRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclRulesResponse]] =
+  def setAclRules(zone: ACLRulesApi.Zone, clusterId: String, setAclRulesRequest: SetAclRulesRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetAclRulesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -144,63 +157,3 @@ case class ACLRulesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: S
       .response(asJsonBody[SetAclRulesResponse])
 
 end ACLRulesApi
-
-/** Inline enum parameters of addAclRules. */
-object AddAclRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteAclRule. */
-object DeleteAclRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getAclRule. */
-object GetAclRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setAclRules. */
-object SetAclRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

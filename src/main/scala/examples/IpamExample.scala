@@ -6,10 +6,7 @@ import cats.effect.IOApp
 import cats.syntax.all.*
 
 import io.circe.Json
-import scaleway.ipam.api.BookIPEnums
 import scaleway.ipam.api.IPs
-import scaleway.ipam.api.ListIPsEnums
-import scaleway.ipam.api.ReleaseIPEnums
 import scaleway.ipam.models.BookIPRequest
 import scaleway.ipam.models.BookIPRequestSource
 import scaleway.ipam.models.IP
@@ -50,7 +47,7 @@ object IpamExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     ips.listIPs(
-                      ListIPsEnums.Region.valueOf(region),
+                      IPs.Region.valueOf(region),
                       projectId = Some(credentials.projectId),
                       pageSize = Some(100),
                       // Every array filter is a plain `Seq`; empty means "don't filter on this".
@@ -73,7 +70,7 @@ object IpamExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     ips.listIPs(
-                      ListIPsEnums.Region.valueOf(region),
+                      IPs.Region.valueOf(region),
                       projectId = Some(credentials.projectId),
                       attached = Some(true),
                       resourceTypes = Seq(ModelType.`k8s_node`, ModelType.`k8s_cluster`),
@@ -95,7 +92,7 @@ object IpamExample extends IOApp.Simple {
         for {
           booked <- scw.run(
                       ips.bookIP(
-                        BookIPEnums.Region.valueOf(region),
+                        IPs.Region.valueOf(region),
                         BookIPRequest(
                           projectId = credentials.projectId,
                           source = BookIPRequestSource(privateNetworkId = Some(privateNetworkId)),
@@ -107,7 +104,7 @@ object IpamExample extends IOApp.Simple {
           ipId <- booked.id.orFail("ip.id")
           _    <- IO.println(s"booked ${booked.address.getOrElse("?")} ($ipId)")
           // Endpoints with an empty request body still take one, typed as raw JSON.
-          _ <- scw.run(ips.releaseIP(ReleaseIPEnums.Region.valueOf(region), ipId, Json.obj())).void
+          _ <- scw.run(ips.releaseIP(IPs.Region.valueOf(region), ipId, Json.obj())).void
           _ <- IO.println("released it again")
         } yield ()
 

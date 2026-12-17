@@ -32,6 +32,27 @@ object MaintenanceOperations:
   def withApiKeyAuth(baseUrl: String, apiKey: String): MaintenanceOperations[scaleway.mongodb.Authorization.ApiKey] =
     MaintenanceOperations(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `starts_at_asc`
+    case `starts_at_desc`
+    case `stops_at_asc`
+    case `stops_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +74,7 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param maintenanceId (UUID format)
    * @param body 
    */
-  def applyMaintenance(region: ApplyMaintenanceEnums.Region, maintenanceId: String, body: io.circe.Json)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
+  def applyMaintenance(region: MaintenanceOperations.Region, maintenanceId: String, body: io.circe.Json)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val maintenanceIdPathParam = ParamEncoding.path("maintenance_id", maintenanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -76,7 +97,7 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param region The region you want to target
    * @param maintenanceId ID of the maintenance. (UUID format)
    */
-  def getMaintenance(region: GetMaintenanceEnums.Region, maintenanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
+  def getMaintenance(region: MaintenanceOperations.Region, maintenanceId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Maintenance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val maintenanceIdPathParam = ParamEncoding.path("maintenance_id", maintenanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -100,7 +121,7 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
    * @param page 
    * @param pageSize 
    */
-  def listMaintenances(region: ListMaintenancesEnums.Region, instanceId: String, orderBy: Option[ListMaintenancesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListMaintenancesResponse]] =
+  def listMaintenances(region: MaintenanceOperations.Region, instanceId: String, orderBy: Option[MaintenanceOperations.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListMaintenancesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "maintenances")
@@ -115,45 +136,3 @@ case class MaintenanceOperations[Auth <: scaleway.mongodb.Authorization] private
       .response(asJsonBody[ListMaintenancesResponse])
 
 end MaintenanceOperations
-
-/** Inline enum parameters of applyMaintenance. */
-object ApplyMaintenanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getMaintenance. */
-object GetMaintenanceEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listMaintenances. */
-object ListMaintenancesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `starts_at_asc`
-    case `starts_at_desc`
-    case `stops_at_asc`
-    case `stops_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -33,6 +33,14 @@ object KafkaUsersApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaUsersApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaUsersApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class KafkaUsersApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +67,7 @@ case class KafkaUsersApi[Auth <: scaleway.kafka.Authorization] private (baseUrl:
    * @param orderBy 
    * @param name 
    */
-  def listUsers(region: ListUsersEnums.Region, clusterId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[OrderBy] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+  def listUsers(region: KafkaUsersApi.Region, clusterId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[OrderBy] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -88,7 +96,7 @@ case class KafkaUsersApi[Auth <: scaleway.kafka.Authorization] private (baseUrl:
    * @param username Username of the Kafka cluster user.
    * @param updateUserRequest 
    */
-  def updateUser(region: UpdateUserEnums.Region, clusterId: String, username: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def updateUser(region: KafkaUsersApi.Region, clusterId: String, username: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val usernamePathParam = ParamEncoding.path("username", username, ParamStyle.SIMPLE, false)
@@ -103,23 +111,3 @@ case class KafkaUsersApi[Auth <: scaleway.kafka.Authorization] private (baseUrl:
       .response(asJsonBody[User])
 
 end KafkaUsersApi
-
-/** Inline enum parameters of listUsers. */
-object ListUsersEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateUser. */
-object UpdateUserEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

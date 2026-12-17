@@ -33,6 +33,30 @@ object PrivateNetworksApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): PrivateNetworksApi[scaleway.lb.Authorization.ApiKey] =
     PrivateNetworksApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +80,7 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param lbId Load Balancer ID.
    * @param attachPrivateNetworkRequest 
    */
-  def attachPrivateNetwork(zone: AttachPrivateNetworkEnums.Zone, lbId: String, attachPrivateNetworkRequest: AttachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
+  def attachPrivateNetwork(zone: PrivateNetworksApi.Zone, lbId: String, attachPrivateNetworkRequest: AttachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PrivateNetwork]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -82,7 +106,7 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param lbId Load balancer ID.
    * @param detachPrivateNetworkRequest 
    */
-  def detachPrivateNetwork(zone: DetachPrivateNetworkEnums.Zone, lbId: String, detachPrivateNetworkRequest: DetachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def detachPrivateNetwork(zone: PrivateNetworksApi.Zone, lbId: String, detachPrivateNetworkRequest: DetachPrivateNetworkRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -110,7 +134,7 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
    * @param pageSize Number of objects to return.
    * @param page The page number to return, from the paginated results.
    */
-  def listLbPrivateNetworks(zone: ListLbPrivateNetworksEnums.Zone, lbId: String, orderBy: Option[ListLbPrivateNetworksEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbPrivateNetworksResponse]] =
+  def listLbPrivateNetworks(zone: PrivateNetworksApi.Zone, lbId: String, orderBy: Option[PrivateNetworksApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbPrivateNetworksResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -125,62 +149,3 @@ case class PrivateNetworksApi[Auth <: scaleway.lb.Authorization] private (baseUr
       .response(asJsonBody[ListLbPrivateNetworksResponse])
 
 end PrivateNetworksApi
-
-/** Inline enum parameters of attachPrivateNetwork. */
-object AttachPrivateNetworkEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of detachPrivateNetwork. */
-object DetachPrivateNetworkEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listLbPrivateNetworks. */
-object ListLbPrivateNetworksEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

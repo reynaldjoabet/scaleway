@@ -33,6 +33,19 @@ object SSHKeysApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SSHKeysApi[scaleway.iam.Authorization.ApiKey] =
     SSHKeysApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -124,7 +137,7 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
    * @param projectId Filter by Project ID.
    * @param disabled Defines whether to include disabled SSH keys or not.
    */
-  def listSSHKeys(orderBy: Option[ListSSHKeysEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, projectId: Option[String] = scala.None, disabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSSHKeysResponse]] =
+  def listSSHKeys(orderBy: Option[SSHKeysApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, projectId: Option[String] = scala.None, disabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSSHKeysResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "ssh-keys")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -165,18 +178,3 @@ case class SSHKeysApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Stri
       .response(asJsonBody[SSHKey])
 
 end SSHKeysApi
-
-/** Inline enum parameters of listSSHKeys. */
-object ListSSHKeysEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

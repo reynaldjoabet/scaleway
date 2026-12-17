@@ -30,6 +30,26 @@ object SubnetsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SubnetsApi[scaleway.vpc.Authorization.ApiKey] =
     SubnetsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SubnetsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +78,7 @@ case class SubnetsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Stri
    * @param subnetIds Subnet IDs to filter for. Only subnets matching the specified IDs will be returned.
    * @param vpcId VPC ID to filter for. Only subnets belonging to this VPC will be returned. (UUID format)
    */
-  def listSubnets(region: ListSubnetsEnums.Region, orderBy: Option[ListSubnetsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, subnetIds: Seq[String] = Seq.empty, vpcId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetsResponse]] =
+  def listSubnets(region: SubnetsApi.Region, orderBy: Option[SubnetsApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, subnetIds: Seq[String] = Seq.empty, vpcId: Option[String] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "subnets")
@@ -76,24 +96,3 @@ case class SubnetsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: Stri
       .response(asJsonBody[ListSubnetsResponse])
 
 end SubnetsApi
-
-/** Inline enum parameters of listSubnets. */
-object ListSubnetsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

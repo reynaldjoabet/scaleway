@@ -34,6 +34,32 @@ object VPNGatewaysApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPNGatewaysApi[scaleway.s2svpn.Authorization.ApiKey] =
     VPNGatewaysApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `type_asc`
+    case `type_desc`
+    case `status_asc`
+    case `status_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +80,7 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param createVpnGatewayRequest 
    */
-  def createVpnGateway(region: CreateVpnGatewayEnums.Region, createVpnGatewayRequest: CreateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+  def createVpnGateway(region: VPNGatewaysApi.Region, createVpnGatewayRequest: CreateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways")
@@ -78,7 +104,7 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param gatewayId ID of the VPN gateway to delete. (UUID format)
    */
-  def deleteVpnGateway(region: DeleteVpnGatewayEnums.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+  def deleteVpnGateway(region: VPNGatewaysApi.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -101,7 +127,7 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param region The region you want to target
    * @param gatewayId ID of the requested VPN gateway. (UUID format)
    */
-  def getVpnGateway(region: GetVpnGatewayEnums.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+  def getVpnGateway(region: VPNGatewaysApi.Region, gatewayId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -133,7 +159,7 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param gatewayTypes Filter for VPN gateways of these types.
    * @param privateNetworkIds Filter for VPN gateways attached to these private networks.
    */
-  def listVpnGateways(region: ListVpnGatewaysEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListVpnGatewaysEnums.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, statuses: Seq[Status] = Seq.empty, gatewayTypes: Seq[String] = Seq.empty, privateNetworkIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewaysResponse]] =
+  def listVpnGateways(region: VPNGatewaysApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[VPNGatewaysApi.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, statuses: Seq[Status] = Seq.empty, gatewayTypes: Seq[String] = Seq.empty, privateNetworkIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVpnGatewaysResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "vpn-gateways")
@@ -166,7 +192,7 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
    * @param gatewayId ID of the VPN gateway to update. (UUID format)
    * @param updateVpnGatewayRequest 
    */
-  def updateVpnGateway(region: UpdateVpnGatewayEnums.Region, gatewayId: String, updateVpnGatewayRequest: UpdateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
+  def updateVpnGateway(region: VPNGatewaysApi.Region, gatewayId: String, updateVpnGatewayRequest: UpdateVpnGatewayRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VpnGateway]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val gatewayIdPathParam = ParamEncoding.path("gateway_id", gatewayId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -180,82 +206,3 @@ case class VPNGatewaysApi[Auth <: scaleway.s2svpn.Authorization] private (baseUr
       .response(asJsonBody[VpnGateway])
 
 end VPNGatewaysApi
-
-/** Inline enum parameters of createVpnGateway. */
-object CreateVpnGatewayEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteVpnGateway. */
-object DeleteVpnGatewayEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getVpnGateway. */
-object GetVpnGatewayEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listVpnGateways. */
-object ListVpnGatewaysEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `type_asc`
-    case `type_desc`
-    case `status_asc`
-    case `status_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateVpnGateway. */
-object UpdateVpnGatewayEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

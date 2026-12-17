@@ -32,6 +32,39 @@ object LogsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): LogsApi[scaleway.iam.Authorization.ApiKey] =
     LogsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Action:
+    case `unknown_action`
+    case `created`
+    case `updated`
+    case `deleted`
+
+  object Action:
+    given actionCodec: JsonValueCodec[Action] =
+      new StringEnumCodec[Action](Action.values):
+        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum ResourceType:
+    case `unknown_resource_type`
+    case `api_key`
+    case `user`
+    case `application`
+    case `group`
+    case `policy`
+
+  object ResourceType:
+    given resourceTypeCodec: JsonValueCodec[ResourceType] =
+      new StringEnumCodec[ResourceType](ResourceType.values):
+        def encodeValue(x: ResourceType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class LogsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -82,7 +115,7 @@ case class LogsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param resourceType Defined whether or not to filter out by a specific type of resource.
    * @param search Defined whether or not to filter out log by bearer ID or resource ID.
    */
-  def listLogs(orderBy: Option[ListLogsEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, createdAfter: Option[OffsetDateTime] = scala.None, createdBefore: Option[OffsetDateTime] = scala.None, action: Option[ListLogsEnums.Action] = scala.None, resourceType: Option[ListLogsEnums.ResourceType] = scala.None, search: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLogsResponse]] =
+  def listLogs(orderBy: Option[LogsApi.OrderBy] = scala.None, organizationId: Option[String] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, createdAfter: Option[OffsetDateTime] = scala.None, createdBefore: Option[OffsetDateTime] = scala.None, action: Option[LogsApi.Action] = scala.None, resourceType: Option[LogsApi.ResourceType] = scala.None, search: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLogsResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "logs")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -101,36 +134,3 @@ case class LogsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
       .response(asJsonBody[ListLogsResponse])
 
 end LogsApi
-
-/** Inline enum parameters of listLogs. */
-object ListLogsEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Action:
-    case `unknown_action`
-    case `created`
-    case `updated`
-    case `deleted`
-
-  object Action:
-    given actionCodec: JsonValueCodec[Action] =
-      new StringEnumCodec[Action](Action.values):
-        def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum ResourceType:
-    case `unknown_resource_type`
-    case `api_key`
-    case `user`
-    case `application`
-    case `group`
-    case `policy`
-
-  object ResourceType:
-    given resourceTypeCodec: JsonValueCodec[ResourceType] =
-      new StringEnumCodec[ResourceType](ResourceType.values):
-        def encodeValue(x: ResourceType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

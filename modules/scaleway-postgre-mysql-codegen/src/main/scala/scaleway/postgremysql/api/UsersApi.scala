@@ -33,6 +33,27 @@ object UsersApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): UsersApi[scaleway.postgremysql.Authorization.ApiKey] =
     UsersApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+    case `is_admin_asc`
+    case `is_admin_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +77,7 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param instanceId UUID of the Database Instance in which you want to create a user.
    * @param createUserRequest 
    */
-  def createUser(region: CreateUserEnums.Region, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def createUser(region: UsersApi.Region, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -82,7 +103,7 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param instanceId UUID of the Database Instance to delete the user from.
    * @param name Name of the user.
    */
-  def deleteUser(region: DeleteUserEnums.Region, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteUser(region: UsersApi.Region, instanceId: String, name: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val namePathParam = ParamEncoding.path("name", name, ParamStyle.SIMPLE, false)
@@ -110,7 +131,7 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param page 
    * @param pageSize 
    */
-  def listUsers(region: ListUsersEnums.Region, instanceId: String, name: Option[String] = scala.None, orderBy: Option[ListUsersEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+  def listUsers(region: UsersApi.Region, instanceId: String, name: Option[String] = scala.None, orderBy: Option[UsersApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -139,7 +160,7 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
    * @param name Name of the database user.
    * @param updateUserRequest 
    */
-  def updateUser(region: UpdateUserEnums.Region, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def updateUser(region: UsersApi.Region, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val namePathParam = ParamEncoding.path("name", name, ParamStyle.SIMPLE, false)
@@ -154,61 +175,3 @@ case class UsersApi[Auth <: scaleway.postgremysql.Authorization] private (baseUr
       .response(asJsonBody[User])
 
 end UsersApi
-
-/** Inline enum parameters of createUser. */
-object CreateUserEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteUser. */
-object DeleteUserEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listUsers. */
-object ListUsersEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `name_asc`
-    case `name_desc`
-    case `is_admin_asc`
-    case `is_admin_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateUser. */
-object UpdateUserEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

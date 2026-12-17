@@ -33,6 +33,30 @@ object RouteApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): RouteApi[scaleway.lb.Authorization.ApiKey] =
     RouteApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +79,7 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param zone The zone you want to target
    * @param createRouteRequest 
    */
-  def createRoute(zone: CreateRouteEnums.Zone, createRouteRequest: CreateRouteRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+  def createRoute(zone: RouteApi.Zone, createRouteRequest: CreateRouteRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "routes")
@@ -79,7 +103,7 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param zone The zone you want to target
    * @param routeId Route ID.
    */
-  def deleteRoute(zone: DeleteRouteEnums.Zone, routeId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteRoute(zone: RouteApi.Zone, routeId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -102,7 +126,7 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param zone The zone you want to target
    * @param routeId Route ID.
    */
-  def getRoute(zone: GetRouteEnums.Zone, routeId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+  def getRoute(zone: RouteApi.Zone, routeId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -128,7 +152,7 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param page The page number to return, from the paginated results.
    * @param frontendId Frontend ID to filter for, only Routes from this Frontend will be returned.
    */
-  def listRoutes(zone: ListRoutesEnums.Zone, orderBy: Option[ListRoutesEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, frontendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRoutesResponse]] =
+  def listRoutes(zone: RouteApi.Zone, orderBy: Option[RouteApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, frontendId: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRoutesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "routes")
@@ -155,7 +179,7 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
    * @param routeId Route ID.
    * @param updateRouteRequest 
    */
-  def updateRoute(zone: UpdateRouteEnums.Zone, routeId: String, updateRouteRequest: UpdateRouteRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
+  def updateRoute(zone: RouteApi.Zone, routeId: String, updateRouteRequest: UpdateRouteRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Route]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val routeIdPathParam = ParamEncoding.path("route_id", routeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -169,96 +193,3 @@ case class RouteApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String,
       .response(asJsonBody[Route])
 
 end RouteApi
-
-/** Inline enum parameters of createRoute. */
-object CreateRouteEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteRoute. */
-object DeleteRouteEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getRoute. */
-object GetRouteEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listRoutes. */
-object ListRoutesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateRoute. */
-object UpdateRouteEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

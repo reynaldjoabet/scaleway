@@ -34,6 +34,15 @@ object InstanceGroups:
   def withApiKeyAuth(baseUrl: String, apiKey: String): InstanceGroups[scaleway.autoscaling.Authorization.ApiKey] =
     InstanceGroups(baseUrl, scaleway.autoscaling.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_desc`
+    case `created_at_asc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (baseUrl: String, authConfig: scaleway.autoscaling.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -129,7 +138,7 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of Instance groups to return per page.
    */
-  def listInstanceGroupEvents(zone: String, instanceGroupId: String, orderBy: Option[ListInstanceGroupEventsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupEventsResponse]] =
+  def listInstanceGroupEvents(zone: String, instanceGroupId: String, orderBy: Option[InstanceGroups.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupEventsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val instanceGroupIdPathParam = ParamEncoding.path("instance_group_id", instanceGroupId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -157,7 +166,7 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
    * @param page Page number to return, from the paginated results.
    * @param pageSize Number of Instance groups to return per page.
    */
-  def listInstanceGroups(zone: String, orderBy: Option[ListInstanceGroupsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupsResponse]] =
+  def listInstanceGroups(zone: String, orderBy: Option[InstanceGroups.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.autoscaling.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceGroupsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "autoscaling", "v1alpha1", "zones", zonePathParam, "instance-groups")
@@ -197,25 +206,3 @@ case class InstanceGroups[Auth <: scaleway.autoscaling.Authorization] private (b
       .response(asJsonBody[InstanceGroup])
 
 end InstanceGroups
-
-/** Inline enum parameters of listInstanceGroupEvents. */
-object ListInstanceGroupEventsEnums:
-  enum OrderBy:
-    case `created_at_desc`
-    case `created_at_asc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listInstanceGroups. */
-object ListInstanceGroupsEnums:
-  enum OrderBy:
-    case `created_at_desc`
-    case `created_at_asc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

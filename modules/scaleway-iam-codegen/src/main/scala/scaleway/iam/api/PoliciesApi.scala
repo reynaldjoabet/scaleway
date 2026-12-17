@@ -34,6 +34,17 @@ object PoliciesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): PoliciesApi[scaleway.iam.Authorization.ApiKey] =
     PoliciesApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `policy_name_asc`
+    case `policy_name_desc`
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -154,7 +165,7 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
    * @param tag Filter by tags containing a given string.
    * @param policyIds Filter by a list of IDs.
    */
-  def listPolicies(orderBy: Option[ListPoliciesEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, applicationIds: Seq[String] = Seq.empty, noPrincipal: Option[Boolean] = scala.None, policyName: Option[String] = scala.None, tag: Option[String] = scala.None, policyIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoliciesResponse]] =
+  def listPolicies(orderBy: Option[PoliciesApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, applicationIds: Seq[String] = Seq.empty, noPrincipal: Option[Boolean] = scala.None, policyName: Option[String] = scala.None, tag: Option[String] = scala.None, policyIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPoliciesResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "policies")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -200,16 +211,3 @@ case class PoliciesApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Str
       .response(asJsonBody[Policy])
 
 end PoliciesApi
-
-/** Inline enum parameters of listPolicies. */
-object ListPoliciesEnums:
-  enum OrderBy:
-    case `policy_name_asc`
-    case `policy_name_desc`
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

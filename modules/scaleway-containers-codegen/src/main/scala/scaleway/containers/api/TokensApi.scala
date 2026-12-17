@@ -32,6 +32,25 @@ object TokensApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): TokensApi[scaleway.containers.Authorization.ApiKey] =
     TokensApi(baseUrl, scaleway.containers.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl: String, authConfig: scaleway.containers.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +73,7 @@ case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param createTokenRequest 
    */
-  def createToken(region: CreateTokenEnums.Region, createTokenRequest: CreateTokenRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
+  def createToken(region: TokensApi.Region, createTokenRequest: CreateTokenRequest)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "tokens")
@@ -78,7 +97,7 @@ case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param tokenId UUID of the token to delete.
    */
-  def deleteToken(region: DeleteTokenEnums.Region, tokenId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
+  def deleteToken(region: TokensApi.Region, tokenId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val tokenIdPathParam = ParamEncoding.path("token_id", tokenId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -101,7 +120,7 @@ case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param tokenId UUID of the token to get.
    */
-  def getToken(region: GetTokenEnums.Region, tokenId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
+  def getToken(region: TokensApi.Region, tokenId: String)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Token]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val tokenIdPathParam = ParamEncoding.path("token_id", tokenId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -128,7 +147,7 @@ case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl
    * @param containerId UUID of the container the token belongs to.
    * @param namespaceId UUID of the namespace the token belongs to.
    */
-  def listTokens(region: ListTokensEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListTokensEnums.OrderBy] = scala.None, containerId: Option[String] = scala.None, namespaceId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListTokensResponse]] =
+  def listTokens(region: TokensApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[TokensApi.OrderBy] = scala.None, containerId: Option[String] = scala.None, namespaceId: Option[String] = scala.None)(using Auth <:< scaleway.containers.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListTokensResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "containers", "v1beta1", "regions", regionPathParam, "tokens")
@@ -144,59 +163,3 @@ case class TokensApi[Auth <: scaleway.containers.Authorization] private (baseUrl
       .response(asJsonBody[ListTokensResponse])
 
 end TokensApi
-
-/** Inline enum parameters of createToken. */
-object CreateTokenEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteToken. */
-object DeleteTokenEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getToken. */
-object GetTokenEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listTokens. */
-object ListTokensEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

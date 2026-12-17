@@ -30,6 +30,14 @@ object KafkaVersionsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): KafkaVersionsApi[scaleway.kafka.Authorization.ApiKey] =
     KafkaVersionsApi(baseUrl, scaleway.kafka.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class KafkaVersionsApi[Auth <: scaleway.kafka.Authorization] private (baseUrl: String, authConfig: scaleway.kafka.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +62,7 @@ case class KafkaVersionsApi[Auth <: scaleway.kafka.Authorization] private (baseU
    * @param page The page number to return, from the paginated results.
    * @param pageSize The number of items to return.
    */
-  def listVersions(region: ListVersionsEnums.Region, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
+  def listVersions(region: KafkaVersionsApi.Region, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kafka.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVersionsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "kafka", "v1alpha1", "regions", regionPathParam, "versions")
@@ -68,13 +76,3 @@ case class KafkaVersionsApi[Auth <: scaleway.kafka.Authorization] private (baseU
       .response(asJsonBody[ListVersionsResponse])
 
 end KafkaVersionsApi
-
-/** Inline enum parameters of listVersions. */
-object ListVersionsEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

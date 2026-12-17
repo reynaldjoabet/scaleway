@@ -35,6 +35,16 @@ object InstanceSettingsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): InstanceSettingsApi[scaleway.postgremysql.Authorization.ApiKey] =
     InstanceSettingsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +68,7 @@ case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] priv
    * @param instanceId UUID of the Database Instance you want to add settings to.
    * @param addInstanceSettingsRequest 
    */
-  def addInstanceSettings(region: AddInstanceSettingsEnums.Region, instanceId: String, addInstanceSettingsRequest: AddInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddInstanceSettingsResponse]] =
+  def addInstanceSettings(region: InstanceSettingsApi.Region, instanceId: String, addInstanceSettingsRequest: AddInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddInstanceSettingsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -84,7 +94,7 @@ case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] priv
    * @param instanceId UUID of the Database Instance to delete settings from.
    * @param deleteInstanceSettingsRequest 
    */
-  def deleteInstanceSettings(region: DeleteInstanceSettingsEnums.Region, instanceId: String, deleteInstanceSettingsRequest: DeleteInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DeleteInstanceSettingsResponse]] =
+  def deleteInstanceSettings(region: InstanceSettingsApi.Region, instanceId: String, deleteInstanceSettingsRequest: DeleteInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DeleteInstanceSettingsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -110,7 +120,7 @@ case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] priv
    * @param instanceId UUID of the Database Instance where the settings must be set.
    * @param setInstanceSettingsRequest 
    */
-  def setInstanceSettings(region: SetInstanceSettingsEnums.Region, instanceId: String, setInstanceSettingsRequest: SetInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetInstanceSettingsResponse]] =
+  def setInstanceSettings(region: InstanceSettingsApi.Region, instanceId: String, setInstanceSettingsRequest: SetInstanceSettingsRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetInstanceSettingsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -124,39 +134,3 @@ case class InstanceSettingsApi[Auth <: scaleway.postgremysql.Authorization] priv
       .response(asJsonBody[SetInstanceSettingsResponse])
 
 end InstanceSettingsApi
-
-/** Inline enum parameters of addInstanceSettings. */
-object AddInstanceSettingsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteInstanceSettings. */
-object DeleteInstanceSettingsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setInstanceSettings. */
-object SetInstanceSettingsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

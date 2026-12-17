@@ -30,6 +30,17 @@ object Default:
   def withApiKeyAuth(baseUrl: String, apiKey: String): Default[scaleway.ipam.Authorization.ApiKey] =
     Default(baseUrl, scaleway.ipam.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String, authConfig: scaleway.ipam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -50,7 +61,7 @@ case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String
    * @param region The region you want to target
    * @param releaseIPSetRequest 
    */
-  def releaseIPSet(region: ReleaseIPSetEnums.Region, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def releaseIPSet(region: Default.Region, releaseIPSetRequest: ReleaseIPSetRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ip-sets", "release")
@@ -63,16 +74,3 @@ case class Default[Auth <: scaleway.ipam.Authorization] private (baseUrl: String
       .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
 
 end Default
-
-/** Inline enum parameters of releaseIPSet. */
-object ReleaseIPSetEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

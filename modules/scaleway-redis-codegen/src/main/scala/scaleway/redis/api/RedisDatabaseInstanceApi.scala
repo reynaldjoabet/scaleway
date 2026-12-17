@@ -36,6 +36,30 @@ object RedisDatabaseInstanceApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): RedisDatabaseInstanceApi[scaleway.redis.Authorization.ApiKey] =
     RedisDatabaseInstanceApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +82,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param zone The zone you want to target
    * @param createClusterRequest 
    */
-  def createCluster(zone: CreateClusterEnums.Zone, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def createCluster(zone: RedisDatabaseInstanceApi.Zone, createClusterRequest: CreateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "clusters")
@@ -82,7 +106,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param zone The zone you want to target
    * @param clusterId UUID of the Database Instance to delete. (UUID format)
    */
-  def deleteCluster(zone: DeleteClusterEnums.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def deleteCluster(zone: RedisDatabaseInstanceApi.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -105,7 +129,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param zone The zone you want to target
    * @param clusterId UUID of the cluster. (UUID format)
    */
-  def getCluster(zone: GetClusterEnums.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def getCluster(zone: RedisDatabaseInstanceApi.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -131,7 +155,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param endAt End date. (RFC 3339 format)
    * @param metricName Name of the metric to gather.
    */
-  def getClusterMetrics(zone: GetClusterMetricsEnums.Zone, clusterId: String, startAt: Option[OffsetDateTime] = scala.None, endAt: Option[OffsetDateTime] = scala.None, metricName: Option[String] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterMetricsResponse]] =
+  def getClusterMetrics(zone: RedisDatabaseInstanceApi.Zone, clusterId: String, startAt: Option[OffsetDateTime] = scala.None, endAt: Option[OffsetDateTime] = scala.None, metricName: Option[String] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ClusterMetricsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -164,7 +188,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param page 
    * @param pageSize 
    */
-  def listClusters(zone: ListClustersEnums.Zone, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[ListClustersEnums.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
+  def listClusters(zone: RedisDatabaseInstanceApi.Zone, tags: Seq[String] = Seq.empty, name: Option[String] = scala.None, orderBy: Option[RedisDatabaseInstanceApi.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, version: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClustersResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "clusters")
@@ -195,7 +219,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param clusterId UUID of the Database Instance to update. (UUID format)
    * @param migrateClusterRequest 
    */
-  def migrateCluster(zone: MigrateClusterEnums.Zone, clusterId: String, migrateClusterRequest: MigrateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def migrateCluster(zone: RedisDatabaseInstanceApi.Zone, clusterId: String, migrateClusterRequest: MigrateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -221,7 +245,7 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
    * @param clusterId UUID of the Database Instance to update. (UUID format)
    * @param updateClusterRequest 
    */
-  def updateCluster(zone: UpdateClusterEnums.Zone, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def updateCluster(zone: RedisDatabaseInstanceApi.Zone, clusterId: String, updateClusterRequest: UpdateClusterRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -235,118 +259,3 @@ case class RedisDatabaseInstanceApi[Auth <: scaleway.redis.Authorization] privat
       .response(asJsonBody[Cluster])
 
 end RedisDatabaseInstanceApi
-
-/** Inline enum parameters of createCluster. */
-object CreateClusterEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteCluster. */
-object DeleteClusterEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getCluster. */
-object GetClusterEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getClusterMetrics. */
-object GetClusterMetricsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listClusters. */
-object ListClustersEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of migrateCluster. */
-object MigrateClusterEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateCluster. */
-object UpdateClusterEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

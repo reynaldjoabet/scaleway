@@ -33,6 +33,15 @@ object SCIMApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SCIMApi[scaleway.iam.Authorization.ApiKey] =
     SCIMApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -153,7 +162,7 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
    * @param page Requested page number. Value must be greater or equal to 1.
    * @param pageSize Number of items per page. Value must be between 1 and 100.
    */
-  def listScimTokens(scimId: String, orderBy: Option[ListScimTokensEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListScimTokensResponse]] =
+  def listScimTokens(scimId: String, orderBy: Option[SCIMApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListScimTokensResponse]] =
     val scimIdPathParam = ParamEncoding.path("scim_id", scimId, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "scim", scimIdPathParam, "tokens")
@@ -167,14 +176,3 @@ case class SCIMApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String,
       .response(asJsonBody[ListScimTokensResponse])
 
 end SCIMApi
-
-/** Inline enum parameters of listScimTokens. */
-object ListScimTokensEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

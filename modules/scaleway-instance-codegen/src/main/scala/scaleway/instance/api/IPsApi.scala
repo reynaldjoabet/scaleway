@@ -36,6 +36,23 @@ object IPsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): IPsApi[scaleway.instance.Authorization.ApiKey] =
     IPsApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +75,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param zone The zone you want to target
    * @param createIpRequest 
    */
-  def createIp(zone: CreateIpEnums.Zone, createIpRequest: CreateIpRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateIpResponse]] =
+  def createIp(zone: IPsApi.Zone, createIpRequest: CreateIpRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateIpResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "ips")
@@ -82,7 +99,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param zone The zone you want to target
    * @param ip ID or address of the IP to delete.
    */
-  def deleteIp(zone: DeleteIpEnums.Zone, ip: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteIp(zone: IPsApi.Zone, ip: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val ipPathParam = ParamEncoding.path("ip", ip, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -105,7 +122,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param zone The zone you want to target
    * @param ip IP ID or address to get.
    */
-  def getIp(zone: GetIpEnums.Zone, ip: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetIpResponse]] =
+  def getIp(zone: IPsApi.Zone, ip: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetIpResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val ipPathParam = ParamEncoding.path("ip", ip, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -134,7 +151,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param page A positive integer to choose the page to return.
    * @param `type` Filter on the IP Mobility IP type (whose value should be either 'routed_ipv4' or 'routed_ipv6').
    */
-  def listIps(zone: ListIpsEnums.Zone, project: Option[String] = scala.None, organization: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, `type`: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIpsResponse]] =
+  def listIps(zone: IPsApi.Zone, project: Option[String] = scala.None, organization: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, `type`: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIpsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "ips")
@@ -164,7 +181,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param ipId ID of the IP you want to release from the Instance but retain in IPAM.
    * @param body 
    */
-  def releaseIpToIpam(zone: ReleaseIpToIpamEnums.Zone, ipId: String, body: io.circe.Json)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def releaseIpToIpam(zone: IPsApi.Zone, ipId: String, body: io.circe.Json)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -190,7 +207,7 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
    * @param ip IP ID or IP address.
    * @param updateIpRequest 
    */
-  def updateIp(zone: UpdateIpEnums.Zone, ip: String, updateIpRequest: UpdateIpRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateIpResponse]] =
+  def updateIp(zone: IPsApi.Zone, ip: String, updateIpRequest: UpdateIpRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateIpResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val ipPathParam = ParamEncoding.path("ip", ip, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -204,117 +221,3 @@ case class IPsApi[Auth <: scaleway.instance.Authorization] private (baseUrl: Str
       .response(asJsonBody[UpdateIpResponse])
 
 end IPsApi
-
-/** Inline enum parameters of createIp. */
-object CreateIpEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteIp. */
-object DeleteIpEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getIp. */
-object GetIpEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listIps. */
-object ListIpsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of releaseIpToIpam. */
-object ReleaseIpToIpamEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateIp. */
-object UpdateIpEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

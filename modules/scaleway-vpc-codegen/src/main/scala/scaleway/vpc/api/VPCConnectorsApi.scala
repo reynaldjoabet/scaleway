@@ -34,6 +34,54 @@ object VPCConnectorsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPCConnectorsApi[scaleway.vpc.Authorization.ApiKey] =
     VPCConnectorsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Status:
+    case `unknown_vpc_connector_status`
+    case `orphan`
+    case `peered`
+    case `conflict`
+
+  object Status:
+    given statusCodec: JsonValueCodec[Status] =
+      new StringEnumCodec[Status](Status.values):
+        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  /** The inline enums of listSubnetOverlaps whose names other operations of this API use with other values. */
+  object ListSubnetOverlaps:
+    enum OrderBy:
+      case `subnet_asc`
+      case `subnet_desc`
+      case `target_subnet_asc`
+      case `target_subnet_desc`
+
+    object OrderBy:
+      given orderByCodec: JsonValueCodec[OrderBy] =
+        new StringEnumCodec[OrderBy](OrderBy.values):
+          def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  /** The inline enums of listVPCConnectors whose names other operations of this API use with other values. */
+  object ListVPCConnectors:
+    enum OrderBy:
+      case `created_at_asc`
+      case `created_at_desc`
+      case `name_asc`
+      case `name_desc`
+
+    object OrderBy:
+      given orderByCodec: JsonValueCodec[OrderBy] =
+        new StringEnumCodec[OrderBy](OrderBy.values):
+          def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +104,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param createVPCConnectorRequest 
    */
-  def createVPCConnector(region: CreateVPCConnectorEnums.Region, createVPCConnectorRequest: CreateVPCConnectorRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
+  def createVPCConnector(region: VPCConnectorsApi.Region, createVPCConnectorRequest: CreateVPCConnectorRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "vpc-connectors")
@@ -80,7 +128,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param vpcConnectorId VPC connector ID. (UUID format)
    */
-  def deleteVPCConnector(region: DeleteVPCConnectorEnums.Region, vpcConnectorId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteVPCConnector(region: VPCConnectorsApi.Region, vpcConnectorId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcConnectorIdPathParam = ParamEncoding.path("vpc_connector_id", vpcConnectorId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -103,7 +151,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param region The region you want to target
    * @param vpcConnectorId VPC connector ID. (UUID format)
    */
-  def getVPCConnector(region: GetVPCConnectorEnums.Region, vpcConnectorId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
+  def getVPCConnector(region: VPCConnectorsApi.Region, vpcConnectorId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcConnectorIdPathParam = ParamEncoding.path("vpc_connector_id", vpcConnectorId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -129,7 +177,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param page Page number to return, from the paginated results.
    * @param pageSize Maximum number of Subnet overlaps to return per page.
    */
-  def listSubnetOverlaps(region: ListSubnetOverlapsEnums.Region, vpcConnectorId: String, orderBy: Option[ListSubnetOverlapsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetOverlapsResponse]] =
+  def listSubnetOverlaps(region: VPCConnectorsApi.Region, vpcConnectorId: String, orderBy: Option[VPCConnectorsApi.ListSubnetOverlaps.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSubnetOverlapsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcConnectorIdPathParam = ParamEncoding.path("vpc_connector_id", vpcConnectorId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -164,7 +212,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param targetVpcId Target VPC ID to filter for. Only connectors belonging to this target VPC will be returned. (UUID format)
    * @param status Status of the VPC connector.
    */
-  def listVPCConnectors(region: ListVPCConnectorsEnums.Region, orderBy: Option[ListVPCConnectorsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, vpcId: Option[String] = scala.None, targetVpcId: Option[String] = scala.None, status: Option[ListVPCConnectorsEnums.Status] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVPCConnectorsResponse]] =
+  def listVPCConnectors(region: VPCConnectorsApi.Region, orderBy: Option[VPCConnectorsApi.ListVPCConnectors.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, vpcId: Option[String] = scala.None, targetVpcId: Option[String] = scala.None, status: Option[VPCConnectorsApi.Status] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVPCConnectorsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "vpc-connectors")
@@ -197,7 +245,7 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
    * @param vpcConnectorId VPC connector ID. (UUID format)
    * @param updateVPCConnectorRequest 
    */
-  def updateVPCConnector(region: UpdateVPCConnectorEnums.Region, vpcConnectorId: String, updateVPCConnectorRequest: UpdateVPCConnectorRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
+  def updateVPCConnector(region: VPCConnectorsApi.Region, vpcConnectorId: String, updateVPCConnectorRequest: UpdateVPCConnectorRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPCConnector]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcConnectorIdPathParam = ParamEncoding.path("vpc_connector_id", vpcConnectorId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -211,111 +259,3 @@ case class VPCConnectorsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl
       .response(asJsonBody[VPCConnector])
 
 end VPCConnectorsApi
-
-/** Inline enum parameters of createVPCConnector. */
-object CreateVPCConnectorEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteVPCConnector. */
-object DeleteVPCConnectorEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getVPCConnector. */
-object GetVPCConnectorEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSubnetOverlaps. */
-object ListSubnetOverlapsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `subnet_asc`
-    case `subnet_desc`
-    case `target_subnet_asc`
-    case `target_subnet_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listVPCConnectors. */
-object ListVPCConnectorsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Status:
-    case `unknown_vpc_connector_status`
-    case `orphan`
-    case `peered`
-    case `conflict`
-
-  object Status:
-    given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values):
-        def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateVPCConnector. */
-object UpdateVPCConnectorEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -35,6 +35,44 @@ object PATRulesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): PATRulesApi[scaleway.vpcgw.Authorization.ApiKey] =
     PATRulesApi(baseUrl, scaleway.vpcgw.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `it-mil-1`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `public_port_asc`
+    case `public_port_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum Protocol:
+    case `unknown_protocol`
+    case `both`
+    case `tcp`
+    case `udp`
+
+  object Protocol:
+    given protocolCodec: JsonValueCodec[Protocol] =
+      new StringEnumCodec[Protocol](Protocol.values):
+        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: String, authConfig: scaleway.vpcgw.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +95,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param createPatRuleRequest 
    */
-  def createPatRule(zone: CreatePatRuleEnums.Zone, createPatRuleRequest: CreatePatRuleRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
+  def createPatRule(zone: PATRulesApi.Zone, createPatRuleRequest: CreatePatRuleRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "pat-rules")
@@ -81,7 +119,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param patRuleId ID of the PAT rule to delete. (UUID format)
    */
-  def deletePatRule(zone: DeletePatRuleEnums.Zone, patRuleId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deletePatRule(zone: PATRulesApi.Zone, patRuleId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val patRuleIdPathParam = ParamEncoding.path("pat_rule_id", patRuleId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -104,7 +142,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param patRuleId ID of the PAT rule to get. (UUID format)
    */
-  def getPatRule(zone: GetPatRuleEnums.Zone, patRuleId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
+  def getPatRule(zone: PATRulesApi.Zone, patRuleId: String)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val patRuleIdPathParam = ParamEncoding.path("pat_rule_id", patRuleId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -132,7 +170,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param privateIps Filter for PAT rules targeting these private ips.
    * @param protocol Filter for PAT rules with this protocol.
    */
-  def listPatRules(zone: ListPatRulesEnums.Zone, orderBy: Option[ListPatRulesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, gatewayIds: Seq[String] = Seq.empty, privateIps: Seq[String] = Seq.empty, protocol: Option[ListPatRulesEnums.Protocol] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPatRulesResponse]] =
+  def listPatRules(zone: PATRulesApi.Zone, orderBy: Option[PATRulesApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, gatewayIds: Seq[String] = Seq.empty, privateIps: Seq[String] = Seq.empty, protocol: Option[PATRulesApi.Protocol] = scala.None)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListPatRulesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "pat-rules")
@@ -160,7 +198,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param setPatRulesRequest 
    */
-  def setPatRules(zone: SetPatRulesEnums.Zone, setPatRulesRequest: SetPatRulesRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPatRulesResponse]] =
+  def setPatRules(zone: PATRulesApi.Zone, setPatRulesRequest: SetPatRulesRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetPatRulesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc-gw", "v2", "zones", zonePathParam, "pat-rules")
@@ -185,7 +223,7 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
    * @param patRuleId ID of the PAT rule to update. (UUID format)
    * @param updatePatRuleRequest 
    */
-  def updatePatRule(zone: UpdatePatRuleEnums.Zone, patRuleId: String, updatePatRuleRequest: UpdatePatRuleRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
+  def updatePatRule(zone: PATRulesApi.Zone, patRuleId: String, updatePatRuleRequest: UpdatePatRuleRequest)(using Auth <:< scaleway.vpcgw.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], PatRule]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val patRuleIdPathParam = ParamEncoding.path("pat_rule_id", patRuleId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -199,131 +237,3 @@ case class PATRulesApi[Auth <: scaleway.vpcgw.Authorization] private (baseUrl: S
       .response(asJsonBody[PatRule])
 
 end PATRulesApi
-
-/** Inline enum parameters of createPatRule. */
-object CreatePatRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deletePatRule. */
-object DeletePatRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getPatRule. */
-object GetPatRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listPatRules. */
-object ListPatRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `public_port_asc`
-    case `public_port_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum Protocol:
-    case `unknown_protocol`
-    case `both`
-    case `tcp`
-    case `udp`
-
-  object Protocol:
-    given protocolCodec: JsonValueCodec[Protocol] =
-      new StringEnumCodec[Protocol](Protocol.values):
-        def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setPatRules. */
-object SetPatRulesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updatePatRule. */
-object UpdatePatRuleEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `it-mil-1`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

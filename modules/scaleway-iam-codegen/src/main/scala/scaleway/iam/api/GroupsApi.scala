@@ -37,6 +37,19 @@ object GroupsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): GroupsApi[scaleway.iam.Authorization.ApiKey] =
     GroupsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -178,7 +191,7 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param groupIds Filter by a list of group IDs.
    * @param tag Filter by tags containing a given string.
    */
-  def listGroups(orderBy: Option[ListGroupsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, applicationIds: Seq[String] = Seq.empty, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGroupsResponse]] =
+  def listGroups(orderBy: Option[GroupsApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, applicationIds: Seq[String] = Seq.empty, userIds: Seq[String] = Seq.empty, groupIds: Seq[String] = Seq.empty, tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListGroupsResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "groups")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -269,18 +282,3 @@ case class GroupsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
       .response(asJsonBody[Group])
 
 end GroupsApi
-
-/** Inline enum parameters of listGroups. */
-object ListGroupsEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

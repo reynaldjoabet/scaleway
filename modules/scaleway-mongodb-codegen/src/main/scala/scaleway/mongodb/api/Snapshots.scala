@@ -35,6 +35,27 @@ object Snapshots:
   def withApiKeyAuth(baseUrl: String, apiKey: String): Snapshots[scaleway.mongodb.Authorization.ApiKey] =
     Snapshots(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `expires_at_asc`
+    case `expires_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +78,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param region The region you want to target
    * @param createSnapshotRequest 
    */
-  def createSnapshot(region: CreateSnapshotEnums.Region, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def createSnapshot(region: Snapshots.Region, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "snapshots")
@@ -81,7 +102,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param region The region you want to target
    * @param snapshotId UUID of the snapshot.
    */
-  def deleteSnapshot(region: DeleteSnapshotEnums.Region, snapshotId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def deleteSnapshot(region: Snapshots.Region, snapshotId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -104,7 +125,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param region The region you want to target
    * @param snapshotId UUID of the snapshot.
    */
-  def getSnapshot(region: GetSnapshotEnums.Region, snapshotId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def getSnapshot(region: Snapshots.Region, snapshotId: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -133,7 +154,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param page 
    * @param pageSize 
    */
-  def listSnapshots(region: ListSnapshotsEnums.Region, instanceId: Option[String] = scala.None, name: Option[String] = scala.None, orderBy: Option[ListSnapshotsEnums.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
+  def listSnapshots(region: Snapshots.Region, instanceId: Option[String] = scala.None, name: Option[String] = scala.None, orderBy: Option[Snapshots.OrderBy] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "snapshots")
@@ -163,7 +184,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param snapshotId UUID of the snapshot.
    * @param restoreSnapshotRequest 
    */
-  def restoreSnapshot(region: RestoreSnapshotEnums.Region, snapshotId: String, restoreSnapshotRequest: RestoreSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def restoreSnapshot(region: Snapshots.Region, snapshotId: String, restoreSnapshotRequest: RestoreSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -189,7 +210,7 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param snapshotId UUID of the Snapshot.
    * @param updateSnapshotRequest 
    */
-  def updateSnapshot(region: UpdateSnapshotEnums.Region, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def updateSnapshot(region: Snapshots.Region, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -203,75 +224,3 @@ case class Snapshots[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
       .response(asJsonBody[Snapshot])
 
 end Snapshots
-
-/** Inline enum parameters of createSnapshot. */
-object CreateSnapshotEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteSnapshot. */
-object DeleteSnapshotEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getSnapshot. */
-object GetSnapshotEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSnapshots. */
-object ListSnapshotsEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `expires_at_asc`
-    case `expires_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreSnapshot. */
-object RestoreSnapshotEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateSnapshot. */
-object UpdateSnapshotEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

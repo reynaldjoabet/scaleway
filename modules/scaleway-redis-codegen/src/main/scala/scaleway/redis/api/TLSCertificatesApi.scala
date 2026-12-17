@@ -32,6 +32,19 @@ object TLSCertificatesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): TLSCertificatesApi[scaleway.redis.Authorization.ApiKey] =
     TLSCertificatesApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +67,7 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
    * @param zone The zone you want to target
    * @param clusterId UUID of the cluster. (UUID format)
    */
-  def getClusterCertificate(zone: GetClusterCertificateEnums.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
+  def getClusterCertificate(zone: TLSCertificatesApi.Zone, clusterId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], File]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -78,7 +91,7 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
    * @param clusterId UUID of the cluster. (UUID format)
    * @param body 
    */
-  def renewClusterCertificate(zone: RenewClusterCertificateEnums.Zone, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def renewClusterCertificate(zone: TLSCertificatesApi.Zone, clusterId: String, body: io.circe.Json)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -92,33 +105,3 @@ case class TLSCertificatesApi[Auth <: scaleway.redis.Authorization] private (bas
       .response(asJsonBody[Cluster])
 
 end TLSCertificatesApi
-
-/** Inline enum parameters of getClusterCertificate. */
-object GetClusterCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of renewClusterCertificate. */
-object RenewClusterCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

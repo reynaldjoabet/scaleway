@@ -30,6 +30,21 @@ object LoadBalancerTypesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): LoadBalancerTypesApi[scaleway.lb.Authorization.ApiKey] =
     LoadBalancerTypesApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +68,7 @@ case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (base
    * @param page The page number to return, from the paginated results.
    * @param pageSize The number of items to return.
    */
-  def listLbTypes(zone: ListLbTypesEnums.Zone, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
+  def listLbTypes(zone: LoadBalancerTypesApi.Zone, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListLbTypesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "lb", "v1", "zones", zonePathParam, "lb-types")
@@ -66,20 +81,3 @@ case class LoadBalancerTypesApi[Auth <: scaleway.lb.Authorization] private (base
       .response(asJsonBody[ListLbTypesResponse])
 
 end LoadBalancerTypesApi
-
-/** Inline enum parameters of listLbTypes. */
-object ListLbTypesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

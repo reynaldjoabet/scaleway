@@ -36,6 +36,19 @@ object EndpointsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): EndpointsApi[scaleway.redis.Authorization.ApiKey] =
     EndpointsApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +72,7 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param clusterId UUID of the Database Instance you want to add endpoints to. (UUID format)
    * @param addEndpointsRequest 
    */
-  def addEndpoints(zone: AddEndpointsEnums.Zone, clusterId: String, addEndpointsRequest: AddEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddEndpointsResponse]] =
+  def addEndpoints(zone: EndpointsApi.Zone, clusterId: String, addEndpointsRequest: AddEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddEndpointsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -84,7 +97,7 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param endpointId UUID of the endpoint you want to delete. (UUID format)
    */
-  def deleteEndpoint(zone: DeleteEndpointEnums.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
+  def deleteEndpoint(zone: EndpointsApi.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Cluster]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -107,7 +120,7 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param zone The zone you want to target
    * @param endpointId UUID of the endpoint you want to get. (UUID format)
    */
-  def getEndpoint(zone: GetEndpointEnums.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+  def getEndpoint(zone: EndpointsApi.Zone, endpointId: String)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -131,7 +144,7 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param clusterId UUID of the Database Instance where the endpoints have to be set. (UUID format)
    * @param setEndpointsRequest 
    */
-  def setEndpoints(zone: SetEndpointsEnums.Zone, clusterId: String, setEndpointsRequest: SetEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetEndpointsResponse]] =
+  def setEndpoints(zone: EndpointsApi.Zone, clusterId: String, setEndpointsRequest: SetEndpointsRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetEndpointsResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val clusterIdPathParam = ParamEncoding.path("cluster_id", clusterId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -157,7 +170,7 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
    * @param endpointId UUID of the endpoint you want to get. (UUID format)
    * @param updateEndpointRequest 
    */
-  def updateEndpoint(zone: UpdateEndpointEnums.Zone, endpointId: String, updateEndpointRequest: UpdateEndpointRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
+  def updateEndpoint(zone: EndpointsApi.Zone, endpointId: String, updateEndpointRequest: UpdateEndpointRequest)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Endpoint]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val endpointIdPathParam = ParamEncoding.path("endpoint_id", endpointId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -171,78 +184,3 @@ case class EndpointsApi[Auth <: scaleway.redis.Authorization] private (baseUrl: 
       .response(asJsonBody[Endpoint])
 
 end EndpointsApi
-
-/** Inline enum parameters of addEndpoints. */
-object AddEndpointsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteEndpoint. */
-object DeleteEndpointEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getEndpoint. */
-object GetEndpointEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setEndpoints. */
-object SetEndpointsEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateEndpoint. */
-object UpdateEndpointEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -38,250 +38,6 @@ object IPs:
   def withApiKeyAuth(baseUrl: String, apiKey: String): IPs[scaleway.ipam.Authorization.ApiKey] =
     IPs(baseUrl, scaleway.ipam.Authorization.ApiKey(apiKey))
 
-case class IPs[Auth <: scaleway.ipam.Authorization] private (baseUrl: String, authConfig: scaleway.ipam.Authorization):
-  // parsed once, not for every request: parsing costs more than building the rest of most requests
-  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
-
-  def withApiKeyAuth(apiKey: String): IPs[scaleway.ipam.Authorization.ApiKey] =
-    copy(authConfig = scaleway.ipam.Authorization.ApiKey(apiKey))
-
-  def withNoAuth: IPs[scaleway.ipam.Authorization.NoAuthorization.type] =
-    copy(authConfig = scaleway.ipam.Authorization.NoAuthorization)
-
-  /**
-   * Attach an existing reserved private IP from a Private Network subnet to a custom, named resource via its MAC address. An example of a custom resource is a virtual machine hosted on an Elastic Metal server. Do not use this method for attaching IP addresses to standard Scaleway resources as it will fail - see the relevant product API for an equivalent method.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   * @param attachIPRequest 
-   */
-  def attachIP(region: AttachIPEnums.Region, ipId: String, attachIPRequest: AttachIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "attach")
-
-    basicRequest
-      .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(attachIPRequest))
-      .response(asJsonBody[IP])
-
-  /**
-   * Reserve a new IP from the specified source. Currently IPs can only be reserved from a Private Network.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param bookIPRequest 
-   */
-  def bookIP(region: BookIPEnums.Region, bookIPRequest: BookIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips")
-
-    basicRequest
-      .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(bookIPRequest))
-      .response(asJsonBody[IP])
-
-  /**
-   * Detach a private IP from a custom resource. An example of a custom resource is a virtual machine hosted on an Elastic Metal server. Do not use this method for detaching IP addresses from standard Scaleway resources (e.g. Instances, Load Balancers) as it will fail - see the relevant product API for an equivalent method.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   * @param detachIPRequest 
-   */
-  def detachIP(region: DetachIPEnums.Region, ipId: String, detachIPRequest: DetachIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "detach")
-
-    basicRequest
-      .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(detachIPRequest))
-      .response(asJsonBody[IP])
-
-  /**
-   * Retrieve details of an existing IP, specified by its IP ID.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   */
-  def getIP(region: GetIPEnums.Region, ipId: String)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
-
-    basicRequest
-      .method(Method.GET, requestURL)
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJsonBody[IP])
-
-  /**
-   * List existing IPs in the specified region using various filters. For example, you can filter for IPs within a specified Private Network, or for public IPs within a specified Project. By default, the IPs returned in the list are ordered by creation date in ascending order, though this can be modified via the order_by field.
-   * 
-   * Expected answers:
-   *   code 200 : ListIPsResponse ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param orderBy Sort order of the returned IPs.
-   * @param page Page number to return, from the paginated results.
-   * @param pageSize Maximum number of IPs to return per page.
-   * @param projectId Project ID to filter for. Only IPs belonging to this Project will be returned. (UUID format)
-   * @param vpcId VPC ID to filter for. Only IPs owned by resources in this VPC will be returned.
-   * @param attached Defines whether to filter only for IPs which are attached to a resource.
-   * @param resourceName Attached resource name to filter for, only IPs attached to a resource with this string within their name will be returned.
-   * @param resourceId Resource ID to filter for. Only IPs attached to this resource will be returned. (UUID format)
-   * @param resourceIds Resource IDs to filter for. Only IPs attached to at least one of these resources will be returned.
-   * @param resourceType Resource type to filter for. Only IPs attached to this type of resource will be returned.
-   * @param resourceTypes Resource types to filter for. Only IPs attached to these types of resources will be returned.
-   * @param macAddress MAC address to filter for. Only IPs attached to a resource with this MAC address will be returned.
-   * @param tags Tags to filter for, only IPs with one or more matching tags will be returned.
-   * @param organizationId Organization ID to filter for. Only IPs belonging to this Organization will be returned. (UUID format)
-   * @param isIpv6 Defines whether to filter only for IPv4s or IPv6s.
-   * @param ipIds IP IDs to filter for. Only IPs with these UUIDs will be returned.
-   */
-  def listIPs(region: ListIPsEnums.Region, orderBy: Option[ListIPsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, projectId: Option[String] = scala.None, vpcId: Option[String] = scala.None, attached: Option[Boolean] = scala.None, resourceName: Option[String] = scala.None, resourceId: Option[String] = scala.None, resourceIds: Seq[String] = Seq.empty, resourceType: Option[ListIPsEnums.ResourceType] = scala.None, resourceTypes: Seq[ModelType] = Seq.empty, macAddress: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, isIpv6: Option[Boolean] = scala.None, ipIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIPsResponse]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips")
-        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("vpc_id", vpcId, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("attached", attached, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_name", resourceName, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_id", resourceId, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_ids", resourceIds, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_type", resourceType, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("resource_types", resourceTypes, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("mac_address", macAddress, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("is_ipv6", isIpv6, ParamStyle.FORM, true))
-        .addQuerySegments(ParamEncoding.query("ip_ids", ipIds, ParamStyle.FORM, true))
-
-    basicRequest
-      .method(Method.GET, requestURL)
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .response(asJsonBody[ListIPsResponse])
-
-  /**
-   * Move an existing reserved private IP from one custom resource (e.g. a virtual machine hosted on an Elastic Metal server) to another custom resource. This will detach it from the first resource, and attach it to the second. Do not use this method for moving IP addresses between standard Scaleway resources (e.g. Instances, Load Balancers) as it will fail - see the relevant product API for an equivalent method.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   * @param moveIPRequest 
-   */
-  def moveIP(region: MoveIPEnums.Region, ipId: String, moveIPRequest: MoveIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "move")
-
-    basicRequest
-      .method(Method.POST, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(moveIPRequest))
-      .response(asJsonBody[IP])
-
-  /**
-   * Release an IP not currently attached to a resource, and returns it to the available IP pool.
-   * 
-   * Expected answers:
-   *   code 204 :  ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   * @param body 
-   */
-  def releaseIP(region: ReleaseIPEnums.Region, ipId: String, body: io.circe.Json)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
-
-    basicRequest
-      .method(Method.DELETE, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(body))
-      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
-
-  /**
-   * Update parameters including tags of the specified IP.
-   * 
-   * Expected answers:
-   *   code 200 : IP ()
-   * 
-   * Available security schemes:
-   *   scaleway (apiKey)
-   * 
-   * @param region The region you want to target
-   * @param ipId IP ID. (UUID format)
-   * @param updateIPRequest 
-   */
-  def updateIP(region: UpdateIPEnums.Region, ipId: String, updateIPRequest: UpdateIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
-    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
-    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
-    val requestURL =
-      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
-
-    basicRequest
-      .method(Method.PATCH, requestURL)
-      .contentType("application/json")
-      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
-      .body(jsonBody(updateIPRequest))
-      .response(asJsonBody[IP])
-
-end IPs
-
-/** Inline enum parameters of attachIP. */
-object AttachIPEnums:
   enum Region:
     case `fr-par`
     case `it-mil`
@@ -293,57 +49,6 @@ object AttachIPEnums:
       new StringEnumCodec[Region](Region.values):
         def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 
-/** Inline enum parameters of bookIP. */
-object BookIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of detachIP. */
-object DetachIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getIP. */
-object GetIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listIPs. */
-object ListIPsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OrderBy:
     case `created_at_desc`
     case `created_at_asc`
@@ -360,6 +65,7 @@ object ListIPsEnums:
     given orderByCodec: JsonValueCodec[OrderBy] =
       new StringEnumCodec[OrderBy](OrderBy.values):
         def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
   enum ResourceType:
     case `unknown_type`
     case `custom`
@@ -398,41 +104,244 @@ object ListIPsEnums:
       new StringEnumCodec[ResourceType](ResourceType.values):
         def encodeValue(x: ResourceType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 
-/** Inline enum parameters of moveIP. */
-object MoveIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
+case class IPs[Auth <: scaleway.ipam.Authorization] private (baseUrl: String, authConfig: scaleway.ipam.Authorization):
+  // parsed once, not for every request: parsing costs more than building the rest of most requests
+  private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
 
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  def withApiKeyAuth(apiKey: String): IPs[scaleway.ipam.Authorization.ApiKey] =
+    copy(authConfig = scaleway.ipam.Authorization.ApiKey(apiKey))
 
-/** Inline enum parameters of releaseIP. */
-object ReleaseIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
+  def withNoAuth: IPs[scaleway.ipam.Authorization.NoAuthorization.type] =
+    copy(authConfig = scaleway.ipam.Authorization.NoAuthorization)
 
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  /**
+   * Attach an existing reserved private IP from a Private Network subnet to a custom, named resource via its MAC address. An example of a custom resource is a virtual machine hosted on an Elastic Metal server. Do not use this method for attaching IP addresses to standard Scaleway resources as it will fail - see the relevant product API for an equivalent method.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   * @param attachIPRequest 
+   */
+  def attachIP(region: IPs.Region, ipId: String, attachIPRequest: AttachIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "attach")
 
-/** Inline enum parameters of updateIP. */
-object UpdateIPEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(attachIPRequest))
+      .response(asJsonBody[IP])
 
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+  /**
+   * Reserve a new IP from the specified source. Currently IPs can only be reserved from a Private Network.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param bookIPRequest 
+   */
+  def bookIP(region: IPs.Region, bookIPRequest: BookIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(bookIPRequest))
+      .response(asJsonBody[IP])
+
+  /**
+   * Detach a private IP from a custom resource. An example of a custom resource is a virtual machine hosted on an Elastic Metal server. Do not use this method for detaching IP addresses from standard Scaleway resources (e.g. Instances, Load Balancers) as it will fail - see the relevant product API for an equivalent method.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   * @param detachIPRequest 
+   */
+  def detachIP(region: IPs.Region, ipId: String, detachIPRequest: DetachIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "detach")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(detachIPRequest))
+      .response(asJsonBody[IP])
+
+  /**
+   * Retrieve details of an existing IP, specified by its IP ID.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   */
+  def getIP(region: IPs.Region, ipId: String)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .response(asJsonBody[IP])
+
+  /**
+   * List existing IPs in the specified region using various filters. For example, you can filter for IPs within a specified Private Network, or for public IPs within a specified Project. By default, the IPs returned in the list are ordered by creation date in ascending order, though this can be modified via the order_by field.
+   * 
+   * Expected answers:
+   *   code 200 : ListIPsResponse ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param orderBy Sort order of the returned IPs.
+   * @param page Page number to return, from the paginated results.
+   * @param pageSize Maximum number of IPs to return per page.
+   * @param projectId Project ID to filter for. Only IPs belonging to this Project will be returned. (UUID format)
+   * @param vpcId VPC ID to filter for. Only IPs owned by resources in this VPC will be returned.
+   * @param attached Defines whether to filter only for IPs which are attached to a resource.
+   * @param resourceName Attached resource name to filter for, only IPs attached to a resource with this string within their name will be returned.
+   * @param resourceId Resource ID to filter for. Only IPs attached to this resource will be returned. (UUID format)
+   * @param resourceIds Resource IDs to filter for. Only IPs attached to at least one of these resources will be returned.
+   * @param resourceType Resource type to filter for. Only IPs attached to this type of resource will be returned.
+   * @param resourceTypes Resource types to filter for. Only IPs attached to these types of resources will be returned.
+   * @param macAddress MAC address to filter for. Only IPs attached to a resource with this MAC address will be returned.
+   * @param tags Tags to filter for, only IPs with one or more matching tags will be returned.
+   * @param organizationId Organization ID to filter for. Only IPs belonging to this Organization will be returned. (UUID format)
+   * @param isIpv6 Defines whether to filter only for IPv4s or IPv6s.
+   * @param ipIds IP IDs to filter for. Only IPs with these UUIDs will be returned.
+   */
+  def listIPs(region: IPs.Region, orderBy: Option[IPs.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, projectId: Option[String] = scala.None, vpcId: Option[String] = scala.None, attached: Option[Boolean] = scala.None, resourceName: Option[String] = scala.None, resourceId: Option[String] = scala.None, resourceIds: Seq[String] = Seq.empty, resourceType: Option[IPs.ResourceType] = scala.None, resourceTypes: Seq[ModelType] = Seq.empty, macAddress: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, isIpv6: Option[Boolean] = scala.None, ipIds: Seq[String] = Seq.empty)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListIPsResponse]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips")
+        .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page", page, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("page_size", pageSize, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("project_id", projectId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("vpc_id", vpcId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("attached", attached, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("resource_name", resourceName, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("resource_id", resourceId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("resource_ids", resourceIds, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("resource_type", resourceType, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("resource_types", resourceTypes, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("mac_address", macAddress, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("tags", tags, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("organization_id", organizationId, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("is_ipv6", isIpv6, ParamStyle.FORM, true))
+        .addQuerySegments(ParamEncoding.query("ip_ids", ipIds, ParamStyle.FORM, true))
+
+    basicRequest
+      .method(Method.GET, requestURL)
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .response(asJsonBody[ListIPsResponse])
+
+  /**
+   * Move an existing reserved private IP from one custom resource (e.g. a virtual machine hosted on an Elastic Metal server) to another custom resource. This will detach it from the first resource, and attach it to the second. Do not use this method for moving IP addresses between standard Scaleway resources (e.g. Instances, Load Balancers) as it will fail - see the relevant product API for an equivalent method.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   * @param moveIPRequest 
+   */
+  def moveIP(region: IPs.Region, ipId: String, moveIPRequest: MoveIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam, "move")
+
+    basicRequest
+      .method(Method.POST, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(moveIPRequest))
+      .response(asJsonBody[IP])
+
+  /**
+   * Release an IP not currently attached to a resource, and returns it to the available IP pool.
+   * 
+   * Expected answers:
+   *   code 204 :  ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   * @param body 
+   */
+  def releaseIP(region: IPs.Region, ipId: String, body: io.circe.Json)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
+
+    basicRequest
+      .method(Method.DELETE, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(body))
+      .response(asString.mapWithMetadata(ResponseAs.deserializeRightWithError(_ => Right(()))))
+
+  /**
+   * Update parameters including tags of the specified IP.
+   * 
+   * Expected answers:
+   *   code 200 : IP ()
+   * 
+   * Available security schemes:
+   *   scaleway (apiKey)
+   * 
+   * @param region The region you want to target
+   * @param ipId IP ID. (UUID format)
+   * @param updateIPRequest 
+   */
+  def updateIP(region: IPs.Region, ipId: String, updateIPRequest: UpdateIPRequest)(using Auth <:< scaleway.ipam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], IP]] =
+    val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
+    val ipIdPathParam = ParamEncoding.path("ip_id", ipId, ParamStyle.SIMPLE, false)
+    val requestURL =
+      ParamEncoding.url(baseUri, "ipam", "v1", "regions", regionPathParam, "ips", ipIdPathParam)
+
+    basicRequest
+      .method(Method.PATCH, requestURL)
+      .contentType("application/json")
+      .auth(authConfig, scaleway.ipam.ApiKeyLocation.HEADER, "X-Auth-Token")
+      .body(jsonBody(updateIPRequest))
+      .response(asJsonBody[IP])
+
+end IPs

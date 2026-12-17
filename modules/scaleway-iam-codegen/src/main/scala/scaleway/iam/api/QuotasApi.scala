@@ -31,6 +31,15 @@ object QuotasApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): QuotasApi[scaleway.iam.Authorization.ApiKey] =
     QuotasApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -79,7 +88,7 @@ case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
    * @param page Page number. Value must be greater than 1.
    * @param quotumNames List of quotum names to filter from.
    */
-  def listQuota(organizationId: String, orderBy: Option[ListQuotaEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, quotumNames: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListQuotaResponse]] =
+  def listQuota(organizationId: String, orderBy: Option[QuotasApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, quotumNames: Seq[String] = Seq.empty)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListQuotaResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "quota")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -94,14 +103,3 @@ case class QuotasApi[Auth <: scaleway.iam.Authorization] private (baseUrl: Strin
       .response(asJsonBody[ListQuotaResponse])
 
 end QuotasApi
-
-/** Inline enum parameters of listQuota. */
-object ListQuotaEnums:
-  enum OrderBy:
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

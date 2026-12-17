@@ -34,6 +34,28 @@ object VPCsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VPCsApi[scaleway.vpc.Authorization.ApiKey] =
     VPCsApi(baseUrl, scaleway.vpc.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String, authConfig: scaleway.vpc.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +78,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param region The region you want to target
    * @param createVPCRequest 
    */
-  def createVPC(region: CreateVPCEnums.Region, createVPCRequest: CreateVPCRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
+  def createVPC(region: VPCsApi.Region, createVPCRequest: CreateVPCRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "vpcs")
@@ -80,7 +102,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param region The region you want to target
    * @param vpcId VPC ID. (UUID format)
    */
-  def deleteVPC(region: DeleteVPCEnums.Region, vpcId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteVPC(region: VPCsApi.Region, vpcId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -104,7 +126,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param vpcId VPC ID. (UUID format)
    * @param body 
    */
-  def enableRouting(region: EnableRoutingEnums.Region, vpcId: String, body: io.circe.Json)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
+  def enableRouting(region: VPCsApi.Region, vpcId: String, body: io.circe.Json)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -129,7 +151,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param region The region you want to target
    * @param vpcId VPC ID. (UUID format)
    */
-  def getVPC(region: GetVPCEnums.Region, vpcId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
+  def getVPC(region: VPCsApi.Region, vpcId: String)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -160,7 +182,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param isDefault Defines whether to filter only for VPCs which are the default one for their Project.
    * @param routingEnabled Defines whether to filter only for VPCs which route traffic between their Private Networks.
    */
-  def listVPCs(region: ListVPCsEnums.Region, orderBy: Option[ListVPCsEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, isDefault: Option[Boolean] = scala.None, routingEnabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVPCsResponse]] =
+  def listVPCs(region: VPCsApi.Region, orderBy: Option[VPCsApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, isDefault: Option[Boolean] = scala.None, routingEnabled: Option[Boolean] = scala.None)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVPCsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "vpc", "v2", "regions", regionPathParam, "vpcs")
@@ -192,7 +214,7 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
    * @param vpcId VPC ID. (UUID format)
    * @param updateVPCRequest 
    */
-  def updateVPC(region: UpdateVPCEnums.Region, vpcId: String, updateVPCRequest: UpdateVPCRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
+  def updateVPC(region: VPCsApi.Region, vpcId: String, updateVPCRequest: UpdateVPCRequest)(using Auth <:< scaleway.vpc.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], VPC]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val vpcIdPathParam = ParamEncoding.path("vpc_id", vpcId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -206,91 +228,3 @@ case class VPCsApi[Auth <: scaleway.vpc.Authorization] private (baseUrl: String,
       .response(asJsonBody[VPC])
 
 end VPCsApi
-
-/** Inline enum parameters of createVPC. */
-object CreateVPCEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteVPC. */
-object DeleteVPCEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of enableRouting. */
-object EnableRoutingEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getVPC. */
-object GetVPCEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listVPCs. */
-object ListVPCsEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateVPC. */
-object UpdateVPCEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

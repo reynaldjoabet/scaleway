@@ -35,6 +35,29 @@ object SnapshotsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SnapshotsApi[scaleway.postgremysql.Authorization.ApiKey] =
     SnapshotsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+    case `expires_at_asc`
+    case `expires_at_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -58,7 +81,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param snapshotId Block snapshot of the Database Instance.
    * @param createInstanceFromSnapshotRequest 
    */
-  def createInstanceFromSnapshot(region: CreateInstanceFromSnapshotEnums.Region, snapshotId: String, createInstanceFromSnapshotRequest: CreateInstanceFromSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
+  def createInstanceFromSnapshot(region: SnapshotsApi.Region, snapshotId: String, createInstanceFromSnapshotRequest: CreateInstanceFromSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Instance]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -84,7 +107,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param instanceId UUID of the Database Instance.
    * @param createSnapshotRequest 
    */
-  def createSnapshot(region: CreateSnapshotEnums.Region, instanceId: String, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def createSnapshot(region: SnapshotsApi.Region, instanceId: String, createSnapshotRequest: CreateSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -109,7 +132,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param region The region you want to target
    * @param snapshotId UUID of the snapshot to delete.
    */
-  def deleteSnapshot(region: DeleteSnapshotEnums.Region, snapshotId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def deleteSnapshot(region: SnapshotsApi.Region, snapshotId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -132,7 +155,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param region The region you want to target
    * @param snapshotId UUID of the snapshot.
    */
-  def getSnapshot(region: GetSnapshotEnums.Region, snapshotId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def getSnapshot(region: SnapshotsApi.Region, snapshotId: String)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -161,7 +184,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param page 
    * @param pageSize 
    */
-  def listSnapshots(region: ListSnapshotsEnums.Region, name: Option[String] = scala.None, orderBy: Option[ListSnapshotsEnums.OrderBy] = scala.None, instanceId: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
+  def listSnapshots(region: SnapshotsApi.Region, name: Option[String] = scala.None, orderBy: Option[SnapshotsApi.OrderBy] = scala.None, instanceId: Option[String] = scala.None, organizationId: Option[String] = scala.None, projectId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSnapshotsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "rdb", "v1", "regions", regionPathParam, "snapshots")
@@ -191,7 +214,7 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
    * @param snapshotId UUID of the snapshot to update.
    * @param updateSnapshotRequest 
    */
-  def updateSnapshot(region: UpdateSnapshotEnums.Region, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
+  def updateSnapshot(region: SnapshotsApi.Region, snapshotId: String, updateSnapshotRequest: UpdateSnapshotRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Snapshot]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val snapshotIdPathParam = ParamEncoding.path("snapshot_id", snapshotId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -205,87 +228,3 @@ case class SnapshotsApi[Auth <: scaleway.postgremysql.Authorization] private (ba
       .response(asJsonBody[Snapshot])
 
 end SnapshotsApi
-
-/** Inline enum parameters of createInstanceFromSnapshot. */
-object CreateInstanceFromSnapshotEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of createSnapshot. */
-object CreateSnapshotEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteSnapshot. */
-object DeleteSnapshotEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getSnapshot. */
-object GetSnapshotEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSnapshots. */
-object ListSnapshotsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-    case `expires_at_asc`
-    case `expires_at_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateSnapshot. */
-object UpdateSnapshotEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -33,6 +33,28 @@ object RoutingPoliciesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): RoutingPoliciesApi[scaleway.s2svpn.Authorization.ApiKey] =
     RoutingPoliciesApi(baseUrl, scaleway.s2svpn.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `it-mil`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (baseUrl: String, authConfig: scaleway.s2svpn.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -55,7 +77,7 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param region The region you want to target
    * @param createRoutingPolicyRequest 
    */
-  def createRoutingPolicy(region: CreateRoutingPolicyEnums.Region, createRoutingPolicyRequest: CreateRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
+  def createRoutingPolicy(region: RoutingPoliciesApi.Region, createRoutingPolicyRequest: CreateRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "routing-policies")
@@ -79,7 +101,7 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param region The region you want to target
    * @param routingPolicyId ID of the routing policy to delete. (UUID format)
    */
-  def deleteRoutingPolicy(region: DeleteRoutingPolicyEnums.Region, routingPolicyId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteRoutingPolicy(region: RoutingPoliciesApi.Region, routingPolicyId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val routingPolicyIdPathParam = ParamEncoding.path("routing_policy_id", routingPolicyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -102,7 +124,7 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param region The region you want to target
    * @param routingPolicyId ID of the routing policy to get. (UUID format)
    */
-  def getRoutingPolicy(region: GetRoutingPolicyEnums.Region, routingPolicyId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
+  def getRoutingPolicy(region: RoutingPoliciesApi.Region, routingPolicyId: String)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val routingPolicyIdPathParam = ParamEncoding.path("routing_policy_id", routingPolicyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -132,7 +154,7 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param tags Tags to filter for.
    * @param ipv6 Filter for the routing policies based on IP prefixes version.
    */
-  def listRoutingPolicies(region: ListRoutingPoliciesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[ListRoutingPoliciesEnums.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, ipv6: Option[Boolean] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRoutingPoliciesResponse]] =
+  def listRoutingPolicies(region: RoutingPoliciesApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, orderBy: Option[RoutingPoliciesApi.OrderBy] = scala.None, projectId: Option[String] = scala.None, organizationId: Option[String] = scala.None, name: Option[String] = scala.None, tags: Seq[String] = Seq.empty, ipv6: Option[Boolean] = scala.None)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListRoutingPoliciesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "s2s-vpn", "v1alpha1", "regions", regionPathParam, "routing-policies")
@@ -163,7 +185,7 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
    * @param routingPolicyId ID of the routing policy to update. (UUID format)
    * @param updateRoutingPolicyRequest 
    */
-  def updateRoutingPolicy(region: UpdateRoutingPolicyEnums.Region, routingPolicyId: String, updateRoutingPolicyRequest: UpdateRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
+  def updateRoutingPolicy(region: RoutingPoliciesApi.Region, routingPolicyId: String, updateRoutingPolicyRequest: UpdateRoutingPolicyRequest)(using Auth <:< scaleway.s2svpn.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], RoutingPolicy]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val routingPolicyIdPathParam = ParamEncoding.path("routing_policy_id", routingPolicyId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -177,78 +199,3 @@ case class RoutingPoliciesApi[Auth <: scaleway.s2svpn.Authorization] private (ba
       .response(asJsonBody[RoutingPolicy])
 
 end RoutingPoliciesApi
-
-/** Inline enum parameters of createRoutingPolicy. */
-object CreateRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteRoutingPolicy. */
-object DeleteRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getRoutingPolicy. */
-object GetRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listRoutingPolicies. */
-object ListRoutingPoliciesEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateRoutingPolicy. */
-object UpdateRoutingPolicyEnums:
-  enum Region:
-    case `fr-par`
-    case `it-mil`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

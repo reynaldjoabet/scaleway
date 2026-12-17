@@ -37,6 +37,36 @@ object VolumesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): VolumesApi[scaleway.instance.Authorization.ApiKey] =
     VolumesApi(baseUrl, scaleway.instance.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `fr-par-3`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+    case `it-mil-1`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum VolumeType:
+    case `l_ssd`
+    case `b_ssd`
+    case `unified`
+    case `scratch`
+    case `sbs_volume`
+    case `sbs_snapshot`
+
+  object VolumeType:
+    given volumeTypeCodec: JsonValueCodec[VolumeType] =
+      new StringEnumCodec[VolumeType](VolumeType.values):
+        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl: String, authConfig: scaleway.instance.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +89,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param zone The zone you want to target
    * @param createVolumeRequest 
    */
-  def createVolume(zone: CreateVolumeEnums.Zone, createVolumeRequest: CreateVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateVolumeResponse]] =
+  def createVolume(zone: VolumesApi.Zone, createVolumeRequest: CreateVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], CreateVolumeResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "volumes")
@@ -83,7 +113,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param zone The zone you want to target
    * @param volumeId UUID of the volume you want to delete.
    */
-  def deleteVolume(zone: DeleteVolumeEnums.Zone, volumeId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteVolume(zone: VolumesApi.Zone, volumeId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val volumeIdPathParam = ParamEncoding.path("volume_id", volumeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -106,7 +136,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param zone The zone you want to target
    * @param volumeId UUID of the volume you want to get.
    */
-  def getVolume(zone: GetVolumeEnums.Zone, volumeId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetVolumeResponse]] =
+  def getVolume(zone: VolumesApi.Zone, volumeId: String)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], GetVolumeResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val volumeIdPathParam = ParamEncoding.path("volume_id", volumeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -135,7 +165,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param tags Filter volumes with these exact tags (to filter with several tags, use commas to separate them).
    * @param name Filter volume by name (for eg. \"vol\" will return \"myvolume\" but not \"data\").
    */
-  def listVolumes(zone: ListVolumesEnums.Zone, volumeType: Option[ListVolumesEnums.VolumeType] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVolumesResponse]] =
+  def listVolumes(zone: VolumesApi.Zone, volumeType: Option[VolumesApi.VolumeType] = scala.None, perPage: Option[Int] = scala.None, page: Option[Int] = scala.None, organization: Option[String] = scala.None, project: Option[String] = scala.None, tags: Option[String] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListVolumesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "instance", "v1", "zones", zonePathParam, "volumes")
@@ -165,7 +195,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param id Unique ID of the volume.
    * @param setVolumeRequest 
    */
-  def setVolume(zone: SetVolumeEnums.Zone, id: String, setVolumeRequest: SetVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetVolumeResponse]] =
+  def setVolume(zone: VolumesApi.Zone, id: String, setVolumeRequest: SetVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetVolumeResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val idPathParam = ParamEncoding.path("id", id, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -191,7 +221,7 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
    * @param volumeId UUID of the volume.
    * @param updateVolumeRequest 
    */
-  def updateVolume(zone: UpdateVolumeEnums.Zone, volumeId: String, updateVolumeRequest: UpdateVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateVolumeResponse]] =
+  def updateVolume(zone: VolumesApi.Zone, volumeId: String, updateVolumeRequest: UpdateVolumeRequest)(using Auth <:< scaleway.instance.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], UpdateVolumeResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val volumeIdPathParam = ParamEncoding.path("volume_id", volumeId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -205,129 +235,3 @@ case class VolumesApi[Auth <: scaleway.instance.Authorization] private (baseUrl:
       .response(asJsonBody[UpdateVolumeResponse])
 
 end VolumesApi
-
-/** Inline enum parameters of createVolume. */
-object CreateVolumeEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteVolume. */
-object DeleteVolumeEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getVolume. */
-object GetVolumeEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listVolumes. */
-object ListVolumesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum VolumeType:
-    case `l_ssd`
-    case `b_ssd`
-    case `unified`
-    case `scratch`
-    case `sbs_volume`
-    case `sbs_snapshot`
-
-  object VolumeType:
-    given volumeTypeCodec: JsonValueCodec[VolumeType] =
-      new StringEnumCodec[VolumeType](VolumeType.values):
-        def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setVolume. */
-object SetVolumeEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateVolume. */
-object UpdateVolumeEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `fr-par-3`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-    case `it-mil-1`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

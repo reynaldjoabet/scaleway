@@ -30,6 +30,14 @@ object NodeTypes:
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodeTypes[scaleway.mongodb.Authorization.ApiKey] =
     NodeTypes(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class NodeTypes[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -52,7 +60,7 @@ case class NodeTypes[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(region: ListNodeTypesEnums.Region, includeDisabled: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+  def listNodeTypes(region: NodeTypes.Region, includeDisabled: Option[Boolean] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "mongodb", "v1", "regions", regionPathParam, "node-types")
@@ -66,13 +74,3 @@ case class NodeTypes[Auth <: scaleway.mongodb.Authorization] private (baseUrl: S
       .response(asJsonBody[ListNodeTypesResponse])
 
 end NodeTypes
-
-/** Inline enum parameters of listNodeTypes. */
-object ListNodeTypesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

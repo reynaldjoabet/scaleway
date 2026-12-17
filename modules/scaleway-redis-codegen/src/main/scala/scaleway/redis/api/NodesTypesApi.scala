@@ -30,6 +30,19 @@ object NodesTypesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): NodesTypesApi[scaleway.redis.Authorization.ApiKey] =
     NodesTypesApi(baseUrl, scaleway.redis.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `pl-waw-1`
+    case `pl-waw-2`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl: String, authConfig: scaleway.redis.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -54,7 +67,7 @@ case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl:
    * @param page 
    * @param pageSize 
    */
-  def listNodeTypes(zone: ListNodeTypesEnums.Zone, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
+  def listNodeTypes(zone: NodesTypesApi.Zone, includeDisabledTypes: Boolean, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.redis.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListNodeTypesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "redis", "v1", "zones", zonePathParam, "node-types")
@@ -68,18 +81,3 @@ case class NodesTypesApi[Auth <: scaleway.redis.Authorization] private (baseUrl:
       .response(asJsonBody[ListNodeTypesResponse])
 
 end NodesTypesApi
-
-/** Inline enum parameters of listNodeTypes. */
-object ListNodeTypesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `pl-waw-1`
-    case `pl-waw-2`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -34,6 +34,25 @@ object ServerlessSQLDatabasesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ServerlessSQLDatabasesApi[scaleway.serverlessdatabases.Authorization.ApiKey] =
     ServerlessSQLDatabasesApi(baseUrl, scaleway.serverlessdatabases.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Authorization] private (baseUrl: String, authConfig: scaleway.serverlessdatabases.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +75,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param region The region you want to target
    * @param createDatabaseRequest 
    */
-  def createDatabase(region: CreateDatabaseEnums.Region, createDatabaseRequest: CreateDatabaseRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+  def createDatabase(region: ServerlessSQLDatabasesApi.Region, createDatabaseRequest: CreateDatabaseRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "serverless-sqldb", "v1alpha1", "regions", regionPathParam, "databases")
@@ -80,7 +99,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param region The region you want to target
    * @param databaseId UUID of the Serverless SQL Database.
    */
-  def deleteDatabase(region: DeleteDatabaseEnums.Region, databaseId: String)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+  def deleteDatabase(region: ServerlessSQLDatabasesApi.Region, databaseId: String)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseIdPathParam = ParamEncoding.path("database_id", databaseId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -103,7 +122,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param region The region you want to target
    * @param databaseId UUID of the Serverless SQL DB database.
    */
-  def getDatabase(region: GetDatabaseEnums.Region, databaseId: String)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+  def getDatabase(region: ServerlessSQLDatabasesApi.Region, databaseId: String)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseIdPathParam = ParamEncoding.path("database_id", databaseId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -131,7 +150,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param name Filter by the name of the database.
    * @param orderBy Sorting criteria. One of `created_at_asc`, `created_at_desc`, `name_asc`, `name_desc`.
    */
-  def listDatabases(region: ListDatabasesEnums.Region, projectId: String, organizationId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, orderBy: Option[ListDatabasesEnums.OrderBy] = scala.None)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
+  def listDatabases(region: ServerlessSQLDatabasesApi.Region, projectId: String, organizationId: Option[String] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None, orderBy: Option[ServerlessSQLDatabasesApi.OrderBy] = scala.None)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListDatabasesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "serverless-sqldb", "v1alpha1", "regions", regionPathParam, "databases")
@@ -160,7 +179,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param databaseId UUID of the Serverless SQL Database.
    * @param restoreDatabaseFromBackupRequest 
    */
-  def restoreDatabaseFromBackup(region: RestoreDatabaseFromBackupEnums.Region, databaseId: String, restoreDatabaseFromBackupRequest: RestoreDatabaseFromBackupRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+  def restoreDatabaseFromBackup(region: ServerlessSQLDatabasesApi.Region, databaseId: String, restoreDatabaseFromBackupRequest: RestoreDatabaseFromBackupRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseIdPathParam = ParamEncoding.path("database_id", databaseId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -186,7 +205,7 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
    * @param databaseId UUID of the Serverless SQL Database.
    * @param updateDatabaseRequest 
    */
-  def updateDatabase(region: UpdateDatabaseEnums.Region, databaseId: String, updateDatabaseRequest: UpdateDatabaseRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
+  def updateDatabase(region: ServerlessSQLDatabasesApi.Region, databaseId: String, updateDatabaseRequest: UpdateDatabaseRequest)(using Auth <:< scaleway.serverlessdatabases.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Database]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val databaseIdPathParam = ParamEncoding.path("database_id", databaseId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -200,73 +219,3 @@ case class ServerlessSQLDatabasesApi[Auth <: scaleway.serverlessdatabases.Author
       .response(asJsonBody[Database])
 
 end ServerlessSQLDatabasesApi
-
-/** Inline enum parameters of createDatabase. */
-object CreateDatabaseEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteDatabase. */
-object DeleteDatabaseEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getDatabase. */
-object GetDatabaseEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listDatabases. */
-object ListDatabasesEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of restoreDatabaseFromBackup. */
-object RestoreDatabaseFromBackupEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateDatabase. */
-object UpdateDatabaseEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

@@ -34,6 +34,23 @@ object Users:
   def withApiKeyAuth(baseUrl: String, apiKey: String): Users[scaleway.mongodb.Authorization.ApiKey] =
     Users(baseUrl, scaleway.mongodb.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: String, authConfig: scaleway.mongodb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -57,7 +74,7 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
    * @param instanceId UUID of the Database Instance the user belongs to.
    * @param createUserRequest 
    */
-  def createUser(region: CreateUserEnums.Region, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def createUser(region: Users.Region, instanceId: String, createUserRequest: CreateUserRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -83,7 +100,7 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
    * @param instanceId UUID of the Database Instance the user belongs to.
    * @param name Name of the database user.
    */
-  def deleteUser(region: DeleteUserEnums.Region, instanceId: String, name: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteUser(region: Users.Region, instanceId: String, name: String)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val namePathParam = ParamEncoding.path("name", name, ParamStyle.SIMPLE, false)
@@ -111,7 +128,7 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
    * @param page 
    * @param pageSize 
    */
-  def listUsers(region: ListUsersEnums.Region, instanceId: String, name: Option[String] = scala.None, orderBy: Option[ListUsersEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
+  def listUsers(region: Users.Region, instanceId: String, name: Option[String] = scala.None, orderBy: Option[Users.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListUsersResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -139,7 +156,7 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
    * @param instanceId UUID of the Database Instance the user belongs to.
    * @param setUserRoleRequest 
    */
-  def setUserRole(region: SetUserRoleEnums.Region, instanceId: String, setUserRoleRequest: SetUserRoleRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def setUserRole(region: Users.Region, instanceId: String, setUserRoleRequest: SetUserRoleRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -166,7 +183,7 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
    * @param name Name of the database user.
    * @param updateUserRequest 
    */
-  def updateUser(region: UpdateUserEnums.Region, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
+  def updateUser(region: Users.Region, instanceId: String, name: String, updateUserRequest: UpdateUserRequest)(using Auth <:< scaleway.mongodb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], User]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val namePathParam = ParamEncoding.path("name", name, ParamStyle.SIMPLE, false)
@@ -181,61 +198,3 @@ case class Users[Auth <: scaleway.mongodb.Authorization] private (baseUrl: Strin
       .response(asJsonBody[User])
 
 end Users
-
-/** Inline enum parameters of createUser. */
-object CreateUserEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteUser. */
-object DeleteUserEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listUsers. */
-object ListUsersEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setUserRole. */
-object SetUserRoleEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateUser. */
-object UpdateUserEnums:
-  enum Region:
-    case `fr-par`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

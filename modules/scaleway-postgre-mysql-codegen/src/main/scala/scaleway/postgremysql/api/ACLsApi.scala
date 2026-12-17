@@ -36,6 +36,16 @@ object ACLsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ACLsApi[scaleway.postgremysql.Authorization.ApiKey] =
     ACLsApi(baseUrl, scaleway.postgremysql.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl: String, authConfig: scaleway.postgremysql.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +69,7 @@ case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl
    * @param instanceId UUID of the Database Instance you want to add ACL rules to.
    * @param addInstanceACLRulesRequest 
    */
-  def addInstanceACLRules(region: AddInstanceACLRulesEnums.Region, instanceId: String, addInstanceACLRulesRequest: AddInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddInstanceACLRulesResponse]] =
+  def addInstanceACLRules(region: ACLsApi.Region, instanceId: String, addInstanceACLRulesRequest: AddInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AddInstanceACLRulesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -85,7 +95,7 @@ case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl
    * @param instanceId UUID of the Database Instance you want to delete an ACL rule from.
    * @param deleteInstanceACLRulesRequest 
    */
-  def deleteInstanceACLRules(region: DeleteInstanceACLRulesEnums.Region, instanceId: String, deleteInstanceACLRulesRequest: DeleteInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DeleteInstanceACLRulesResponse]] =
+  def deleteInstanceACLRules(region: ACLsApi.Region, instanceId: String, deleteInstanceACLRulesRequest: DeleteInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], DeleteInstanceACLRulesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -112,7 +122,7 @@ case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl
    * @param page 
    * @param pageSize 
    */
-  def listInstanceACLRules(region: ListInstanceACLRulesEnums.Region, instanceId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceACLRulesResponse]] =
+  def listInstanceACLRules(region: ACLsApi.Region, instanceId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListInstanceACLRulesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -138,7 +148,7 @@ case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl
    * @param instanceId UUID of the Database Instance where the ACL rules must be set.
    * @param setInstanceACLRulesRequest 
    */
-  def setInstanceACLRules(region: SetInstanceACLRulesEnums.Region, instanceId: String, setInstanceACLRulesRequest: SetInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetInstanceACLRulesResponse]] =
+  def setInstanceACLRules(region: ACLsApi.Region, instanceId: String, setInstanceACLRulesRequest: SetInstanceACLRulesRequest)(using Auth <:< scaleway.postgremysql.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SetInstanceACLRulesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val instanceIdPathParam = ParamEncoding.path("instance_id", instanceId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -152,51 +162,3 @@ case class ACLsApi[Auth <: scaleway.postgremysql.Authorization] private (baseUrl
       .response(asJsonBody[SetInstanceACLRulesResponse])
 
 end ACLsApi
-
-/** Inline enum parameters of addInstanceACLRules. */
-object AddInstanceACLRulesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteInstanceACLRules. */
-object DeleteInstanceACLRulesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listInstanceACLRules. */
-object ListInstanceACLRulesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of setInstanceACLRules. */
-object SetInstanceACLRulesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

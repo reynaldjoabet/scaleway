@@ -33,6 +33,19 @@ object ApplicationsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ApplicationsApi[scaleway.iam.Authorization.ApiKey] =
     ApplicationsApi(baseUrl, scaleway.iam.Authorization.ApiKey(apiKey))
 
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `updated_at_asc`
+    case `updated_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ApplicationsApi[Auth <: scaleway.iam.Authorization] private (baseUrl: String, authConfig: scaleway.iam.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -125,7 +138,7 @@ case class ApplicationsApi[Auth <: scaleway.iam.Authorization] private (baseUrl:
    * @param applicationIds Filter by list of IDs.
    * @param tag Filter by tags containing a given string.
    */
-  def listApplications(orderBy: Option[ListApplicationsEnums.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, applicationIds: Seq[String] = Seq.empty, tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListApplicationsResponse]] =
+  def listApplications(orderBy: Option[ApplicationsApi.OrderBy] = scala.None, pageSize: Option[Int] = scala.None, page: Option[Int] = scala.None, name: Option[String] = scala.None, organizationId: Option[String] = scala.None, editable: Option[Boolean] = scala.None, applicationIds: Seq[String] = Seq.empty, tag: Option[String] = scala.None)(using Auth <:< scaleway.iam.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListApplicationsResponse]] =
     val requestURL =
       ParamEncoding.url(baseUri, "iam", "v1alpha1", "applications")
         .addQuerySegments(ParamEncoding.query("order_by", orderBy, ParamStyle.FORM, true))
@@ -167,18 +180,3 @@ case class ApplicationsApi[Auth <: scaleway.iam.Authorization] private (baseUrl:
       .response(asJsonBody[Application])
 
 end ApplicationsApi
-
-/** Inline enum parameters of listApplications. */
-object ListApplicationsEnums:
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `updated_at_asc`
-    case `updated_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

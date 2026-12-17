@@ -36,6 +36,16 @@ object SecretVersionsApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): SecretVersionsApi[scaleway.secretmanager.Authorization.ApiKey] =
     SecretVersionsApi(baseUrl, scaleway.secretmanager.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] private (baseUrl: String, authConfig: scaleway.secretmanager.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -59,7 +69,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def accessSecretVersion(region: AccessSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
+  def accessSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -86,7 +96,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretName Secret's name.
    * @param projectId ID of the Project to target. (UUID format)
    */
-  def accessSecretVersionByPath(region: AccessSecretVersionByPathEnums.Region, revision: String, secretPath: String, secretName: String, projectId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
+  def accessSecretVersionByPath(region: SecretVersionsApi.Region, revision: String, secretPath: String, secretName: String, projectId: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], AccessSecretVersionResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -113,7 +123,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param createSecretVersionRequest 
    */
-  def createSecretVersion(region: CreateSecretVersionEnums.Region, secretId: String, createSecretVersionRequest: CreateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def createSecretVersion(region: SecretVersionsApi.Region, secretId: String, createSecretVersionRequest: CreateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -139,7 +149,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def deleteSecretVersion(region: DeleteSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -165,7 +175,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param body 
    */
-  def disableSecretVersion(region: DisableSecretVersionEnums.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def disableSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -193,7 +203,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param body 
    */
-  def enableSecretVersion(region: EnableSecretVersionEnums.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def enableSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String, body: io.circe.Json)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -220,7 +230,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param secretId ID of the secret. (UUID format)
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    */
-  def getSecretVersion(region: GetSecretVersionEnums.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def getSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -247,7 +257,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param pageSize 
    * @param status Filter results by status.
    */
-  def listSecretVersions(region: ListSecretVersionsEnums.Region, secretId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, status: Seq[Status] = Seq.empty)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretVersionsResponse]] =
+  def listSecretVersions(region: SecretVersionsApi.Region, secretId: String, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, status: Seq[Status] = Seq.empty)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListSecretVersionsResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -275,7 +285,7 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
    * @param revision Version number. The first version of the secret is numbered 1, and all subsequent revisions augment by 1. Value can be either: - a number (the revision number) - \"latest\" (the latest revision) - \"latest_enabled\" (the latest enabled revision).
    * @param updateSecretVersionRequest 
    */
-  def updateSecretVersion(region: UpdateSecretVersionEnums.Region, secretId: String, revision: String, updateSecretVersionRequest: UpdateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
+  def updateSecretVersion(region: SecretVersionsApi.Region, secretId: String, revision: String, updateSecretVersionRequest: UpdateSecretVersionRequest)(using Auth <:< scaleway.secretmanager.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], SecretVersion]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val secretIdPathParam = ParamEncoding.path("secret_id", secretId, ParamStyle.SIMPLE, false)
     val revisionPathParam = ParamEncoding.path("revision", revision, ParamStyle.SIMPLE, false)
@@ -290,111 +300,3 @@ case class SecretVersionsApi[Auth <: scaleway.secretmanager.Authorization] priva
       .response(asJsonBody[SecretVersion])
 
 end SecretVersionsApi
-
-/** Inline enum parameters of accessSecretVersion. */
-object AccessSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of accessSecretVersionByPath. */
-object AccessSecretVersionByPathEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of createSecretVersion. */
-object CreateSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteSecretVersion. */
-object DeleteSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of disableSecretVersion. */
-object DisableSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of enableSecretVersion. */
-object EnableSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getSecretVersion. */
-object GetSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listSecretVersions. */
-object ListSecretVersionsEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateSecretVersion. */
-object UpdateSecretVersionEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

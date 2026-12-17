@@ -30,6 +30,17 @@ object ClusterTypesApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): ClusterTypesApi[scaleway.kubernetes.Authorization.ApiKey] =
     ClusterTypesApi(baseUrl, scaleway.kubernetes.Authorization.ApiKey(apiKey))
 
+  enum Region:
+    case `fr-par`
+    case `nl-ams`
+    case `pl-waw`
+    case `it-mil`
+
+  object Region:
+    given regionCodec: JsonValueCodec[Region] =
+      new StringEnumCodec[Region](Region.values):
+        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (baseUrl: String, authConfig: scaleway.kubernetes.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -53,7 +64,7 @@ case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (b
    * @param page Page number, from the paginated results, to return for cluster-types.
    * @param pageSize Maximum number of clusters per page.
    */
-  def listClusterTypes(region: ListClusterTypesEnums.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
+  def listClusterTypes(region: ClusterTypesApi.Region, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None)(using Auth <:< scaleway.kubernetes.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListClusterTypesResponse]] =
     val regionPathParam = ParamEncoding.path("region", region, ParamStyle.SIMPLE, false)
     val requestURL =
       ParamEncoding.url(baseUri, "k8s", "v1", "regions", regionPathParam, "cluster-types")
@@ -66,16 +77,3 @@ case class ClusterTypesApi[Auth <: scaleway.kubernetes.Authorization] private (b
       .response(asJsonBody[ListClusterTypesResponse])
 
 end ClusterTypesApi
-
-/** Inline enum parameters of listClusterTypes. */
-object ListClusterTypesEnums:
-  enum Region:
-    case `fr-par`
-    case `nl-ams`
-    case `pl-waw`
-    case `it-mil`
-
-  object Region:
-    given regionCodec: JsonValueCodec[Region] =
-      new StringEnumCodec[Region](Region.values):
-        def encodeValue(x: Region, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)

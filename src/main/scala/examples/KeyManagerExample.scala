@@ -9,14 +9,7 @@ import cats.effect.Resource
 import cats.syntax.all.*
 
 import io.circe.Json
-import scaleway.keymanager.api.CreateKeyEnums
-import scaleway.keymanager.api.DecryptEnums
-import scaleway.keymanager.api.DeleteKeyEnums
-import scaleway.keymanager.api.EncryptEnums
-import scaleway.keymanager.api.GenerateDataKeyEnums
 import scaleway.keymanager.api.KeysApi
-import scaleway.keymanager.api.ListKeysEnums
-import scaleway.keymanager.api.RotateKeyEnums
 import scaleway.keymanager.models.CreateKeyRequest
 import scaleway.keymanager.models.CreateKeyRequestUsage
 import scaleway.keymanager.models.DecryptRequest
@@ -62,7 +55,7 @@ object KeyManagerExample extends IOApp.Simple {
         for {
           page <- scw.run(
                     keys.listKeys(
-                      ListKeysEnums.Region.valueOf(region),
+                      KeysApi.Region.valueOf(region),
                       scheduledForDeletion = false,
                       projectId = Some(credentials.projectId),
                       pageSize = Some(50),
@@ -84,7 +77,7 @@ object KeyManagerExample extends IOApp.Simple {
         Resource.make(
           scw.run(
             keys.createKey(
-              CreateKeyEnums.Region.valueOf(region),
+              KeysApi.Region.valueOf(region),
               CreateKeyRequest(
                 name = Some(name),
                 projectId = Some(credentials.projectId),
@@ -105,7 +98,7 @@ object KeyManagerExample extends IOApp.Simple {
         )(created =>
           created.id
             .orFail("key.id")
-            .flatMap(id => scw.run(keys.deleteKey(DeleteKeyEnums.Region.valueOf(region), id)).void)
+            .flatMap(id => scw.run(keys.deleteKey(KeysApi.Region.valueOf(region), id)).void)
         )
 
       val provision =
@@ -117,7 +110,7 @@ object KeyManagerExample extends IOApp.Simple {
             // Direct encryption -- fine for short payloads such as a token or a password.
             encrypted <- scw.run(
                            keys.encrypt(
-                             EncryptEnums.Region.valueOf(region),
+                             KeysApi.Region.valueOf(region),
                              keyId,
                              EncryptRequest(
                                plaintext = Some(encode("a short secret")),
@@ -129,7 +122,7 @@ object KeyManagerExample extends IOApp.Simple {
             _          <- IO.println(s"ciphertext is ${ciphertext.length} base64 chars")
             decrypted  <- scw.run(
                            keys.decrypt(
-                             DecryptEnums.Region.valueOf(region),
+                             KeysApi.Region.valueOf(region),
                              keyId,
                              // Same associated data as on the way in, or the API refuses to decrypt.
                              DecryptRequest(
@@ -145,7 +138,7 @@ object KeyManagerExample extends IOApp.Simple {
             // locally with the former, persist the latter, and keep neither the plaintext key nor the KMS key material.
             dataKey <- scw.run(
                          keys.generateDataKey(
-                           GenerateDataKeyEnums.Region.valueOf(region),
+                           KeysApi.Region.valueOf(region),
                            keyId,
                            GenerateDataKeyRequest(
                              algorithm = Some(GenerateDataKeyRequest.Algorithm.`aes_256_gcm`),
@@ -159,7 +152,7 @@ object KeyManagerExample extends IOApp.Simple {
 
             // Rotation creates new material for future encryptions; existing ciphertexts still decrypt.
             rotated <-
-              scw.run(keys.rotateKey(RotateKeyEnums.Region.valueOf(region), keyId, Json.obj()))
+              scw.run(keys.rotateKey(KeysApi.Region.valueOf(region), keyId, Json.obj()))
             _ <- IO.println(s"rotation count is now ${rotated.rotationCount.getOrElse(0)}")
             _ <- IO.println("deleting the key...")
           } yield ()

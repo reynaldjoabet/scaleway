@@ -33,6 +33,32 @@ object CertificateApi:
   def withApiKeyAuth(baseUrl: String, apiKey: String): CertificateApi[scaleway.lb.Authorization.ApiKey] =
     CertificateApi(baseUrl, scaleway.lb.Authorization.ApiKey(apiKey))
 
+  enum Zone:
+    case `fr-par-1`
+    case `fr-par-2`
+    case `nl-ams-1`
+    case `nl-ams-2`
+    case `nl-ams-3`
+    case `pl-waw-1`
+    case `pl-waw-2`
+    case `pl-waw-3`
+
+  object Zone:
+    given zoneCodec: JsonValueCodec[Zone] =
+      new StringEnumCodec[Zone](Zone.values):
+        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
+  enum OrderBy:
+    case `created_at_asc`
+    case `created_at_desc`
+    case `name_asc`
+    case `name_desc`
+
+  object OrderBy:
+    given orderByCodec: JsonValueCodec[OrderBy] =
+      new StringEnumCodec[OrderBy](OrderBy.values):
+        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
+
 case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: String, authConfig: scaleway.lb.Authorization):
   // parsed once, not for every request: parsing costs more than building the rest of most requests
   private val baseUri = sttp.model.Uri.unsafeParse(baseUrl)
@@ -56,7 +82,7 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param lbId Load Balancer ID.
    * @param createCertificateRequest 
    */
-  def createCertificate(zone: CreateCertificateEnums.Zone, lbId: String, createCertificateRequest: CreateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+  def createCertificate(zone: CertificateApi.Zone, lbId: String, createCertificateRequest: CreateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -81,7 +107,7 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param certificateId Certificate ID.
    */
-  def deleteCertificate(zone: DeleteCertificateEnums.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
+  def deleteCertificate(zone: CertificateApi.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Unit]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -104,7 +130,7 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param zone The zone you want to target
    * @param certificateId Certificate ID.
    */
-  def getCertificate(zone: GetCertificateEnums.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+  def getCertificate(zone: CertificateApi.Zone, certificateId: String)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -131,7 +157,7 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param pageSize Number of certificates to return.
    * @param name Certificate name to filter for, only certificates of this name will be returned.
    */
-  def listCertificates(zone: ListCertificatesEnums.Zone, lbId: String, orderBy: Option[ListCertificatesEnums.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCertificatesResponse]] =
+  def listCertificates(zone: CertificateApi.Zone, lbId: String, orderBy: Option[CertificateApi.OrderBy] = scala.None, page: Option[Int] = scala.None, pageSize: Option[Int] = scala.None, name: Option[String] = scala.None)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], ListCertificatesResponse]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val lbIdPathParam = ParamEncoding.path("lb_id", lbId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -159,7 +185,7 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
    * @param certificateId Certificate ID.
    * @param updateCertificateRequest 
    */
-  def updateCertificate(zone: UpdateCertificateEnums.Zone, certificateId: String, updateCertificateRequest: UpdateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
+  def updateCertificate(zone: CertificateApi.Zone, certificateId: String, updateCertificateRequest: UpdateCertificateRequest)(using Auth <:< scaleway.lb.Authorization.ApiKey): sttp.client4.Request[Either[ResponseException[String], Certificate]] =
     val zonePathParam = ParamEncoding.path("zone", zone, ParamStyle.SIMPLE, false)
     val certificateIdPathParam = ParamEncoding.path("certificate_id", certificateId, ParamStyle.SIMPLE, false)
     val requestURL =
@@ -173,98 +199,3 @@ case class CertificateApi[Auth <: scaleway.lb.Authorization] private (baseUrl: S
       .response(asJsonBody[Certificate])
 
 end CertificateApi
-
-/** Inline enum parameters of createCertificate. */
-object CreateCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of deleteCertificate. */
-object DeleteCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of getCertificate. */
-object GetCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of listCertificates. */
-object ListCertificatesEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-  enum OrderBy:
-    case `created_at_asc`
-    case `created_at_desc`
-    case `name_asc`
-    case `name_desc`
-
-  object OrderBy:
-    given orderByCodec: JsonValueCodec[OrderBy] =
-      new StringEnumCodec[OrderBy](OrderBy.values):
-        def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
-
-/** Inline enum parameters of updateCertificate. */
-object UpdateCertificateEnums:
-  enum Zone:
-    case `fr-par-1`
-    case `fr-par-2`
-    case `nl-ams-1`
-    case `nl-ams-2`
-    case `nl-ams-3`
-    case `pl-waw-1`
-    case `pl-waw-2`
-    case `pl-waw-3`
-
-  object Zone:
-    given zoneCodec: JsonValueCodec[Zone] =
-      new StringEnumCodec[Zone](Zone.values):
-        def encodeValue(x: Zone, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
