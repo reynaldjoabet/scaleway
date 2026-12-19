@@ -19,11 +19,10 @@ enum ServerTypesAvailability:
   case `available`
   case `scarce`
   case `shortage`
-  case `unknown_default_open_api`
 
 object ServerTypesAvailability:
   given serverTypesAvailabilityCodec: JsonValueCodec[ServerTypesAvailability] =
-    new StringEnumCodec[ServerTypesAvailability](ServerTypesAvailability.values, withUnknownCase = true):
+    new StringEnumCodec[ServerTypesAvailability](ServerTypesAvailability.values):
       def encodeValue(x: ServerTypesAvailability, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ServerTypesAvailability
 

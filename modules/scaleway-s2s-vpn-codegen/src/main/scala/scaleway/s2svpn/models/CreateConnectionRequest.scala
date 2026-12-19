@@ -46,10 +46,9 @@ object CreateConnectionRequest:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
-    case `unknown_default_open_api`
 
   object InitiationPolicy:
     given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] =
-      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values, withUnknownCase = true):
+      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values):
         def encodeValue(x: InitiationPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateConnectionRequest

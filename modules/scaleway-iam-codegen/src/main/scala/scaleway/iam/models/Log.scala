@@ -43,11 +43,10 @@ object Log:
     case `created`
     case `updated`
     case `deleted`
-    case `unknown_default_open_api`
 
   object Action:
     given actionCodec: JsonValueCodec[Action] =
-      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+      new StringEnumCodec[Action](Action.values):
         def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ResourceType:
     case `unknown_resource_type`
@@ -56,10 +55,9 @@ object Log:
     case `application`
     case `group`
     case `policy`
-    case `unknown_default_open_api`
 
   object ResourceType:
     given resourceTypeCodec: JsonValueCodec[ResourceType] =
-      new StringEnumCodec[ResourceType](ResourceType.values, withUnknownCase = true):
+      new StringEnumCodec[ResourceType](ResourceType.values):
         def encodeValue(x: ResourceType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Log

@@ -47,20 +47,18 @@ object Maintenance:
     case `done`
     case `cancelled`
     case `ongoing`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AppliedBy:
     case `unknown_applied_by`
     case `user`
     case `admin`
-    case `unknown_default_open_api`
 
   object AppliedBy:
     given appliedByCodec: JsonValueCodec[AppliedBy] =
-      new StringEnumCodec[AppliedBy](AppliedBy.values, withUnknownCase = true):
+      new StringEnumCodec[AppliedBy](AppliedBy.values):
         def encodeValue(x: AppliedBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Maintenance

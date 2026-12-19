@@ -26,11 +26,10 @@ enum Encryption:
   case `aes128ccm`
   case `aes256ccm`
   case `chacha20poly1305`
-  case `unknown_default_open_api`
 
 object Encryption:
   given encryptionCodec: JsonValueCodec[Encryption] =
-    new StringEnumCodec[Encryption](Encryption.values, withUnknownCase = true):
+    new StringEnumCodec[Encryption](Encryption.values):
       def encodeValue(x: Encryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Encryption
 

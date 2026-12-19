@@ -24,11 +24,10 @@ enum DhGroup:
   case `ecp384`
   case `ecp521`
   case `curve25519`
-  case `unknown_default_open_api`
 
 object DhGroup:
   given dhGroupCodec: JsonValueCodec[DhGroup] =
-    new StringEnumCodec[DhGroup](DhGroup.values, withUnknownCase = true):
+    new StringEnumCodec[DhGroup](DhGroup.values):
       def encodeValue(x: DhGroup, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end DhGroup
 

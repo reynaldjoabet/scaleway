@@ -29,10 +29,9 @@ object CoreV1Taint:
     case `NoSchedule`
     case `PreferNoSchedule`
     case `NoExecute`
-    case `unknown_default_open_api`
 
   object Effect:
     given effectCodec: JsonValueCodec[Effect] =
-      new StringEnumCodec[Effect](Effect.values, withUnknownCase = true):
+      new StringEnumCodec[Effect](Effect.values):
         def encodeValue(x: Effect, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CoreV1Taint

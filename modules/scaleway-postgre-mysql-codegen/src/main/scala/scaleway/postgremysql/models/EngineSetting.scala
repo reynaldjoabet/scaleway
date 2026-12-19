@@ -44,10 +44,9 @@ object EngineSetting:
     case `INT`
     case `STRING`
     case `FLOAT`
-    case `unknown_default_open_api`
 
   object PropertyType:
     given propertyTypeCodec: JsonValueCodec[PropertyType] =
-      new StringEnumCodec[PropertyType](PropertyType.values, withUnknownCase = true):
+      new StringEnumCodec[PropertyType](PropertyType.values):
         def encodeValue(x: PropertyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end EngineSetting

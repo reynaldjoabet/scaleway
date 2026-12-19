@@ -30,19 +30,17 @@ object UpdatePlacementGroupRequest:
   enum PolicyMode:
     case `optional`
     case `enforced`
-    case `unknown_default_open_api`
 
   object PolicyMode:
     given policyModeCodec: JsonValueCodec[PolicyMode] =
-      new StringEnumCodec[PolicyMode](PolicyMode.values, withUnknownCase = true):
+      new StringEnumCodec[PolicyMode](PolicyMode.values):
         def encodeValue(x: PolicyMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum PolicyType:
     case `max_availability`
     case `low_latency`
-    case `unknown_default_open_api`
 
   object PolicyType:
     given policyTypeCodec: JsonValueCodec[PolicyType] =
-      new StringEnumCodec[PolicyType](PolicyType.values, withUnknownCase = true):
+      new StringEnumCodec[PolicyType](PolicyType.values):
         def encodeValue(x: PolicyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end UpdatePlacementGroupRequest

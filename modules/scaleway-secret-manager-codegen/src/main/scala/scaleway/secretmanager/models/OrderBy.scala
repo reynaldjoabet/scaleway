@@ -22,11 +22,10 @@ enum OrderBy:
   case `created_at_desc`
   case `updated_at_asc`
   case `updated_at_desc`
-  case `unknown_default_open_api`
 
 object OrderBy:
   given orderByCodec: JsonValueCodec[OrderBy] =
-    new StringEnumCodec[OrderBy](OrderBy.values, withUnknownCase = true):
+    new StringEnumCodec[OrderBy](OrderBy.values):
       def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end OrderBy
 

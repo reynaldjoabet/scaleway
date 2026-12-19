@@ -63,10 +63,9 @@ object CreateClusterRequest:
     case `kilo`
     case `none`
     case `cilium_native`
-    case `unknown_default_open_api`
 
   object Cni:
     given cniCodec: JsonValueCodec[Cni] =
-      new StringEnumCodec[Cni](Cni.values, withUnknownCase = true):
+      new StringEnumCodec[Cni](Cni.values):
         def encodeValue(x: Cni, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateClusterRequest

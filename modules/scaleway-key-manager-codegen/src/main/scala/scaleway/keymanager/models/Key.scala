@@ -58,20 +58,18 @@ object Key:
     case `disabled`
     case `pending_key_material`
     case `scheduled_for_deletion`
-    case `unknown_default_open_api`
 
   object State:
     given stateCodec: JsonValueCodec[State] =
-      new StringEnumCodec[State](State.values, withUnknownCase = true):
+      new StringEnumCodec[State](State.values):
         def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Origin:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
-    case `unknown_default_open_api`
 
   object Origin:
     given originCodec: JsonValueCodec[Origin] =
-      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+      new StringEnumCodec[Origin](Origin.values):
         def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Key

@@ -92,50 +92,45 @@ object Container:
     case `created`
     case `locking`
     case `upgrading`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Privacy:
     case `unknown_privacy`
     case `public`
     case `private`
-    case `unknown_default_open_api`
 
   object Privacy:
     given privacyCodec: JsonValueCodec[Privacy] =
-      new StringEnumCodec[Privacy](Privacy.values, withUnknownCase = true):
+      new StringEnumCodec[Privacy](Privacy.values):
         def encodeValue(x: Privacy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Protocol:
     case `unknown_protocol`
     case `http1`
     case `h2c`
-    case `unknown_default_open_api`
 
   object Protocol:
     given protocolCodec: JsonValueCodec[Protocol] =
-      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+      new StringEnumCodec[Protocol](Protocol.values):
         def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum HttpOption:
     case `unknown_http_option`
     case `enabled`
     case `redirected`
-    case `unknown_default_open_api`
 
   object HttpOption:
     given httpOptionCodec: JsonValueCodec[HttpOption] =
-      new StringEnumCodec[HttpOption](HttpOption.values, withUnknownCase = true):
+      new StringEnumCodec[HttpOption](HttpOption.values):
         def encodeValue(x: HttpOption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Sandbox:
     case `unknown_sandbox`
     case `v1`
     case `v2`
-    case `unknown_default_open_api`
 
   object Sandbox:
     given sandboxCodec: JsonValueCodec[Sandbox] =
-      new StringEnumCodec[Sandbox](Sandbox.values, withUnknownCase = true):
+      new StringEnumCodec[Sandbox](Sandbox.values):
         def encodeValue(x: Sandbox, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Container

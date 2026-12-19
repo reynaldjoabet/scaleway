@@ -58,30 +58,27 @@ object SecurityGroup:
     case `unknown_policy`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object InboundDefaultPolicy:
     given inboundDefaultPolicyCodec: JsonValueCodec[InboundDefaultPolicy] =
-      new StringEnumCodec[InboundDefaultPolicy](InboundDefaultPolicy.values, withUnknownCase = true):
+      new StringEnumCodec[InboundDefaultPolicy](InboundDefaultPolicy.values):
         def encodeValue(x: InboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OutboundDefaultPolicy:
     case `unknown_policy`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object OutboundDefaultPolicy:
     given outboundDefaultPolicyCodec: JsonValueCodec[OutboundDefaultPolicy] =
-      new StringEnumCodec[OutboundDefaultPolicy](OutboundDefaultPolicy.values, withUnknownCase = true):
+      new StringEnumCodec[OutboundDefaultPolicy](OutboundDefaultPolicy.values):
         def encodeValue(x: OutboundDefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `available`
     case `syncing`
     case `syncing_error`
-    case `unknown_default_open_api`
 
   object State:
     given stateCodec: JsonValueCodec[State] =
-      new StringEnumCodec[State](State.values, withUnknownCase = true):
+      new StringEnumCodec[State](State.values):
         def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end SecurityGroup

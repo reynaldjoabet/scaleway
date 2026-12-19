@@ -18,11 +18,10 @@ import scaleway.instance.StringEnumCodec
 enum PolicyMode:
   case `optional`
   case `enforced`
-  case `unknown_default_open_api`
 
 object PolicyMode:
   given policyModeCodec: JsonValueCodec[PolicyMode] =
-    new StringEnumCodec[PolicyMode](PolicyMode.values, withUnknownCase = true):
+    new StringEnumCodec[PolicyMode](PolicyMode.values):
       def encodeValue(x: PolicyMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end PolicyMode
 

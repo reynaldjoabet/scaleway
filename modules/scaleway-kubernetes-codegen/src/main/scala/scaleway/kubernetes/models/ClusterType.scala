@@ -43,20 +43,18 @@ object ClusterType:
     case `available`
     case `scarce`
     case `shortage`
-    case `unknown_default_open_api`
 
   object Availability:
     given availabilityCodec: JsonValueCodec[Availability] =
-      new StringEnumCodec[Availability](Availability.values, withUnknownCase = true):
+      new StringEnumCodec[Availability](Availability.values):
         def encodeValue(x: Availability, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Resiliency:
     case `unknown_resiliency`
     case `standard`
     case `high_availability`
-    case `unknown_default_open_api`
 
   object Resiliency:
     given resiliencyCodec: JsonValueCodec[Resiliency] =
-      new StringEnumCodec[Resiliency](Resiliency.values, withUnknownCase = true):
+      new StringEnumCodec[Resiliency](Resiliency.values):
         def encodeValue(x: Resiliency, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ClusterType

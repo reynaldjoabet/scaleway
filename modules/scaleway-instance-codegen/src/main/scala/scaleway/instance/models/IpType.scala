@@ -19,11 +19,10 @@ enum IpType:
   case `unknown_iptype`
   case `routed_ipv4`
   case `routed_ipv6`
-  case `unknown_default_open_api`
 
 object IpType:
   given ipTypeCodec: JsonValueCodec[IpType] =
-    new StringEnumCodec[IpType](IpType.values, withUnknownCase = true):
+    new StringEnumCodec[IpType](IpType.values):
       def encodeValue(x: IpType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end IpType
 

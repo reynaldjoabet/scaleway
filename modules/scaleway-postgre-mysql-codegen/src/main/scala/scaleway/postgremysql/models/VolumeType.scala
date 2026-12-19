@@ -36,21 +36,19 @@ object VolumeType:
     case `bssd`
     case `sbs_5k`
     case `sbs_15k`
-    case `unknown_default_open_api`
 
   object Type:
     given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+      new StringEnumCodec[Type](Type.values):
         def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Class:
     case `unknown_storage_class`
     case `lssd`
     case `bssd`
     case `sbs`
-    case `unknown_default_open_api`
 
   object Class:
     given classCodec: JsonValueCodec[Class] =
-      new StringEnumCodec[Class](Class.values, withUnknownCase = true):
+      new StringEnumCodec[Class](Class.values):
         def encodeValue(x: Class, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end VolumeType

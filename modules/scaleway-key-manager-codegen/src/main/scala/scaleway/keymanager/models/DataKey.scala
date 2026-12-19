@@ -32,10 +32,9 @@ object DataKey:
   enum Algorithm:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
-    case `unknown_default_open_api`
 
   object Algorithm:
     given algorithmCodec: JsonValueCodec[Algorithm] =
-      new StringEnumCodec[Algorithm](Algorithm.values, withUnknownCase = true):
+      new StringEnumCodec[Algorithm](Algorithm.values):
         def encodeValue(x: Algorithm, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end DataKey

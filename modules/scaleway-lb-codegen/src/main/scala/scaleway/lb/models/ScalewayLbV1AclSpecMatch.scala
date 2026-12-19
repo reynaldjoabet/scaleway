@@ -40,10 +40,9 @@ object ScalewayLbV1AclSpecMatch:
     case `path_end`
     case `regex`
     case `http_header_match`
-    case `unknown_default_open_api`
 
   object HttpFilter:
     given httpFilterCodec: JsonValueCodec[HttpFilter] =
-      new StringEnumCodec[HttpFilter](HttpFilter.values, withUnknownCase = true):
+      new StringEnumCodec[HttpFilter](HttpFilter.values):
         def encodeValue(x: HttpFilter, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewayLbV1AclSpecMatch

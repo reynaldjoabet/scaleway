@@ -48,11 +48,10 @@ object SetVolumeRequest:
     case `scratch`
     case `sbs_volume`
     case `sbs_snapshot`
-    case `unknown_default_open_api`
 
   object VolumeType:
     given volumeTypeCodec: JsonValueCodec[VolumeType] =
-      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+      new StringEnumCodec[VolumeType](VolumeType.values):
         def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `available`
@@ -63,10 +62,9 @@ object SetVolumeRequest:
     case `resizing`
     case `hotsyncing`
     case `error`
-    case `unknown_default_open_api`
 
   object State:
     given stateCodec: JsonValueCodec[State] =
-      new StringEnumCodec[State](State.values, withUnknownCase = true):
+      new StringEnumCodec[State](State.values):
         def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end SetVolumeRequest

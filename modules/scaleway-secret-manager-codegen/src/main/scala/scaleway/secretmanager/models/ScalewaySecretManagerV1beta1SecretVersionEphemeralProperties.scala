@@ -33,10 +33,9 @@ object ScalewaySecretManagerV1beta1SecretVersionEphemeralProperties:
     case `unknown_action`
     case `delete`
     case `disable`
-    case `unknown_default_open_api`
 
   object Action:
     given actionCodec: JsonValueCodec[Action] =
-      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+      new StringEnumCodec[Action](Action.values):
         def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewaySecretManagerV1beta1SecretVersionEphemeralProperties

@@ -39,10 +39,9 @@ object CreateImageRequest:
     case `x86_64`
     case `arm`
     case `arm64`
-    case `unknown_default_open_api`
 
   object Arch:
     given archCodec: JsonValueCodec[Arch] =
-      new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+      new StringEnumCodec[Arch](Arch.values):
         def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateImageRequest

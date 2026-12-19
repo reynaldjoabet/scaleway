@@ -39,10 +39,9 @@ object Quotum:
     case `global`
     case `region`
     case `zone`
-    case `unknown_default_open_api`
 
   object LocalityType:
     given localityTypeCodec: JsonValueCodec[LocalityType] =
-      new StringEnumCodec[LocalityType](LocalityType.values, withUnknownCase = true):
+      new StringEnumCodec[LocalityType](LocalityType.values):
         def encodeValue(x: LocalityType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Quotum

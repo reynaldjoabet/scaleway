@@ -51,21 +51,19 @@ object NodeType:
     case `low_stock`
     case `out_of_stock`
     case `available`
-    case `unknown_default_open_api`
 
   object StockStatus:
     given stockStatusCodec: JsonValueCodec[StockStatus] =
-      new StringEnumCodec[StockStatus](StockStatus.values, withUnknownCase = true):
+      new StringEnumCodec[StockStatus](StockStatus.values):
         def encodeValue(x: StockStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Generation:
     case `unknown_generation`
     case `generation_v1`
     case `generation_v2`
     case `generation_v3`
-    case `unknown_default_open_api`
 
   object Generation:
     given generationCodec: JsonValueCodec[Generation] =
-      new StringEnumCodec[Generation](Generation.values, withUnknownCase = true):
+      new StringEnumCodec[Generation](Generation.values):
         def encodeValue(x: Generation, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end NodeType

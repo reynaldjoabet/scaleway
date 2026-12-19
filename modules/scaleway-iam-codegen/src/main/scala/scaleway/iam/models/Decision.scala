@@ -18,11 +18,10 @@ import scaleway.iam.StringEnumCodec
 enum Decision:
   case `deny`
   case `allow`
-  case `unknown_default_open_api`
 
 object Decision:
   given decisionCodec: JsonValueCodec[Decision] =
-    new StringEnumCodec[Decision](Decision.values, withUnknownCase = true):
+    new StringEnumCodec[Decision](Decision.values):
       def encodeValue(x: Decision, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Decision
 

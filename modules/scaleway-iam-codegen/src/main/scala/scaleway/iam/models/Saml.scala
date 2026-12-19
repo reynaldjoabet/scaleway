@@ -34,10 +34,9 @@ object Saml:
     case `missing_certificate`
     case `missing_entity_id`
     case `missing_single_sign_on_url`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Saml

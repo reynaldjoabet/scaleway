@@ -38,10 +38,9 @@ object CreateInstanceTemplateRequestVolumesVolumeKey:
     case `unknown_volume_type`
     case `l_ssd`
     case `sbs`
-    case `unknown_default_open_api`
 
   object VolumeType:
     given volumeTypeCodec: JsonValueCodec[VolumeType] =
-      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+      new StringEnumCodec[VolumeType](VolumeType.values):
         def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateInstanceTemplateRequestVolumesVolumeKey

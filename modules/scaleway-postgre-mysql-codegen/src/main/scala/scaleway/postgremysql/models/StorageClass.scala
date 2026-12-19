@@ -20,11 +20,10 @@ enum StorageClass:
   case `lssd`
   case `bssd`
   case `sbs`
-  case `unknown_default_open_api`
 
 object StorageClass:
   given storageClassCodec: JsonValueCodec[StorageClass] =
-    new StringEnumCodec[StorageClass](StorageClass.values, withUnknownCase = true):
+    new StringEnumCodec[StorageClass](StorageClass.values):
       def encodeValue(x: StorageClass, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end StorageClass
 

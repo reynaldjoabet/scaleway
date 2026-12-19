@@ -19,11 +19,10 @@ enum Direction:
   case `unknown_direction`
   case `inbound`
   case `outbound`
-  case `unknown_default_open_api`
 
 object Direction:
   given directionCodec: JsonValueCodec[Direction] =
-    new StringEnumCodec[Direction](Direction.values, withUnknownCase = true):
+    new StringEnumCodec[Direction](Direction.values):
       def encodeValue(x: Direction, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Direction
 

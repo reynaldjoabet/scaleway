@@ -40,10 +40,9 @@ object AvailableClusterSetting:
     case `BOOLEAN`
     case `INT`
     case `STRING`
-    case `unknown_default_open_api`
 
   object Type:
     given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+      new StringEnumCodec[Type](Type.values):
         def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end AvailableClusterSetting

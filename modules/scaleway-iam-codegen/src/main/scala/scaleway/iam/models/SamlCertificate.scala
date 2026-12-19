@@ -34,20 +34,18 @@ object SamlCertificate:
     case `unknown_certificate_type`
     case `signing`
     case `encryption`
-    case `unknown_default_open_api`
 
   object Type:
     given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+      new StringEnumCodec[Type](Type.values):
         def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Origin:
     case `unknown_certificate_origin`
     case `scaleway`
     case `identity_provider`
-    case `unknown_default_open_api`
 
   object Origin:
     given originCodec: JsonValueCodec[Origin] =
-      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+      new StringEnumCodec[Origin](Origin.values):
         def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end SamlCertificate

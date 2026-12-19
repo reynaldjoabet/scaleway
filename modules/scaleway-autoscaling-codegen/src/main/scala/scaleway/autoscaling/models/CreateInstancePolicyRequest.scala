@@ -36,21 +36,19 @@ object CreateInstancePolicyRequest:
     case `unknown_action`
     case `scale_up`
     case `scale_down`
-    case `unknown_default_open_api`
 
   object Action:
     given actionCodec: JsonValueCodec[Action] =
-      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+      new StringEnumCodec[Action](Action.values):
         def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Type:
     case `unknown_type`
     case `flat_count`
     case `percent_of_total_group`
     case `set_total_group`
-    case `unknown_default_open_api`
 
   object Type:
     given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+      new StringEnumCodec[Type](Type.values):
         def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateInstancePolicyRequest

@@ -37,11 +37,10 @@ object BackendServerStats:
     case `starting`
     case `running`
     case `stopping`
-    case `unknown_default_open_api`
 
   object ServerState:
     given serverStateCodec: JsonValueCodec[ServerState] =
-      new StringEnumCodec[ServerState](ServerState.values, withUnknownCase = true):
+      new StringEnumCodec[ServerState](ServerState.values):
         def encodeValue(x: ServerState, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum LastHealthCheckStatus:
     case `unknown`
@@ -49,10 +48,9 @@ object BackendServerStats:
     case `failed`
     case `passed`
     case `condpass`
-    case `unknown_default_open_api`
 
   object LastHealthCheckStatus:
     given lastHealthCheckStatusCodec: JsonValueCodec[LastHealthCheckStatus] =
-      new StringEnumCodec[LastHealthCheckStatus](LastHealthCheckStatus.values, withUnknownCase = true):
+      new StringEnumCodec[LastHealthCheckStatus](LastHealthCheckStatus.values):
         def encodeValue(x: LastHealthCheckStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end BackendServerStats

@@ -62,10 +62,9 @@ object ScalewayIpamV1IPResource:
     case `msgq_cluster`
     case `edge_vpc_endpoint`
     case `dviz_cluster`
-    case `unknown_default_open_api`
 
   object Type:
     given typeCodec: JsonValueCodec[Type] =
-      new StringEnumCodec[Type](Type.values, withUnknownCase = true):
+      new StringEnumCodec[Type](Type.values):
         def encodeValue(x: Type, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewayIpamV1IPResource

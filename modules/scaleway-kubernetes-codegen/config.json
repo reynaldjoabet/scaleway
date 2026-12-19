@@ -16,7 +16,6 @@
   "sortModelPropertiesByRequiredFlag": "true",
   "allowUnicodeIdentifiers": "false",
   "prependFormOrBodyParameters": "false",
-  "enumUnknownDefaultCase": "true",
   "disallowAdditionalPropertiesIfNotPresent": "false",
   "separateErrorChannel": "true",
   "additionalProperties": {

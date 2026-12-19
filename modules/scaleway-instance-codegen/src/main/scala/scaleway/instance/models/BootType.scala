@@ -19,11 +19,10 @@ enum BootType:
   case `local`
   case `bootscript`
   case `rescue`
-  case `unknown_default_open_api`
 
 object BootType:
   given bootTypeCodec: JsonValueCodec[BootType] =
-    new StringEnumCodec[BootType](BootType.values, withUnknownCase = true):
+    new StringEnumCodec[BootType](BootType.values):
       def encodeValue(x: BootType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end BootType
 

@@ -31,22 +31,20 @@ object CreateKeyRequestUsage:
   enum SymmetricEncryption:
     case `unknown_symmetric_encryption`
     case `aes_256_gcm`
-    case `unknown_default_open_api`
 
   object SymmetricEncryption:
     given symmetricEncryptionCodec: JsonValueCodec[SymmetricEncryption] =
-      new StringEnumCodec[SymmetricEncryption](SymmetricEncryption.values, withUnknownCase = true):
+      new StringEnumCodec[SymmetricEncryption](SymmetricEncryption.values):
         def encodeValue(x: SymmetricEncryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AsymmetricEncryption:
     case `unknown_asymmetric_encryption`
     case `rsa_oaep_2048_sha256`
     case `rsa_oaep_3072_sha256`
     case `rsa_oaep_4096_sha256`
-    case `unknown_default_open_api`
 
   object AsymmetricEncryption:
     given asymmetricEncryptionCodec: JsonValueCodec[AsymmetricEncryption] =
-      new StringEnumCodec[AsymmetricEncryption](AsymmetricEncryption.values, withUnknownCase = true):
+      new StringEnumCodec[AsymmetricEncryption](AsymmetricEncryption.values):
         def encodeValue(x: AsymmetricEncryption, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum AsymmetricSigning:
     case `unknown_asymmetric_signing`
@@ -61,10 +59,9 @@ object CreateKeyRequestUsage:
     case `ml_dsa_44`
     case `ml_dsa_65`
     case `ml_dsa_87`
-    case `unknown_default_open_api`
 
   object AsymmetricSigning:
     given asymmetricSigningCodec: JsonValueCodec[AsymmetricSigning] =
-      new StringEnumCodec[AsymmetricSigning](AsymmetricSigning.values, withUnknownCase = true):
+      new StringEnumCodec[AsymmetricSigning](AsymmetricSigning.values):
         def encodeValue(x: AsymmetricSigning, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateKeyRequestUsage

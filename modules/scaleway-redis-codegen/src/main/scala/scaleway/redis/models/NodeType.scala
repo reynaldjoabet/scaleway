@@ -40,10 +40,9 @@ object NodeType:
     case `low_stock`
     case `out_of_stock`
     case `available`
-    case `unknown_default_open_api`
 
   object StockStatus:
     given stockStatusCodec: JsonValueCodec[StockStatus] =
-      new StringEnumCodec[StockStatus](StockStatus.values, withUnknownCase = true):
+      new StringEnumCodec[StockStatus](StockStatus.values):
         def encodeValue(x: StockStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end NodeType

@@ -74,72 +74,65 @@ object Connection:
     case `limited_connectivity`
     case `down`
     case `locked`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum InitiationPolicy:
     case `unknown_initiation_policy`
     case `vpn_gateway`
     case `customer_gateway`
-    case `unknown_default_open_api`
 
   object InitiationPolicy:
     given initiationPolicyCodec: JsonValueCodec[InitiationPolicy] =
-      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values, withUnknownCase = true):
+      new StringEnumCodec[InitiationPolicy](InitiationPolicy.values):
         def encodeValue(x: InitiationPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatus:
     case `unknown_tunnel_status`
     case `up`
     case `down`
-    case `unknown_default_open_api`
 
   object TunnelStatus:
     given tunnelStatusCodec: JsonValueCodec[TunnelStatus] =
-      new StringEnumCodec[TunnelStatus](TunnelStatus.values, withUnknownCase = true):
+      new StringEnumCodec[TunnelStatus](TunnelStatus.values):
         def encodeValue(x: TunnelStatus, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatusIpv4:
     case `unknown_tunnel_status`
     case `up`
     case `down`
-    case `unknown_default_open_api`
 
   object TunnelStatusIpv4:
     given tunnelStatusIpv4Codec: JsonValueCodec[TunnelStatusIpv4] =
-      new StringEnumCodec[TunnelStatusIpv4](TunnelStatusIpv4.values, withUnknownCase = true):
+      new StringEnumCodec[TunnelStatusIpv4](TunnelStatusIpv4.values):
         def encodeValue(x: TunnelStatusIpv4, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum TunnelStatusIpv6:
     case `unknown_tunnel_status`
     case `up`
     case `down`
-    case `unknown_default_open_api`
 
   object TunnelStatusIpv6:
     given tunnelStatusIpv6Codec: JsonValueCodec[TunnelStatusIpv6] =
-      new StringEnumCodec[TunnelStatusIpv6](TunnelStatusIpv6.values, withUnknownCase = true):
+      new StringEnumCodec[TunnelStatusIpv6](TunnelStatusIpv6.values):
         def encodeValue(x: TunnelStatusIpv6, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BgpStatusIpv4:
     case `unknown_status`
     case `up`
     case `down`
     case `disabled`
-    case `unknown_default_open_api`
 
   object BgpStatusIpv4:
     given bgpStatusIpv4Codec: JsonValueCodec[BgpStatusIpv4] =
-      new StringEnumCodec[BgpStatusIpv4](BgpStatusIpv4.values, withUnknownCase = true):
+      new StringEnumCodec[BgpStatusIpv4](BgpStatusIpv4.values):
         def encodeValue(x: BgpStatusIpv4, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BgpStatusIpv6:
     case `unknown_status`
     case `up`
     case `down`
     case `disabled`
-    case `unknown_default_open_api`
 
   object BgpStatusIpv6:
     given bgpStatusIpv6Codec: JsonValueCodec[BgpStatusIpv6] =
-      new StringEnumCodec[BgpStatusIpv6](BgpStatusIpv6.values, withUnknownCase = true):
+      new StringEnumCodec[BgpStatusIpv6](BgpStatusIpv6.values):
         def encodeValue(x: BgpStatusIpv6, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Connection

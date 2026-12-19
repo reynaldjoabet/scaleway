@@ -24,11 +24,10 @@ enum CNI:
   case `kilo`
   case `none`
   case `cilium_native`
-  case `unknown_default_open_api`
 
 object CNI:
   given cNICodec: JsonValueCodec[CNI] =
-    new StringEnumCodec[CNI](CNI.values, withUnknownCase = true):
+    new StringEnumCodec[CNI](CNI.values):
       def encodeValue(x: CNI, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CNI
 

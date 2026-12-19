@@ -43,21 +43,19 @@ object ScalewayAutoscalingV1alpha1InstancePolicyMetric:
     case `managed_metric_instance_network_out`
     case `managed_loadbalancer_backend_connections_rate`
     case `managed_loadbalancer_backend_throughput`
-    case `unknown_default_open_api`
 
   object ManagedMetric:
     given managedMetricCodec: JsonValueCodec[ManagedMetric] =
-      new StringEnumCodec[ManagedMetric](ManagedMetric.values, withUnknownCase = true):
+      new StringEnumCodec[ManagedMetric](ManagedMetric.values):
         def encodeValue(x: ManagedMetric, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Operator:
     case `operator_unknown`
     case `operator_greater_than`
     case `operator_less_than`
-    case `unknown_default_open_api`
 
   object Operator:
     given operatorCodec: JsonValueCodec[Operator] =
-      new StringEnumCodec[Operator](Operator.values, withUnknownCase = true):
+      new StringEnumCodec[Operator](Operator.values):
         def encodeValue(x: Operator, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Aggregate:
     case `aggregate_unknown`
@@ -65,10 +63,9 @@ object ScalewayAutoscalingV1alpha1InstancePolicyMetric:
     case `aggregate_max`
     case `aggregate_min`
     case `aggregate_sum`
-    case `unknown_default_open_api`
 
   object Aggregate:
     given aggregateCodec: JsonValueCodec[Aggregate] =
-      new StringEnumCodec[Aggregate](Aggregate.values, withUnknownCase = true):
+      new StringEnumCodec[Aggregate](Aggregate.values):
         def encodeValue(x: Aggregate, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewayAutoscalingV1alpha1InstancePolicyMetric

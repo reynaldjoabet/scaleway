@@ -49,11 +49,10 @@ object ScalewayK8sV1ClusterAutoscalerConfig:
   enum Estimator:
     case `unknown_estimator`
     case `binpacking`
-    case `unknown_default_open_api`
 
   object Estimator:
     given estimatorCodec: JsonValueCodec[Estimator] =
-      new StringEnumCodec[Estimator](Estimator.values, withUnknownCase = true):
+      new StringEnumCodec[Estimator](Estimator.values):
         def encodeValue(x: Estimator, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Expander:
     case `unknown_expander`
@@ -62,10 +61,9 @@ object ScalewayK8sV1ClusterAutoscalerConfig:
     case `least_waste`
     case `priority`
     case `price`
-    case `unknown_default_open_api`
 
   object Expander:
     given expanderCodec: JsonValueCodec[Expander] =
-      new StringEnumCodec[Expander](Expander.values, withUnknownCase = true):
+      new StringEnumCodec[Expander](Expander.values):
         def encodeValue(x: Expander, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewayK8sV1ClusterAutoscalerConfig

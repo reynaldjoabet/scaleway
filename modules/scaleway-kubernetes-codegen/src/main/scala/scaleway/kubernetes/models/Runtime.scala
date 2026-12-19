@@ -20,11 +20,10 @@ enum Runtime:
   case `docker`
   case `containerd`
   case `crio`
-  case `unknown_default_open_api`
 
 object Runtime:
   given runtimeCodec: JsonValueCodec[Runtime] =
-    new StringEnumCodec[Runtime](Runtime.values, withUnknownCase = true):
+    new StringEnumCodec[Runtime](Runtime.values):
       def encodeValue(x: Runtime, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Runtime
 

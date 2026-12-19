@@ -92,31 +92,28 @@ object Server:
     case `starting`
     case `stopping`
     case `locked`
-    case `unknown_default_open_api`
 
   object State:
     given stateCodec: JsonValueCodec[State] =
-      new StringEnumCodec[State](State.values, withUnknownCase = true):
+      new StringEnumCodec[State](State.values):
         def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum BootType:
     case `local`
     case `bootscript`
     case `rescue`
-    case `unknown_default_open_api`
 
   object BootType:
     given bootTypeCodec: JsonValueCodec[BootType] =
-      new StringEnumCodec[BootType](BootType.values, withUnknownCase = true):
+      new StringEnumCodec[BootType](BootType.values):
         def encodeValue(x: BootType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Arch:
     case `unknown_arch`
     case `x86_64`
     case `arm`
     case `arm64`
-    case `unknown_default_open_api`
 
   object Arch:
     given archCodec: JsonValueCodec[Arch] =
-      new StringEnumCodec[Arch](Arch.values, withUnknownCase = true):
+      new StringEnumCodec[Arch](Arch.values):
         def encodeValue(x: Arch, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Server

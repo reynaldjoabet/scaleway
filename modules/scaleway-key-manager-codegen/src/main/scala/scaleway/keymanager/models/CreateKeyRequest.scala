@@ -37,10 +37,9 @@ object CreateKeyRequest:
     case `unknown_origin`
     case `scaleway_kms`
     case `external`
-    case `unknown_default_open_api`
 
   object Origin:
     given originCodec: JsonValueCodec[Origin] =
-      new StringEnumCodec[Origin](Origin.values, withUnknownCase = true):
+      new StringEnumCodec[Origin](Origin.values):
         def encodeValue(x: Origin, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateKeyRequest

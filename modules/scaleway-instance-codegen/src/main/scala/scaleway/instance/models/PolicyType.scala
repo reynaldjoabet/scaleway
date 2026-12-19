@@ -18,11 +18,10 @@ import scaleway.instance.StringEnumCodec
 enum PolicyType:
   case `max_availability`
   case `low_latency`
-  case `unknown_default_open_api`
 
 object PolicyType:
   given policyTypeCodec: JsonValueCodec[PolicyType] =
-    new StringEnumCodec[PolicyType](PolicyType.values, withUnknownCase = true):
+    new StringEnumCodec[PolicyType](PolicyType.values):
       def encodeValue(x: PolicyType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end PolicyType
 

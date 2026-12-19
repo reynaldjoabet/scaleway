@@ -42,21 +42,19 @@ object Ip:
   enum Family:
     case `inet`
     case `inet6`
-    case `unknown_default_open_api`
 
   object Family:
     given familyCodec: JsonValueCodec[Family] =
-      new StringEnumCodec[Family](Family.values, withUnknownCase = true):
+      new StringEnumCodec[Family](Family.values):
         def encodeValue(x: Family, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ProvisioningMode:
     case `manual`
     case `dhcp`
     case `slaac`
-    case `unknown_default_open_api`
 
   object ProvisioningMode:
     given provisioningModeCodec: JsonValueCodec[ProvisioningMode] =
-      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values, withUnknownCase = true):
+      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values):
         def encodeValue(x: ProvisioningMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum State:
     case `unknown_state`
@@ -64,10 +62,9 @@ object Ip:
     case `attached`
     case `pending`
     case `error`
-    case `unknown_default_open_api`
 
   object State:
     given stateCodec: JsonValueCodec[State] =
-      new StringEnumCodec[State](State.values, withUnknownCase = true):
+      new StringEnumCodec[State](State.values):
         def encodeValue(x: State, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Ip

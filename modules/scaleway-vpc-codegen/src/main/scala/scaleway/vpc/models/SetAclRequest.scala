@@ -29,10 +29,9 @@ object SetAclRequest:
     case `unknown_action`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object DefaultPolicy:
     given defaultPolicyCodec: JsonValueCodec[DefaultPolicy] =
-      new StringEnumCodec[DefaultPolicy](DefaultPolicy.values, withUnknownCase = true):
+      new StringEnumCodec[DefaultPolicy](DefaultPolicy.values):
         def encodeValue(x: DefaultPolicy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end SetAclRequest

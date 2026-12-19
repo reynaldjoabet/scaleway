@@ -35,10 +35,9 @@ object CreateClusterRequestAutoUpgradeMaintenanceWindow:
     case `friday`
     case `saturday`
     case `sunday`
-    case `unknown_default_open_api`
 
   object Day:
     given dayCodec: JsonValueCodec[Day] =
-      new StringEnumCodec[Day](Day.values, withUnknownCase = true):
+      new StringEnumCodec[Day](Day.values):
         def encodeValue(x: Day, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateClusterRequestAutoUpgradeMaintenanceWindow

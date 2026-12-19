@@ -52,20 +52,18 @@ object Snapshot:
     case `deleting`
     case `error`
     case `locked`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum VolumeType:
     case `unknown_type`
     case `sbs_5k`
     case `sbs_15k`
-    case `unknown_default_open_api`
 
   object VolumeType:
     given volumeTypeCodec: JsonValueCodec[VolumeType] =
-      new StringEnumCodec[VolumeType](VolumeType.values, withUnknownCase = true):
+      new StringEnumCodec[VolumeType](VolumeType.values):
         def encodeValue(x: VolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Snapshot

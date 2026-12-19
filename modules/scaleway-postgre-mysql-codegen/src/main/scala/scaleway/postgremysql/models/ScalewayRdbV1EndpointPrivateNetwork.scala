@@ -33,10 +33,9 @@ object ScalewayRdbV1EndpointPrivateNetwork:
   enum ProvisioningMode:
     case `static`
     case `ipam`
-    case `unknown_default_open_api`
 
   object ProvisioningMode:
     given provisioningModeCodec: JsonValueCodec[ProvisioningMode] =
-      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values, withUnknownCase = true):
+      new StringEnumCodec[ProvisioningMode](ProvisioningMode.values):
         def encodeValue(x: ProvisioningMode, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ScalewayRdbV1EndpointPrivateNetwork

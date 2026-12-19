@@ -61,11 +61,10 @@ object PoolConfig:
     case `docker`
     case `containerd`
     case `crio`
-    case `unknown_default_open_api`
 
   object ContainerRuntime:
     given containerRuntimeCodec: JsonValueCodec[ContainerRuntime] =
-      new StringEnumCodec[ContainerRuntime](ContainerRuntime.values, withUnknownCase = true):
+      new StringEnumCodec[ContainerRuntime](ContainerRuntime.values):
         def encodeValue(x: ContainerRuntime, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum RootVolumeType:
     case `default_volume_type`
@@ -73,10 +72,9 @@ object PoolConfig:
     case `b_ssd`
     case `sbs_5k`
     case `sbs_15k`
-    case `unknown_default_open_api`
 
   object RootVolumeType:
     given rootVolumeTypeCodec: JsonValueCodec[RootVolumeType] =
-      new StringEnumCodec[RootVolumeType](RootVolumeType.values, withUnknownCase = true):
+      new StringEnumCodec[RootVolumeType](RootVolumeType.values):
         def encodeValue(x: RootVolumeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end PoolConfig

@@ -47,11 +47,10 @@ enum ModelType:
   case `msgq_cluster`
   case `edge_vpc_endpoint`
   case `dviz_cluster`
-  case `unknown_default_open_api`
 
 object ModelType:
   given modelTypeCodec: JsonValueCodec[ModelType] =
-    new StringEnumCodec[ModelType](ModelType.values, withUnknownCase = true):
+    new StringEnumCodec[ModelType](ModelType.values):
       def encodeValue(x: ModelType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ModelType
 

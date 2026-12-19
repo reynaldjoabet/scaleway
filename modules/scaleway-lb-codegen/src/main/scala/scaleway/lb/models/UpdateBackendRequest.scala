@@ -60,40 +60,36 @@ object UpdateBackendRequest:
   enum ForwardProtocol:
     case `tcp`
     case `http`
-    case `unknown_default_open_api`
 
   object ForwardProtocol:
     given forwardProtocolCodec: JsonValueCodec[ForwardProtocol] =
-      new StringEnumCodec[ForwardProtocol](ForwardProtocol.values, withUnknownCase = true):
+      new StringEnumCodec[ForwardProtocol](ForwardProtocol.values):
         def encodeValue(x: ForwardProtocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ForwardPortAlgorithm:
     case `roundrobin`
     case `leastconn`
     case `first`
-    case `unknown_default_open_api`
 
   object ForwardPortAlgorithm:
     given forwardPortAlgorithmCodec: JsonValueCodec[ForwardPortAlgorithm] =
-      new StringEnumCodec[ForwardPortAlgorithm](ForwardPortAlgorithm.values, withUnknownCase = true):
+      new StringEnumCodec[ForwardPortAlgorithm](ForwardPortAlgorithm.values):
         def encodeValue(x: ForwardPortAlgorithm, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum StickySessions:
     case `none`
     case `cookie`
     case `table`
-    case `unknown_default_open_api`
 
   object StickySessions:
     given stickySessionsCodec: JsonValueCodec[StickySessions] =
-      new StringEnumCodec[StickySessions](StickySessions.values, withUnknownCase = true):
+      new StringEnumCodec[StickySessions](StickySessions.values):
         def encodeValue(x: StickySessions, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum OnMarkedDownAction:
     case `on_marked_down_action_none`
     case `shutdown_sessions`
-    case `unknown_default_open_api`
 
   object OnMarkedDownAction:
     given onMarkedDownActionCodec: JsonValueCodec[OnMarkedDownAction] =
-      new StringEnumCodec[OnMarkedDownAction](OnMarkedDownAction.values, withUnknownCase = true):
+      new StringEnumCodec[OnMarkedDownAction](OnMarkedDownAction.values):
         def encodeValue(x: OnMarkedDownAction, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum ProxyProtocol:
     case `proxy_protocol_unknown`
@@ -102,10 +98,9 @@ object UpdateBackendRequest:
     case `proxy_protocol_v2`
     case `proxy_protocol_v2_ssl`
     case `proxy_protocol_v2_ssl_cn`
-    case `unknown_default_open_api`
 
   object ProxyProtocol:
     given proxyProtocolCodec: JsonValueCodec[ProxyProtocol] =
-      new StringEnumCodec[ProxyProtocol](ProxyProtocol.values, withUnknownCase = true):
+      new StringEnumCodec[ProxyProtocol](ProxyProtocol.values):
         def encodeValue(x: ProxyProtocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end UpdateBackendRequest

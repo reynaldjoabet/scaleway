@@ -38,20 +38,18 @@ object InstanceGroupEvent:
     case `scaler`
     case `instance_manager`
     case `supervisor`
-    case `unknown_default_open_api`
 
   object Source:
     given sourceCodec: JsonValueCodec[Source] =
-      new StringEnumCodec[Source](Source.values, withUnknownCase = true):
+      new StringEnumCodec[Source](Source.values):
         def encodeValue(x: Source, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Level:
     case `info`
     case `success`
     case `error`
-    case `unknown_default_open_api`
 
   object Level:
     given levelCodec: JsonValueCodec[Level] =
-      new StringEnumCodec[Level](Level.values, withUnknownCase = true):
+      new StringEnumCodec[Level](Level.values):
         def encodeValue(x: Level, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end InstanceGroupEvent

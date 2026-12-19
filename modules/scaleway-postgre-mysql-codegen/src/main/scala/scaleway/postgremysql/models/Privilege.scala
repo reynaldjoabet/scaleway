@@ -31,10 +31,9 @@ object Privilege:
     case `all`
     case `custom`
     case `none`
-    case `unknown_default_open_api`
 
   object Permission:
     given permissionCodec: JsonValueCodec[Permission] =
-      new StringEnumCodec[Permission](Permission.values, withUnknownCase = true):
+      new StringEnumCodec[Permission](Permission.values):
         def encodeValue(x: Permission, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Privilege

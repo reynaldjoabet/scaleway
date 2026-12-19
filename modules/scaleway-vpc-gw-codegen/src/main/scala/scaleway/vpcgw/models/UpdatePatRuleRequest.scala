@@ -32,10 +32,9 @@ object UpdatePatRuleRequest:
     case `both`
     case `tcp`
     case `udp`
-    case `unknown_default_open_api`
 
   object Protocol:
     given protocolCodec: JsonValueCodec[Protocol] =
-      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+      new StringEnumCodec[Protocol](Protocol.values):
         def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end UpdatePatRuleRequest

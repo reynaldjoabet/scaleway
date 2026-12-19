@@ -31,10 +31,9 @@ object UserRole:
     case `read_write`
     case `db_admin`
     case `sync`
-    case `unknown_default_open_api`
 
   object Role:
     given roleCodec: JsonValueCodec[Role] =
-      new StringEnumCodec[Role](Role.values, withUnknownCase = true):
+      new StringEnumCodec[Role](Role.values):
         def encodeValue(x: Role, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end UserRole

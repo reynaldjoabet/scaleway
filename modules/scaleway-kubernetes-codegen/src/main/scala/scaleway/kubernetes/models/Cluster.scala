@@ -84,11 +84,10 @@ object Cluster:
     case `updating`
     case `locked`
     case `pool_required`
-    case `unknown_default_open_api`
 
   object Status:
     given statusCodec: JsonValueCodec[Status] =
-      new StringEnumCodec[Status](Status.values, withUnknownCase = true):
+      new StringEnumCodec[Status](Status.values):
         def encodeValue(x: Status, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Cni:
     case `unknown_cni`
@@ -99,10 +98,9 @@ object Cluster:
     case `kilo`
     case `none`
     case `cilium_native`
-    case `unknown_default_open_api`
 
   object Cni:
     given cniCodec: JsonValueCodec[Cni] =
-      new StringEnumCodec[Cni](Cni.values, withUnknownCase = true):
+      new StringEnumCodec[Cni](Cni.values):
         def encodeValue(x: Cni, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Cluster

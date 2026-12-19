@@ -46,10 +46,9 @@ object CreateLbRequest:
     case `ssl_compatibility_level_intermediate`
     case `ssl_compatibility_level_modern`
     case `ssl_compatibility_level_old`
-    case `unknown_default_open_api`
 
   object SslCompatibilityLevel:
     given sslCompatibilityLevelCodec: JsonValueCodec[SslCompatibilityLevel] =
-      new StringEnumCodec[SslCompatibilityLevel](SslCompatibilityLevel.values, withUnknownCase = true):
+      new StringEnumCodec[SslCompatibilityLevel](SslCompatibilityLevel.values):
         def encodeValue(x: SslCompatibilityLevel, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end CreateLbRequest

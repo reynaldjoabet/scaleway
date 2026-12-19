@@ -19,11 +19,10 @@ enum ModelType:
   case `unknown_type`
   case `owner`
   case `member`
-  case `unknown_default_open_api`
 
 object ModelType:
   given modelTypeCodec: JsonValueCodec[ModelType] =
-    new StringEnumCodec[ModelType](ModelType.values, withUnknownCase = true):
+    new StringEnumCodec[ModelType](ModelType.values):
       def encodeValue(x: ModelType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end ModelType
 

@@ -20,11 +20,10 @@ enum Integrity:
   case `sha256`
   case `sha384`
   case `sha512`
-  case `unknown_default_open_api`
 
 object Integrity:
   given integrityCodec: JsonValueCodec[Integrity] =
-    new StringEnumCodec[Integrity](Integrity.values, withUnknownCase = true):
+    new StringEnumCodec[Integrity](Integrity.values):
       def encodeValue(x: Integrity, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Integrity
 

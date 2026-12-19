@@ -19,11 +19,10 @@ enum Product:
   case `unknown_product`
   case `edge_services`
   case `s2s_vpn`
-  case `unknown_default_open_api`
 
 object Product:
   given productCodec: JsonValueCodec[Product] =
-    new StringEnumCodec[Product](Product.values, withUnknownCase = true):
+    new StringEnumCodec[Product](Product.values):
       def encodeValue(x: Product, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Product
 

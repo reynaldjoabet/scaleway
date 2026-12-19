@@ -38,10 +38,9 @@ object Rule:
     case `projects`
     case `organization`
     case `account_root_user`
-    case `unknown_default_open_api`
 
   object PermissionSetsScopeType:
     given permissionSetsScopeTypeCodec: JsonValueCodec[PermissionSetsScopeType] =
-      new StringEnumCodec[PermissionSetsScopeType](PermissionSetsScopeType.values, withUnknownCase = true):
+      new StringEnumCodec[PermissionSetsScopeType](PermissionSetsScopeType.values):
         def encodeValue(x: PermissionSetsScopeType, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Rule

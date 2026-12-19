@@ -20,11 +20,10 @@ enum Usage:
   case `symmetric_encryption`
   case `asymmetric_encryption`
   case `asymmetric_signing`
-  case `unknown_default_open_api`
 
 object Usage:
   given usageCodec: JsonValueCodec[Usage] =
-    new StringEnumCodec[Usage](Usage.values, withUnknownCase = true):
+    new StringEnumCodec[Usage](Usage.values):
       def encodeValue(x: Usage, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end Usage
 

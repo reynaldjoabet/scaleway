@@ -18,11 +18,10 @@ import scaleway.kafka.StringEnumCodec
 enum OrderBy:
   case `name_asc`
   case `name_desc`
-  case `unknown_default_open_api`
 
 object OrderBy:
   given orderByCodec: JsonValueCodec[OrderBy] =
-    new StringEnumCodec[OrderBy](OrderBy.values, withUnknownCase = true):
+    new StringEnumCodec[OrderBy](OrderBy.values):
       def encodeValue(x: OrderBy, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end OrderBy
 

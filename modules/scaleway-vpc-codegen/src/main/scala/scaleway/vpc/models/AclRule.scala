@@ -42,20 +42,18 @@ object AclRule:
     case `TCP`
     case `UDP`
     case `ICMP`
-    case `unknown_default_open_api`
 
   object Protocol:
     given protocolCodec: JsonValueCodec[Protocol] =
-      new StringEnumCodec[Protocol](Protocol.values, withUnknownCase = true):
+      new StringEnumCodec[Protocol](Protocol.values):
         def encodeValue(x: Protocol, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
   enum Action:
     case `unknown_action`
     case `accept`
     case `drop`
-    case `unknown_default_open_api`
 
   object Action:
     given actionCodec: JsonValueCodec[Action] =
-      new StringEnumCodec[Action](Action.values, withUnknownCase = true):
+      new StringEnumCodec[Action](Action.values):
         def encodeValue(x: Action, out: JsonWriter): Unit = out.writeNonEscapedAsciiVal(x.toString)
 end AclRule
