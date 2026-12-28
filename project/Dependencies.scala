@@ -7,7 +7,7 @@ object Dependencies {
     // --- ZIO ecosystem ---
     val zio        = "2.1.27"
     val zioJson    = "1.1.3"
-    val zioHttp    = "3.12.0"
+    val zioHttp    = "3.12.1"
     val zioLogging = "2.5.4"
     val zioConfig  = "4.1.2"
     val zioSchema  = "1.9.2"
@@ -29,9 +29,9 @@ object Dependencies {
     val catsEffect      = "3.7.1"
     val fs2             = "3.16.0"
     val fs2Kafka        = "4.3.0"
-    val chimney         = "2.1.2"
+    val chimney         = "2.1.3"
     val iron            = "3.4.1"
-    val uuidGenerator   = "5.2.0"
+    val uuidGenerator   = "5.2.1"
     val hedgehog        = "0.15.1"
     val scalacheck      = "1.20.0"
     val munit           = "1.3.7"
@@ -53,7 +53,7 @@ object Dependencies {
     val nimbusJoseJwt    = "10.11.1"
     val nimbusOauth2Oidc = "11.39.1"
     val vault            = "5.1.0"
-    val authlete         = "4.54"
+    val authlete         = "4.55"
     val webauthn         = "2.10.1"
 
     // --- Logging ---
@@ -73,7 +73,7 @@ object Dependencies {
     val angusMail   = "2.0.5"
 
     // --- QR codes ---
-    val zxing = "3.5.4"
+    val zxing = "3.6.0"
 
     // --- Validation, scheduling, YAML ---
     val validationApi    = "2.0.1.Final"
